@@ -1,6 +1,6 @@
 // The cut items hold every lineage's names, so each generator passes the names of its own pool.
-import { METHOD } from "./nameStructure.js?v=4.3.2";
-import { SEX, UNISEX } from "./species.js?v=4.3.2";
+import { METHOD } from "./nameStructure.js?v=4.3.3";
+import { SEX, UNISEX } from "./species.js?v=4.3.3";
 
 export const VOWELS = "aeiouyàáâäèéêëìíîïòóôöùúûü";
 const TRAILING_CONSONANTS = new RegExp(`[^${VOWELS}]*$`);
