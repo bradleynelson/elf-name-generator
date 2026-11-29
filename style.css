@@ -38,9 +38,10 @@
     }
 
     :root {
-        --color-page: #1c1b1a;
+        --color-page: #1e1c1b;
         --color-footer: #141312;
-        --color-surface: #262423;
+        --color-frame: #23201d;
+        --color-surface: #282523;
         --color-raised: #312e2c;
         --color-text: #f1efe8;
         --color-text-muted: #b4b2a9;
@@ -55,6 +56,8 @@
         --color-border: color-mix(in srgb, var(--color-bronze) 60%, var(--color-surface));
         --font-ui: "Lato", system-ui, sans-serif;
         --font-name: "Dalelands Uncial", Georgia, serif;
+        --color-contour: #363332;
+        --contour-opacity: 0.4;
         --radius: 8px;
         --space: 1rem;
         color-scheme: dark;
@@ -63,8 +66,9 @@
 
     @media (prefers-color-scheme: light) {
         :root {
-            --color-page: #f3e7cf;
+            --color-page: #eee2c8;
             --color-footer: #e9dabb;
+            --color-frame: #f4e9d2;
             --color-surface: #faf1de;
             --color-raised: #efe0c1;
             --color-text: #3a2a1a;
@@ -75,6 +79,8 @@
             /* 4.5:1 on the darkest parchment */
             --color-locked: #8a5a00;
             --color-bronze: #78592f;
+            --color-contour: #78592f;
+            --contour-opacity: 0.12;
             color-scheme: light;
         }
     }
@@ -223,6 +229,37 @@
     :is(.expanded-info, .expanded-toggle, .name-structure-step, .name-part-lock, .icon-button) svg {
         width: var(--icon-size);
         height: var(--icon-size);
+    }
+
+    /* --- Site frame and contour backdrop --- */
+    .site-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: var(--color-contour);
+        opacity: var(--contour-opacity);
+        mask: url("contours.svg") 0 0 / 600px 600px repeat;
+    }
+    .site-frame {
+        background: var(--color-frame);
+    }
+    /* the 52rem column plus 5rem each side; narrower screens get no side lines or texture */
+    @media (min-width: 62rem) {
+        .site-backdrop {
+            display: block;
+        }
+        .site-frame {
+            max-width: 62rem;
+            margin: 0 auto;
+            border-inline: 1px solid color-mix(in srgb, var(--color-bronze) 35%, var(--color-frame));
+        }
+    }
+    @media print, (forced-colors: active) {
+        .site-backdrop {
+            display: none;
+        }
     }
 
     /* --- Site header --- */
