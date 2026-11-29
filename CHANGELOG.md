@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.3] - 2026-11-28
+
+### Changed
+
+- On screens 62rem (about 990px) wide and up, the title and the name card now sit inside a framed panel, with a faint map-contour pattern behind it on both sides that stays still while the page scrolls. The pattern and the frame are left out on phones and narrow windows, in print and in high-contrast mode. The cards are slightly lighter against the frame in the dark theme, and the light theme has a matching frame.
+
 ## [4.3.2] - 2026-11-26
 
 ### Changed
