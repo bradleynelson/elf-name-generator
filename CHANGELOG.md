@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.1] - 2026-12-01
+
+### Changed
+
+- More Names, History and Saved Names no longer show their line under the header while the list is empty (and nothing is said there).
+- A species filter's small box under Saved Names' bar now pops in when its filter is added and pops out when its X is pressed (no motion if your system asks for less). Its X is the same drawn X as the Remove and Close buttons, and the box brightens on hover like the other buttons.
+- The Sort & filter button and the Wild Magic info button turn gold while what they open is showing, as the other on-state buttons do, instead of white. The species checkboxes are labeled "Filter" and give a small bounce when ticked (no motion if your system asks for less).
+- The Wild Magic explanation slides open and shut like the Sort & filter bar (no motion if your system asks for less).
+- The privacy notice and the part picker now pop in as they open, with the dimmed page behind them fading in (no motion if your system asks for less). Closing is still instant.
+
 ## [4.4.0] - 2026-12-01
 
 ### Added

@@ -964,7 +964,7 @@ describe("sorting and filtering Saved Names", () => {
         expect(rowNames()).toEqual(["Bruenor", "Thorin"]);
         expect($("announcer").textContent).toBe("Showing dwarves: 2 of 5 saved names.");
         expect(chips().map((c) => [c.textContent, c.getAttribute("aria-label")])).toEqual([
-            ["Dwarves×", "Remove the Dwarves filter"]
+            ["Dwarves", "Remove the Dwarves filter"]
         ]);
         expect($("savedFilterClear").hidden).toBe(true);
         tick("unknown");
@@ -972,7 +972,7 @@ describe("sorting and filtering Saved Names", () => {
         expect($("announcer").textContent).toBe("Showing dwarves and unknown: 3 of 5 saved names.");
         tick("elf");
         expect($("announcer").textContent).toBe("Showing elves, dwarves and unknown: 5 of 5 saved names.");
-        expect(chips().map((c) => c.textContent)).toEqual(["Elves×", "Dwarves×", "Unknown×"]);
+        expect(chips().map((c) => c.textContent)).toEqual(["Elves", "Dwarves", "Unknown"]);
         expect($("savedFilterClear").hidden).toBe(false);
         toggle.click();
         expect($("savedChips").hidden).toBe(false);
@@ -988,9 +988,34 @@ describe("sorting and filtering Saved Names", () => {
         expect(speciesBoxes()[0].checked).toBe(false);
         expect(rowNames()).toEqual(["Bruenor", "Thorin"]);
         expect(document.activeElement).toBe(chips()[0]);
-        expect(chips()[0].textContent).toBe("Dwarves×");
+        expect(chips()[0].textContent).toBe("Dwarves");
         chips()[0].click();
         expectEveryNameListed();
+    });
+
+    it("marks only a chip just added as entering, so the others do not pop again", async () => {
+        await visitWith(threeSpecies);
+        tick("elf");
+        expect(chips().map((c) => c.parentElement.hasAttribute("data-entering"))).toEqual([true]);
+        tick("dwarf");
+        expect(chips().map((c) => c.parentElement.hasAttribute("data-entering"))).toEqual([false, true]);
+    });
+
+    it("lets a pressed chip pop out before its filter goes", async () => {
+        await visitWith(threeSpecies);
+        tick("elf");
+        tick("dwarf");
+        vi.spyOn(window, "getComputedStyle").mockReturnValue({ animationName: "saved-chip-out" });
+        const chip = chips()[0];
+        const before = rowNames();
+        chip.click();
+        chip.click();
+        expect(chip.parentElement.hasAttribute("data-leaving")).toBe(true);
+        expect(rowNames()).toEqual(before);
+        chip.parentElement.dispatchEvent(new Event("animationend", { bubbles: true }));
+        expect(rowNames()).toEqual(["Bruenor", "Thorin"]);
+        expect(chips().map((c) => c.textContent)).toEqual(["Dwarves"]);
+        vi.restoreAllMocks();
     });
 
     it("clears every species with Clear All, listing every name again", async () => {

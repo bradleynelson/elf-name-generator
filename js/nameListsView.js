@@ -1,8 +1,8 @@
 // The lists of names on the page (More Names, History and Saved Names), each row with its tools.
-import { formatNameKind } from "./core/species.js?v=4.4.0";
-import { $, button, element, renderBookmark, wordButton } from "./dom.js?v=4.4.0";
-import { renderMessageIn } from "./messages.js?v=4.4.0";
-import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.4.0";
+import { formatNameKind } from "./core/species.js?v=4.4.1";
+import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.4.1";
+import { renderMessageIn } from "./messages.js?v=4.4.1";
+import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.4.1";
 
 // what a row's button does (its data-action) and the handler it calls
 const HANDLER_OF = {
@@ -292,8 +292,18 @@ export function wireListControls(handlers) {
     );
     $("savedChipList").addEventListener("click", (event) => {
         const chip = event.target.closest(".saved-chip");
-        if (chip) handlers.onSavedSpeciesRemove(chip.dataset.species, chipsShown().indexOf(chip));
+        if (chip) popOut(chip, () => handlers.onSavedSpeciesRemove(chip.dataset.species, chipsShown().indexOf(chip)));
     });
+}
+
+/** Lets a chip's pop-out play, then runs `remove`; with no animation (reduced motion) it runs at once. */
+function popOut(chip, remove) {
+    const item = chip.parentElement;
+    if (item.hasAttribute("data-leaving")) return;
+    item.dataset.leaving = "";
+    const animation = getComputedStyle(item).animationName;
+    if (!animation || animation === "none") return remove();
+    item.addEventListener("animationend", remove, { once: true });
 }
 
 const speciesBoxes = () => [...$("savedSpeciesField").querySelectorAll("input")];
@@ -309,7 +319,8 @@ function speciesBox({ value, label }) {
 function speciesChip({ value, label }) {
     const chip = button("saved-chip", label, `Remove the ${label} filter`);
     chip.dataset.species = value;
-    const cross = element("span", "saved-chip-cross", "×");
+    const cross = icon("close");
+    cross.classList.add("saved-chip-cross");
     cross.setAttribute("aria-hidden", "true");
     chip.append(cross);
     const item = element("li");
@@ -338,7 +349,10 @@ export function renderSavedArrange({ canArrange, sort, speciesOptions, species }
     $("savedSort").value = sort;
     renderSpeciesBoxes(speciesOptions, species);
     const ticked = speciesOptions.filter(({ value }) => species.includes(value));
-    $("savedChipList").replaceChildren(...ticked.map(speciesChip));
+    const already = chipsShown().map((chip) => chip.dataset.species);
+    const items = ticked.map(speciesChip);
+    items.forEach((item, i) => item.toggleAttribute("data-entering", !already.includes(ticked[i].value)));
+    $("savedChipList").replaceChildren(...items);
     $("savedChips").hidden = ticked.length === 0;
     $("savedFilterClear").hidden = ticked.length < 2;
     const isLosingFocus = ["savedArrange", "savedChips", "savedFilterClear", "savedArrangeToggle"].some(
