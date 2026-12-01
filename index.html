@@ -33,34 +33,34 @@
         />
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="preload" href="fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin />
-        <link rel="stylesheet" href="style.css?v=4.4.0" />
+        <link rel="stylesheet" href="style.css?v=4.4.1" />
         <!-- fetch modules in parallel rather than one import at a time -->
-        <link rel="modulepreload" href="js/app.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/analytics.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/favorites.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/ui.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/dom.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/messages.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/nameLists.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/nameListsView.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/random.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/spelling.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/nameTables.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/species.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/speciesData.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.4.0" />
-        <link rel="modulepreload" href="js/core/generators.js?v=4.4.0" />
-        <link rel="preload" href="data/elfNames.json?v=4.4.0" as="fetch" crossorigin />
-        <link rel="preload" href="data/dwarfNames.json?v=4.4.0" as="fetch" crossorigin />
+        <link rel="modulepreload" href="js/app.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/analytics.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/favorites.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/ui.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/dom.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/messages.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/nameLists.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/nameListsView.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/random.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/spelling.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/nameTables.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/species.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/speciesData.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.4.1" />
+        <link rel="modulepreload" href="js/core/generators.js?v=4.4.1" />
+        <link rel="preload" href="data/elfNames.json?v=4.4.1" as="fetch" crossorigin />
+        <link rel="preload" href="data/dwarfNames.json?v=4.4.1" as="fetch" crossorigin />
         <script type="application/ld+json">
             {
                 "@context": "https://schema.org",
@@ -247,18 +247,22 @@
                                 id="expandedInfo"
                                 aria-label="About Wild Magic"
                                 aria-expanded="false"
-                                aria-controls="expandedHint"
+                                aria-controls="expandedDrawer"
                                 data-word="How It Works"
                             >
                                 <svg><use href="#icon-info" /></svg>
                                 <span class="button-word">How It Works</span>
                             </button>
                         </div>
-                        <p class="expanded-hint" id="expandedHint" hidden>
-                            Wild Magic Mode expands the pool of name components by extracting them from published names
-                            and incorporating additional naming tables where available, all while preserving lore
-                            accuracy.
-                        </p>
+                        <div class="drawer" id="expandedDrawer" inert>
+                            <div class="drawer-clip">
+                                <p class="expanded-hint" id="expandedHint">
+                                    Wild Magic Mode expands the pool of name components by extracting them from
+                                    published names and incorporating additional naming tables where available, all
+                                    while preserving lore accuracy.
+                                </p>
+                            </div>
+                        </div>
                     </div>
                     <hr class="name-card-divider" />
                     <p class="name-card-instructions">
@@ -684,8 +688,8 @@
                         </span>
                     </div>
                     <p class="panel-note">Saved only in this browser on this device; nothing is sent anywhere.</p>
-                    <div class="panel-divider saved-drawer" id="savedArrange" inert>
-                        <div class="saved-drawer-clip">
+                    <div class="panel-divider drawer" id="savedArrange" inert>
+                        <div class="drawer-clip">
                             <div class="saved-arrange">
                                 <label class="saved-arrange-field">
                                     Sort
@@ -697,7 +701,7 @@
                                     </select>
                                 </label>
                                 <fieldset class="saved-arrange-field saved-species" id="savedSpeciesField" hidden>
-                                    <legend>Species</legend>
+                                    <legend>Filter</legend>
                                 </fieldset>
                             </div>
                         </div>
@@ -1020,7 +1024,7 @@
                 ·
                 <button type="button" class="privacy-link">Privacy and cookies</button>
             </p>
-            <p class="site-version">v4.4.0 - Last Updated 12-01-26</p>
+            <p class="site-version">v4.4.1 - Last Updated 12-01-26</p>
         </footer>
 
         <div class="visually-hidden" id="announcer" role="status" aria-live="polite"></div>
@@ -1100,6 +1104,6 @@
                 document.getElementById("announcer").replaceChildren(said);
             }, 10000);
         </script>
-        <script type="module" src="js/app.js?v=4.4.0"></script>
+        <script type="module" src="js/app.js?v=4.4.1"></script>
     </body>
 </html>

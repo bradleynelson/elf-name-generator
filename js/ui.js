@@ -12,8 +12,8 @@ import {
     SECTION,
     STRUCTURE_CONTROLS,
     surnameStart
-} from "./core/nameStructure.js?v=4.4.0";
-import { getLineage } from "./core/species.js?v=4.4.0";
+} from "./core/nameStructure.js?v=4.4.1";
+import { getLineage } from "./core/species.js?v=4.4.1";
 import {
     $,
     button,
@@ -23,9 +23,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.4.0";
-import { announce } from "./messages.js?v=4.4.0";
-import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.4.0";
+} from "./dom.js?v=4.4.1";
+import { announce } from "./messages.js?v=4.4.1";
+import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.4.1";
 
 // Ed Greenwood's own sources read "from", not "published in"
 const isFromCreator = (sources) => sources?.[0]?.authority === "creator";
@@ -490,7 +490,7 @@ export function wireCardControls(handlers) {
 function toggleExpandedHint(event) {
     const isOpen = event.currentTarget.getAttribute("aria-expanded") !== "true";
     event.currentTarget.setAttribute("aria-expanded", String(isOpen));
-    $("expandedHint").hidden = !isOpen;
+    $("expandedDrawer").toggleAttribute("inert", !isOpen);
 }
 
 // a tap outside a dialog (on its backdrop) closes it

@@ -364,6 +364,26 @@ describe("page flows", () => {
         expect(document.documentElement.textContent).not.toMatch(/expanded variety/i);
     });
 
+    it("opens and shuts the Wild Magic hint as a drawer, reachable only while open", () => {
+        const drawer = $("expandedDrawer");
+        expect(drawer.contains($("expandedHint"))).toBe(true);
+        expect($("expandedInfo").getAttribute("aria-controls")).toBe("expandedDrawer");
+        expect([$("expandedInfo").getAttribute("aria-expanded"), drawer.hasAttribute("inert")]).toEqual([
+            "false",
+            true
+        ]);
+        $("expandedInfo").click();
+        expect([$("expandedInfo").getAttribute("aria-expanded"), drawer.hasAttribute("inert")]).toEqual([
+            "true",
+            false
+        ]);
+        $("expandedInfo").click();
+        expect([$("expandedInfo").getAttribute("aria-expanded"), drawer.hasAttribute("inert")]).toEqual([
+            "false",
+            true
+        ]);
+    });
+
     it("describes the site in an About Espruar.com column that follows the name card", () => {
         const about = document.querySelector("aside.about-espruar");
         expect(about.getAttribute("aria-labelledby")).toBe("aboutEspruarTitle");
