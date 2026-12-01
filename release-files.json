@@ -27,6 +27,7 @@
     "js/core/nameRolls.js",
     "js/core/nameStructure.js",
     "js/core/species.js",
+    "js/core/savedNameOrder.js",
     "js/core/speciesData.js",
     "js/core/ElfNameGenerator.js",
     "js/core/DwarfNameGenerator.js",

@@ -29,7 +29,7 @@ The automatic `page_view` from `gtag("config")` is the only page view; no others
 | `component_lock_changed`   | The visitor locks or unlocks a component                                                                                                         | `component_position`, `component_type`, `locked`                                               |
 | `name_structure_changed`   | The visitor presses a + or - beside the first name, the compound name or the surname                                                             | `structure_control`, `structure_value`                                                         |
 | `surname_kind_changed`     | The visitor switches a surname (or drow house) to the other kind in its picker: Published or Constructed                                         | `surname_kind`                                                                                 |
-| `expanded_variety_changed` | The visitor turns Expanded Variety on or off                                                                                                     | `setting_value`                                                                                |
+| `expanded_variety_changed` | The visitor turns Wild Magic on or off                                                                                                           | `setting_value`                                                                                |
 | `name_sources_opened`      | The visitor opens "Name meanings and sources" (not on close)                                                                                     | —                                                                                              |
 | `name_setting_changed`     | The visitor changes gender or lineage                                                                                                            | `setting_name`, `setting_value`                                                                |
 | `species_changed`          | The visitor picks another species                                                                                                                | —                                                                                              |
@@ -43,7 +43,7 @@ carries the new species and its first lineage).
 | Parameter          | Values                                                                                                  |
 | ------------------ | ------------------------------------------------------------------------------------------------------- |
 | `species`          | `elf`, `dwarf`                                                                                          |
-| `generation_mode`  | `standard`, `expanded` (Expanded Variety on)                                                            |
+| `generation_mode`  | `standard`, `expanded` (Wild Magic on)                                                                  |
 | `character_gender` | `neutral`, `female`, `male`                                                                             |
 | `lineage`          | `any`, `sun_elf`, `moon_elf`, `wood_elf`, `drow`, `shield_dwarf`, `gold_dwarf`, `wild_dwarf`, `duergar` |
 
@@ -66,7 +66,7 @@ Settings are read when the event is sent, so a setting change carries the new va
 | `surname_kind`       | `published`, `constructed`                                            | The kind of surname the visitor switched to                                                                    |
 | `locked`             | `on`, `off`                                                           | The lock's new state                                                                                           |
 | `setting_name`       | `gender`, `lineage`                                                   | Which setting changed                                                                                          |
-| `setting_value`      | gender or lineage values above; `on` / `off` for Expanded Variety     | The new value                                                                                                  |
+| `setting_value`      | gender or lineage values above; `on` / `off` for Wild Magic           | The new value                                                                                                  |
 
 ## GA4 setup still needed (manual, in the GA4 admin)
 
@@ -89,7 +89,7 @@ Settings are read when the event is sent, so a setting change carries the new va
 | 1. Unique users who generate or copy      | Reports → Engagement → Events: Total users for `name_generated` and `name_copied`                                                                                                              |
 | 2. Names per active user                  | Sum of `name_count` (custom metric) ÷ Active users; or Event count per user for `name_generated`                                                                                               |
 | 3. Share who open pickers, select or lock | Total users for `component_picker_opened`, `component_selected`, `component_lock_changed` ÷ Active users                                                                                       |
-| 4. Share who turn on Expanded Variety     | Users with `expanded_variety_changed` where `setting_value` = `on`, ÷ Active users                                                                                                             |
+| 4. Share who turn on Wild Magic           | Users with `expanded_variety_changed` where `setting_value` = `on`, ÷ Active users                                                                                                             |
 | 5. Interest in sources and meanings       | Users and event count for `name_sources_opened`                                                                                                                                                |
 | 6. Popular species, lineages, settings    | Any event broken down by `species`, `lineage`, `character_gender`, `generation_mode`                                                                                                           |
 | 7. Do customizers copy more?              | Explore → Free form or Segment overlap: a user segment "did `component_selected` or `component_lock_changed`" against the rest, compared on users with `name_copied` (or event count per user) |

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SAVED_SORT } from "../js/core/savedNameOrder.js";
 import { $, failNext, reported, roll, sent, setUpPage, startPage, startPageWithFailures } from "./helpers/page.js";
 
-// Page flows of Saved names, More names and History, with the real page, app script and name data.
+// Page flows of Saved Names, More Names and History, with the real page, app script and name data.
 
 beforeEach(setUpPage);
 
@@ -13,8 +14,8 @@ describe("removing names and bringing them back", () => {
             (row) => row.querySelector(".name-list-name, .name-list-removed-name").textContent
         );
     const ghosts = () => [...document.querySelectorAll("#favoritesList .name-list-removed")];
-    const removeRow = (n) =>
-        document.querySelectorAll("#favoritesList li")[n].querySelector(".name-list-remove").click();
+    const bookmarkIn = (row) => row.querySelector(".name-list-save");
+    const unsaveRow = (n) => bookmarkIn(document.querySelectorAll("#favoritesList li")[n]).click();
     const history = () => document.querySelectorAll("#historyList li").length;
     function saveRolledNames(count) {
         for (let i = 0; i < count; i++) {
@@ -28,43 +29,53 @@ describe("removing names and bringing them back", () => {
             throw new Error("full");
         });
 
-    it("leaves a removed name in its row with an Undo that has no timer, and Undo puts it back in place", () => {
+    it("leaves an unsaved name struck out in its row with no timer, and its bookmark saves it again in place", () => {
         const names = saveRolledNames(3);
         vi.useFakeTimers();
-        removeRow(1);
+        unsaveRow(1);
         expect(savedNames()).toEqual([names[0], names[2]]);
         expect(rowNames()).toEqual(names);
         expect($("favoritesCount").textContent).toBe("(2 of 100)");
-        expect(ghosts()[0].textContent).toMatch(/Unsaved · Undo/);
-        const undo = ghosts()[0].querySelector("button");
-        expect(document.activeElement).toBe(undo);
-        expect($("announcer").textContent).toContain(`Unsaved ${names[1]}`);
+        expect(ghosts()[0].textContent).toContain("Cleared when you leave or refresh this page.");
+        expect(ghosts()[0].querySelector(".name-list-undo")).toBeNull();
+        const bookmark = bookmarkIn(ghosts()[0]);
+        expect(bookmark.getAttribute("aria-pressed")).toBe("false");
+        expect(document.activeElement).toBe(bookmark);
+        expect($("announcer").textContent).toBe(`Unsaved ${names[1]}. Its bookmark saves it again.`);
         vi.advanceTimersByTime(10 * 60 * 1000);
         vi.useRealTimers();
         expect(ghosts()).toHaveLength(1);
-        undo.click();
+        bookmark.click();
         expect(savedNames()).toEqual(names);
         expect(ghosts()).toHaveLength(0);
-        expect(document.activeElement).toBe(document.querySelectorAll("#favoritesList .name-list-remove")[1]);
-        expect($("announcer").textContent).toContain(`${names[1]} is back`);
+        expect(document.activeElement).toBe(bookmarkIn(document.querySelectorAll("#favoritesList li")[1]));
+        expect($("announcer").textContent).toBe(`${names[1]} is back in Saved Names.`);
     });
 
-    it("keeps every removed name's Undo, in its place, when more are removed and other messages appear", async () => {
+    it("lists a saved name's bookmark before its copy button, as History does", () => {
+        saveRolledNames(1);
+        const tools = [...document.querySelectorAll("#favoritesList .name-list-tool")];
+        expect(tools.map((tool) => tool.dataset.action)).toEqual(["save", "copy"]);
+        expect(tools[0].getAttribute("aria-pressed")).toBe("true");
+        expect(document.querySelector("#favoritesList .name-list-remove")).toBeNull();
+    });
+
+    it("keeps every unsaved name in its place when more are unsaved and other messages appear", async () => {
         const names = saveRolledNames(3);
-        removeRow(0);
-        removeRow(1);
+        unsaveRow(0);
+        unsaveRow(1);
         expect(savedNames()).toEqual([names[2]]);
         expect(rowNames()).toEqual(names);
         vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
         $("copyButton").click();
         await vi.waitFor(() => expect($("cardMessage").textContent).not.toBe(""));
-        ghosts()[1].querySelector("button").click();
+        bookmarkIn(ghosts()[1]).click();
         expect(savedNames()).toEqual([names[1], names[2]]);
         expect(rowNames()).toEqual(names);
         expect(ghosts()).toHaveLength(1);
     });
 
-    it("leaves the row with an Undo when the bookmark unsaves a name, and saving it again removes the Undo", () => {
+    it("leaves the row struck out when the card's bookmark unsaves a name, and saving it again restores the row", () => {
         $("saveButton").click();
         const [name] = savedNames();
         $("saveButton").focus();
@@ -72,7 +83,7 @@ describe("removing names and bringing them back", () => {
         expect(savedNames()).toEqual([]);
         expect(rowNames()).toEqual([name]);
         expect(document.activeElement).toBe($("saveButton"));
-        ghosts()[0].querySelector("button").click();
+        bookmarkIn(ghosts()[0]).click();
         expect(savedNames()).toEqual([name]);
         expect($("saveButton").getAttribute("aria-pressed")).toBe("true");
         $("saveButton").click();
@@ -81,15 +92,15 @@ describe("removing names and bringing them back", () => {
         expect(ghosts()).toHaveLength(0);
     });
 
-    it("keeps the row and the count, and explains in that row, when the browser refuses a removal", () => {
+    it("keeps the row and the count, and explains in that row, when the browser refuses an unsave", () => {
         saveRolledNames(1);
-        const remove = document.querySelector("#favoritesList .name-list-remove");
+        const remove = document.querySelector("#favoritesList .name-list-save");
         const count = $("favoritesCount").textContent;
         remove.focus();
         refuseStorage();
         remove.click();
         expect(ghosts()).toHaveLength(0);
-        expect(document.querySelectorAll("#favoritesList .name-list-remove")).toHaveLength(1);
+        expect(remove.getAttribute("aria-pressed")).toBe("true");
         expect($("favoritesCount").textContent).toBe(count);
         const row = document.querySelector("#favoritesList li");
         expect(row.querySelector(".message-box").classList).toContain("is-error");
@@ -101,7 +112,7 @@ describe("removing names and bringing them back", () => {
         saveRolledNames(2);
         vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
         const [, row] = document.querySelectorAll("#favoritesList li");
-        row.querySelector(".name-list-tool").click();
+        row.querySelector(".name-list-copy").click();
         await vi.waitFor(() => expect(row.querySelector(".message-box")).not.toBeNull());
         const kind = row.querySelector(".name-list-kind").textContent;
         expect(window.getSelection().toString()).toBe(`${row.dataset.name} (${kind})`);
@@ -109,11 +120,11 @@ describe("removing names and bringing them back", () => {
         expect($("cardMessage").textContent).toBe("");
     });
 
-    it("keeps the Undo, and explains, when the browser refuses to put a name back", () => {
+    it("keeps the name struck out, and explains, when the browser refuses to save it again", () => {
         saveRolledNames(1);
-        removeRow(0);
+        unsaveRow(0);
         refuseStorage();
-        ghosts()[0].querySelector("button").click();
+        bookmarkIn(ghosts()[0]).click();
         expect(savedNames()).toEqual([]);
         expect(ghosts()).toHaveLength(1);
         expect(ghosts()[0].querySelector(".message-box").textContent).toMatch(/wasn't put back/);
@@ -152,7 +163,7 @@ describe("a saved list that is filling up", () => {
             "faerunNameFavorites",
             JSON.stringify(Array.from({ length: count }, (_, i) => ({ name: `Stored ${i}`, savedAt: i })))
         );
-    const label = () => $("saveButton").querySelector(".icon-button-label")?.textContent;
+    const label = () => $("saveButton").querySelector(".button-word")?.textContent;
 
     it("says how many spaces are left when saving near the limit, and turns the count amber from 90", async () => {
         fillSavedNames(88);
@@ -187,13 +198,13 @@ describe("a saved list that is filling up", () => {
         expect($("saveButton").hasAttribute("aria-disabled")).toBe(false);
         roll();
         expect($("saveButton").getAttribute("aria-disabled")).toBe("true");
-        expect($("saveButton").hasAttribute("data-labelled")).toBe(true);
+        expect($("saveButton").hasAttribute("data-labeled")).toBe(true);
         expect(label()).toBe("Full");
-        expect($("saveButton").getAttribute("aria-label")).toBe("Save name (Saved names is full)");
+        expect($("saveButton").getAttribute("aria-label")).toBe("Save name (Saved Names is full)");
         $("saveButton").click();
         const box = $("cardMessage").querySelector(".message-box");
         expect(box.classList).toContain("is-warning");
-        expect(box.textContent).toMatch(/Saved names is full/);
+        expect(box.textContent).toMatch(/Saved Names is full/);
         expect(JSON.parse(localStorage.getItem("faerunNameFavorites"))).toHaveLength(100);
         const scrolled = vi.fn();
         $("favoritesTitle").scrollIntoView = scrolled;
@@ -201,26 +212,26 @@ describe("a saved list that is filling up", () => {
         // to the top of the screen even when the heading already shows lower down, where focus alone would not move
         expect(scrolled).toHaveBeenCalledWith({ block: "start" });
         expect(document.activeElement).toBe($("favoritesTitle"));
-        document.querySelector("#favoritesList .name-list-remove").click();
+        document.querySelector("#favoritesList .name-list-save").click();
         expect($("saveButton").hasAttribute("aria-disabled")).toBe(false);
-        expect($("saveButton").hasAttribute("data-labelled")).toBe(false);
+        expect($("saveButton").hasAttribute("data-labeled")).toBe(false);
         expect($("saveButton").getAttribute("aria-label")).toBe("Save name");
         expect($("cardMessage").textContent).toBe("");
         expect($("favoritesCount").textContent).toBe("(99 of 100)");
     });
 
-    it("keeps the Undo, and says why, when putting a name back would go past the limit", async () => {
+    it("keeps the name struck out, and says why, when saving it again would go past the limit", async () => {
         fillSavedNames(100);
         await startPage();
-        document.querySelector("#favoritesList .name-list-remove").click();
+        document.querySelector("#favoritesList .name-list-save").click();
         $("saveButton").click();
         expect($("favoritesCount").textContent).toBe("(100 of 100 · full)");
         const ghost = document.querySelector("#favoritesList .name-list-removed");
-        ghost.querySelector(".name-list-undo").click();
+        ghost.querySelector(".name-list-save").click();
         expect(JSON.parse(localStorage.getItem("faerunNameFavorites"))).toHaveLength(100);
         expect(document.querySelector("#favoritesList .name-list-removed")).not.toBeNull();
         expect(document.querySelector("#favoritesList .name-list-removed .message-box").textContent).toMatch(
-            /Saved names is full/
+            /Saved Names is full/
         );
     });
 });
@@ -230,10 +241,10 @@ describe("copying every name in a list at once", () => {
         localStorage.setItem(
             "faerunNameFavorites",
             JSON.stringify(
-                names.map(({ name, sex, subrace }) => ({
+                names.map(({ name, sex, subrace }, index) => ({
                     name,
                     subrace,
-                    savedAt: 1,
+                    savedAt: index + 1,
                     result: { name, sex, subrace, parts: [] }
                 }))
             )
@@ -254,7 +265,7 @@ describe("copying every name in a list at once", () => {
     const kindLines = (listId) =>
         [...document.querySelectorAll(`#${listId} .name-list-kind`)].map((line) => line.textContent);
 
-    it("copies each saved name with what it is in parentheses, one per line", async () => {
+    it("copies each saved name with what it is in parentheses, one per line, newest first as listed", async () => {
         stored([
             { name: "Aelar", sex: "male", subrace: "moon-elf" },
             { name: "Brena", sex: "female", subrace: "sun-elf" },
@@ -265,7 +276,7 @@ describe("copying every name in a list at once", () => {
         $("copyAllSavedButton").click();
         await vi.waitFor(() => expect(sent("name_copied")).toHaveLength(1));
         expect(writeText).toHaveBeenCalledWith(
-            "Aelar (male elf · moon lineage)\nBrena (female elf · sun lineage)\nCael (unisex elf · drow lineage)"
+            "Cael (unisex elf · drow lineage)\nBrena (female elf · sun lineage)\nAelar (male elf · moon lineage)"
         );
         expect(sent("name_copied")[0].copy_source).toBe("saved_all");
     });
@@ -279,7 +290,7 @@ describe("copying every name in a list at once", () => {
             ])
         );
         await startPage();
-        document.querySelectorAll("#favoritesList .name-list-remove")[1].click();
+        document.querySelector("#favoritesList li[data-name='Aelar'] .name-list-save").click();
         const writeText = copyTo();
         $("copyAllSavedButton").click();
         await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -293,9 +304,9 @@ describe("copying every name in a list at once", () => {
         copyTo();
         $("copyAllSavedButton").click();
         await vi.waitFor(() => expect($("copyAllSavedButton").hasAttribute("data-confirming")).toBe(true));
-        expect($("copyAllSavedButton").querySelector(".icon-button-label").textContent).toBe("Copied all");
+        expect($("copyAllSavedButton").querySelector(".button-word").textContent).toBe("Copied all");
         expect($("announcer").textContent).toBe("Copied all.");
-        document.querySelector("#favoritesList .name-list-remove").click();
+        document.querySelector("#favoritesList .name-list-save").click();
         expect($("copyAllSavedButton").hidden).toBe(true);
     });
 
@@ -313,7 +324,7 @@ describe("copying every name in a list at once", () => {
         );
         expect(sent("name_copied")[0].copy_source).toBe("list_all");
         await vi.waitFor(() =>
-            expect($("copyAllListButton").querySelector(".icon-button-label").textContent).toBe("Copied all")
+            expect($("copyAllListButton").querySelector(".button-word").textContent).toBe("Copied all")
         );
         $("pickerSex").value = "feminine";
         $("pickerSex").dispatchEvent(new Event("change"));
@@ -330,7 +341,7 @@ describe("copying every name in a list at once", () => {
         $("copyAllSavedButton").click();
         await vi.waitFor(() => expect($("favoritesMessage").textContent).toMatch(/Ctrl\+C/));
         const shown = document.querySelector("#favoritesMessage .message-box-copy");
-        expect(shown.textContent).toBe("Aelar (male elf · moon lineage)\nBrena (female elf · sun lineage)");
+        expect(shown.textContent).toBe("Brena (female elf · sun lineage)\nAelar (male elf · moon lineage)");
         expect(window.getSelection().toString()).toBe(shown.textContent);
         expect(sent("name_copied")).toHaveLength(0);
     });
@@ -374,7 +385,7 @@ describe("copying every name in a list at once", () => {
         );
         await startPage();
         const writeText = copyTo();
-        const [aelar, legacy] = document.querySelectorAll("#favoritesList .name-list-tool[aria-label^='Copy']");
+        const [legacy, aelar] = document.querySelectorAll("#favoritesList .name-list-tool[aria-label^='Copy']");
         aelar.click();
         await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("Aelar (male elf · moon lineage)"));
         legacy.click();
@@ -407,7 +418,7 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
         expect(savedNames()).toEqual([]);
         expect(bookmark("nameList", 2).getAttribute("aria-pressed")).toBe("false");
         expect(document.querySelector("#favoritesList .name-list-removed-name").textContent).toBe(name);
-        expect($("announcer").textContent).toBe("Unsaved. Undo is in Saved names.");
+        expect($("announcer").textContent).toBe("Unsaved. Press the bookmark again to save it.");
     });
 
     it("saves a name from History, and the name card's bookmark shows it is saved", () => {
@@ -421,7 +432,7 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
     });
 
     it("says Saved and Unsaved on a row's bookmark, as the name card's bookmark does", () => {
-        const word = (listId) => bookmark(listId, 0).querySelector(".icon-button-label")?.textContent;
+        const word = (listId) => bookmark(listId, 0).querySelector(".button-word")?.textContent;
         bookmark("historyList", 0).click();
         expect(word("historyList")).toBe("Saved");
         expect(bookmark("historyList", 0).hasAttribute("data-confirming")).toBe(true);
@@ -437,7 +448,7 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
         expect(bookmark("historyList", 0).getAttribute("aria-pressed")).toBe("true");
     });
 
-    it("switches the bookmarks off while Saved names is full, and pressing one says why in its own list", async () => {
+    it("switches the bookmarks off while Saved Names is full, and pressing one says why in its own list", async () => {
         localStorage.setItem(
             "faerunNameFavorites",
             JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ name: `Stored ${i}`, savedAt: i })))
@@ -445,11 +456,11 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
         await startPage();
         $("listButton").click();
         expect(bookmark("nameList", 0).getAttribute("aria-disabled")).toBe("true");
-        expect(bookmark("nameList", 0).getAttribute("aria-label")).toMatch(/Saved names is full/);
+        expect(bookmark("nameList", 0).getAttribute("aria-label")).toMatch(/Saved Names is full/);
         bookmark("nameList", 0).click();
-        expect($("nameListMessage").textContent).toMatch(/Saved names is full/);
+        expect($("nameListMessage").textContent).toMatch(/Saved Names is full/);
         bookmark("historyList", 0).click();
-        expect($("historyMessage").textContent).toMatch(/Saved names is full/);
+        expect($("historyMessage").textContent).toMatch(/Saved Names is full/);
         expect($("favoritesCount").textContent).toBe("(100 of 100 · full)");
     });
 
@@ -468,7 +479,7 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
         undo.click();
         expect(keptInList()).toEqual(names);
         expect(document.activeElement).toBe(rows("nameList")[3].querySelector(".name-list-remove"));
-        expect($("announcer").textContent).toBe(`${names[3]} is back in More names.`);
+        expect($("announcer").textContent).toBe(`${names[3]} is back in More Names.`);
     });
 
     it("leaves removed names out of Copy all, and hides Copy all once every name is removed", async () => {
@@ -514,7 +525,7 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
         expect(writeText).toHaveBeenCalledWith(`${name} (unisex elf · sun lineage)`);
         expect(sent("name_copied")[0].copy_source).toBe("list");
         await vi.waitFor(() =>
-            expect(copyButton("nameList", 4).querySelector(".icon-button-label").textContent).toBe("Copied")
+            expect(copyButton("nameList", 4).querySelector(".button-word").textContent).toBe("Copied")
         );
         copyButton("historyList", 0).click();
         await vi.waitFor(() => expect(sent("name_copied")).toHaveLength(2));
@@ -538,8 +549,10 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
         removeFromList(1);
         expect(savedNames()).toEqual([name]);
         const [savedGhost, plainGhost] = rows("nameList");
-        expect(savedGhost.querySelector(".name-list-kind").textContent).toBe("Still in Saved names.");
-        expect(plainGhost.querySelector(".name-list-kind")).toBeNull();
+        expect(savedGhost.querySelector(".name-list-kind").textContent).toBe(
+            "Will not be included in Copy All. Still in Saved Names."
+        );
+        expect(plainGhost.querySelector(".name-list-kind").textContent).toBe("Will not be included in Copy All.");
     });
 
     it("has no remove button in History, which is cleared all at once", () => {
@@ -569,24 +582,24 @@ describe("an unexpected error in a button of a list or of History", () => {
 
     // each case arms one failure, then presses one button: the card keeps its name, says so, and one error is reported
     const buttons = {
-        "a row's bookmark in More names": {
+        "a row's bookmark in More Names": {
             prepare: rollList,
             fails: "renderGlint",
             press: () => tool("nameList", "save").click()
         },
         "a row's bookmark in History": { fails: "renderGlint", press: () => tool("historyList", "save").click() },
-        "a row's copy in More names": {
+        "a row's copy in More Names": {
             prepare: rollList,
             fails: "formatNameWithKind",
             press: () => tool("nameList", "copy").click()
         },
         "a row's copy in History": { fails: "formatNameWithKind", press: () => tool("historyList", "copy").click() },
-        "a row's remove in More names": {
+        "a row's remove in More Names": {
             prepare: rollList,
             fails: "announce",
             press: () => tool("nameList", "remove").click()
         },
-        "a row's undo in More names": {
+        "a row's undo in More Names": {
             prepare: () => {
                 rollList();
                 tool("nameList", "remove").click();
@@ -599,18 +612,18 @@ describe("an unexpected error in a button of a list or of History", () => {
             fails: "formatNameWithKind",
             press: () => tool("favoritesList", "copy").click()
         },
-        "a saved name's remove": {
+        "a saved name's bookmark, unsaving": {
             prepare: saveCurrent,
             fails: "announce",
-            press: () => tool("favoritesList", "remove").click()
+            press: () => tool("favoritesList", "save").click()
         },
-        "a saved name's undo": {
+        "a saved name's bookmark, saving again": {
             prepare: () => {
                 saveCurrent();
-                tool("favoritesList", "remove").click();
+                tool("favoritesList", "save").click();
             },
             fails: "announce",
-            press: () => tool("favoritesList", "undo").click()
+            press: () => tool("favoritesList", "save").click()
         },
         "History's clear": { fails: "focus", press: () => $("historyClear").click() },
         "History's cancel": {
@@ -655,7 +668,7 @@ describe("a change made in another tab", () => {
     // what another tab does: it writes the list, and this tab hears a storage event
     const otherTabSets = (records) => {
         localStorage.setItem(KEY, JSON.stringify(records));
-        window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+        window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
     };
     const otherTabSaves = (name) => otherTabSets([...stored(), { name, savedAt: Date.now() }]);
 
@@ -703,7 +716,7 @@ describe("a change made in another tab", () => {
         );
     });
 
-    it("moves focus to the Saved names heading when the other tab unsaved the name that had it", () => {
+    it("moves focus to the Saved Names heading when the other tab unsaved the name that had it", () => {
         const [first, second] = saveRolledNames(2);
         savedRow(second).querySelector(".name-list-copy").focus();
         otherTabSets(stored().filter((f) => f.name !== second));
@@ -714,11 +727,20 @@ describe("a change made in another tab", () => {
         expect(document.activeElement).toBe(savedRow(first).querySelector(".name-list-name"));
     });
 
-    it("moves focus to the Saved names heading when the other tab saved again the name this tab had removed", () => {
+    it("keeps focus on a name's bookmark when the other tab saves again the name this tab unsaved", () => {
         const [name] = saveRolledNames(1);
-        savedRow(name).querySelector(".name-list-remove").click();
-        expect(document.activeElement).toBe(savedRow(name).querySelector(".name-list-undo"));
+        savedRow(name).querySelector(".name-list-save").click();
+        expect(document.activeElement).toBe(savedRow(name).querySelector(".name-list-save"));
         otherTabSets([{ name, savedAt: 1 }]);
+        expect(savedRow(name).classList).not.toContain("name-list-removed");
+        expect(document.activeElement).toBe(savedRow(name).querySelector(".name-list-save"));
+    });
+
+    it("moves focus from Copy all to the Saved Names heading when another tab unsaves the last name", () => {
+        saveRolledNames(1);
+        $("copyAllSavedButton").focus();
+        otherTabSets([]);
+        expect($("copyAllSavedButton").hidden).toBe(true);
         expect(document.activeElement).toBe($("favoritesTitle"));
     });
 
@@ -727,5 +749,307 @@ describe("a change made in another tab", () => {
         $("generateButton").focus();
         otherTabSaves("Drerae Iliathor");
         expect(document.activeElement).toBe($("generateButton"));
+    });
+});
+
+describe("History in two tabs", () => {
+    const KEY = "faerunNameHistory";
+    const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const storedNames = () => stored().map((r) => r.name);
+    const shownNames = () => [...document.querySelectorAll("#historyList .name-list-name")].map((n) => n.textContent);
+    // another tab rolled a name: a copy of one this tab rolled, under a name this tab has not seen
+    const otherTabRolls = (name) => {
+        localStorage.setItem(KEY, JSON.stringify([{ ...stored()[0], name }, ...stored()]));
+        window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
+    };
+    const otherTabClears = () => {
+        localStorage.setItem(KEY, "[]");
+        window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
+    };
+
+    it("keeps a name another tab rolled when this tab rolls the next one", () => {
+        roll();
+        otherTabRolls("Drerae Iliathor");
+        roll();
+        expect(storedNames()).toContain("Drerae Iliathor");
+        expect(storedNames()[1]).toBe("Drerae Iliathor");
+    });
+
+    it("shows a name another tab rolled without a reload", () => {
+        roll();
+        otherTabRolls("Drerae Iliathor");
+        expect(shownNames()[0]).toBe("Drerae Iliathor");
+    });
+
+    it("does not bring back a History another tab cleared when this tab rolls", () => {
+        roll();
+        roll();
+        otherTabClears();
+        expect(shownNames()).toEqual([]);
+        roll();
+        expect(stored()).toHaveLength(1);
+        expect(shownNames()).toEqual(storedNames());
+    });
+
+    it("leaves keyboard focus on the same name's button, moved down a row, when another tab rolls", () => {
+        roll();
+        roll();
+        const [, focused] = shownNames();
+        document.querySelectorAll("#historyList li")[1].querySelector(".name-list-copy").focus();
+        otherTabRolls("Drerae Iliathor");
+        expect(document.activeElement).toBe(
+            document.querySelectorAll("#historyList li")[2].querySelector(".name-list-copy")
+        );
+        expect(shownNames()[2]).toBe(focused);
+    });
+
+    it("drops the Clear question, with focus on the History heading, when another tab clears History", () => {
+        roll();
+        $("historyClear").click();
+        expect(document.activeElement).toBe($("historyCancel"));
+        otherTabClears();
+        expect($("historyConfirm").hidden).toBe(true);
+        expect($("historyClear").hidden).toBe(true);
+        expect(document.activeElement).toBe($("historyTitle"));
+    });
+
+    it("moves focus from Clear to the History heading when another tab clears History", () => {
+        roll();
+        $("historyClear").focus();
+        otherTabClears();
+        expect($("historyClear").hidden).toBe(true);
+        expect(document.activeElement).toBe($("historyTitle"));
+    });
+
+    it("empties History when another tab clears all of the site's storage", () => {
+        roll();
+        roll();
+        localStorage.clear();
+        window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
+        expect(shownNames()).toEqual([]);
+        expect($("historyClear").hidden).toBe(true);
+    });
+
+    it("moves focus to the History heading when another tab's roll pushes the focused name past the last row", () => {
+        for (let i = 0; i < 10; i++) roll();
+        const rows = () => document.querySelectorAll("#historyList li");
+        expect(rows()).toHaveLength(10);
+        const last = shownNames()[9];
+        rows()[9].querySelector(".name-list-copy").focus();
+        const kept = stored().slice(0, 9);
+        localStorage.setItem(KEY, JSON.stringify([{ ...kept[0], name: "Drerae Iliathor" }, ...kept]));
+        window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
+        expect(shownNames()).not.toContain(last);
+        expect(document.activeElement).toBe($("historyTitle"));
+    });
+
+    it("keeps the Clear question when another tab rolls a name", () => {
+        roll();
+        $("historyClear").click();
+        otherTabRolls("Drerae Iliathor");
+        expect($("historyConfirm").hidden).toBe(false);
+        expect(document.activeElement).toBe($("historyCancel"));
+    });
+
+    it("moves focus to the History heading when another tab clears History", () => {
+        roll();
+        document.querySelector("#historyList .name-list-save").focus();
+        otherTabClears();
+        expect(document.activeElement).toBe($("historyTitle"));
+    });
+});
+
+describe("sorting and filtering Saved Names", () => {
+    const KEY = "faerunNameFavorites";
+    const record = (name, savedAt, subrace = "sun-elf") => ({ name, subrace, savedAt });
+    async function visitWith(records) {
+        localStorage.setItem(KEY, JSON.stringify(records));
+        await startPage();
+    }
+    const rowNames = () =>
+        [...document.querySelectorAll("#favoritesList li")].map(
+            (row) => row.querySelector(".name-list-name, .name-list-removed-name").textContent
+        );
+    // the drawer always takes its place under the line, so it can slide; closed, nothing in it can be reached
+    const isDrawerClosed = () => {
+        expect($("savedArrange").hidden).toBe(false);
+        return $("savedArrange").hasAttribute("inert");
+    };
+    const choose = (id, value) => {
+        $(id).value = value;
+        $(id).dispatchEvent(new Event("change"));
+    };
+    const elvesAndDwarves = [
+        record("Mira", 300),
+        record("Thorin", 200, "shield-dwarf"),
+        record("Aelar", 100),
+        record("Bruenor", 400, "gold-dwarf")
+    ];
+
+    it("offers Sort & filter only from two saved names, closed, and lists the newest first", async () => {
+        await visitWith([record("Mira", 100)]);
+        expect($("savedArrangeToggle").hidden).toBe(true);
+        expect(isDrawerClosed()).toBe(true);
+        await visitWith([record("Aelar", 100), record("Mira", 300), record("Old", undefined)]);
+        const toggle = $("savedArrangeToggle");
+        expect(toggle.hidden).toBe(false);
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        expect(isDrawerClosed()).toBe(true);
+        expect(rowNames()).toEqual(["Mira", "Aelar", "Old"]);
+        toggle.click();
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        expect(isDrawerClosed()).toBe(false);
+        expect($("savedSort").value).toBe("newest");
+        expect([...$("savedSort").options].map((o) => o.value)).toEqual(Object.values(SAVED_SORT));
+        toggle.click();
+        expect(isDrawerClosed()).toBe(true);
+    });
+
+    it("sorts by the choice made, says so, and remembers it on the next visit with the panel closed", async () => {
+        await visitWith(elvesAndDwarves);
+        $("savedArrangeToggle").click();
+        choose("savedSort", "name");
+        expect(rowNames()).toEqual(["Aelar", "Bruenor", "Mira", "Thorin"]);
+        expect($("announcer").textContent).toBe("Saved Names sorted A to Z.");
+        choose("savedSort", "oldest");
+        expect(rowNames()).toEqual(["Aelar", "Thorin", "Mira", "Bruenor"]);
+        await visitWith(elvesAndDwarves);
+        expect(isDrawerClosed()).toBe(true);
+        expect($("savedSort").value).toBe("oldest");
+        expect(rowNames()).toEqual(["Aelar", "Thorin", "Mira", "Bruenor"]);
+    });
+
+    it("lists newest first when the remembered sort is not one it knows", async () => {
+        localStorage.setItem("faerunNameSetting.savedNamesSort", JSON.stringify("shuffled"));
+        await visitWith(elvesAndDwarves);
+        expect($("savedSort").value).toBe("newest");
+        expect(rowNames()).toEqual(["Bruenor", "Mira", "Thorin", "Aelar"]);
+    });
+
+    const speciesBoxes = () => [...document.querySelectorAll("#savedSpeciesField input[type='checkbox']")];
+    const tick = (value) => {
+        const box = speciesBoxes().find((b) => b.value === value);
+        box.checked = !box.checked;
+        box.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const chips = () => [...document.querySelectorAll("#savedChips .saved-chip")];
+    const threeSpecies = [...elvesAndDwarves, record("Pip", 500, "lightfoot-halfling")];
+    // after the last species filter goes: every name, nothing ticked, no chips, focus on the button, and said
+    function expectEveryNameListed() {
+        expect(rowNames()).toHaveLength(threeSpecies.length);
+        expect(speciesBoxes().some((b) => b.checked)).toBe(false);
+        expect($("savedChips").hidden).toBe(true);
+        expect(document.activeElement).toBe($("savedArrangeToggle"));
+        expect($("announcer").textContent).toBe("Showing all saved names.");
+    }
+
+    it("offers a checkbox per species only when more than one species is saved", async () => {
+        await visitWith([record("Mira", 300), record("Vic Baenre", 200, "drow")]);
+        expect($("savedSpeciesField").hidden).toBe(true);
+        await visitWith(threeSpecies);
+        expect($("savedSpeciesField").hidden).toBe(false);
+        expect(speciesBoxes().map((b) => [b.value, b.labels[0].textContent.trim(), b.checked])).toEqual([
+            ["elf", "Elves", false],
+            ["dwarf", "Dwarves", false],
+            ["unknown", "Unknown", false]
+        ]);
+        expect($("savedChips").hidden).toBe(true);
+    });
+
+    it("lists the species ticked, each with a chip that stays with the panel closed, and says what is shown", async () => {
+        await visitWith(threeSpecies);
+        const toggle = $("savedArrangeToggle");
+        toggle.click();
+        tick("dwarf");
+        expect(rowNames()).toEqual(["Bruenor", "Thorin"]);
+        expect($("announcer").textContent).toBe("Showing dwarves: 2 of 5 saved names.");
+        expect(chips().map((c) => [c.textContent, c.getAttribute("aria-label")])).toEqual([
+            ["Dwarves×", "Remove the Dwarves filter"]
+        ]);
+        expect($("savedFilterClear").hidden).toBe(true);
+        tick("unknown");
+        expect(rowNames()).toEqual(["Pip", "Bruenor", "Thorin"]);
+        expect($("announcer").textContent).toBe("Showing dwarves and unknown: 3 of 5 saved names.");
+        tick("elf");
+        expect($("announcer").textContent).toBe("Showing elves, dwarves and unknown: 5 of 5 saved names.");
+        expect(chips().map((c) => c.textContent)).toEqual(["Elves×", "Dwarves×", "Unknown×"]);
+        expect($("savedFilterClear").hidden).toBe(false);
+        toggle.click();
+        expect($("savedChips").hidden).toBe(false);
+        expect($("favoritesCount").textContent).toBe("(5 of 100)");
+    });
+
+    it("removes one species with its chip, moving focus to the next chip, then to the button after the last", async () => {
+        await visitWith(threeSpecies);
+        tick("elf");
+        tick("dwarf");
+        chips()[0].focus();
+        chips()[0].click();
+        expect(speciesBoxes()[0].checked).toBe(false);
+        expect(rowNames()).toEqual(["Bruenor", "Thorin"]);
+        expect(document.activeElement).toBe(chips()[0]);
+        expect(chips()[0].textContent).toBe("Dwarves×");
+        chips()[0].click();
+        expectEveryNameListed();
+    });
+
+    it("clears every species with Clear All, listing every name again", async () => {
+        await visitWith(threeSpecies);
+        tick("elf");
+        tick("unknown");
+        $("savedFilterClear").focus();
+        $("savedFilterClear").click();
+        expectEveryNameListed();
+    });
+
+    it("forgets the species filter on the next visit", async () => {
+        await visitWith(elvesAndDwarves);
+        tick("elf");
+        await visitWith(elvesAndDwarves);
+        expect(speciesBoxes().some((b) => b.checked)).toBe(false);
+        expect(rowNames()).toHaveLength(4);
+        expect($("savedChips").hidden).toBe(true);
+    });
+
+    it("copies the names listed, in the order shown", async () => {
+        await visitWith(elvesAndDwarves);
+        const writeText = vi.fn().mockResolvedValue();
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        choose("savedSort", "name");
+        tick("elf");
+        $("copyAllSavedButton").click();
+        await vi.waitFor(() =>
+            expect(writeText).toHaveBeenCalledWith("Aelar (elf · sun lineage)\nMira (elf · sun lineage)")
+        );
+    });
+
+    it("keeps an unsaved name in its sorted place, and saving it again puts it back in the same place", async () => {
+        await visitWith(elvesAndDwarves);
+        choose("savedSort", "name");
+        document.querySelectorAll("#favoritesList .name-list-save")[1].click();
+        expect(rowNames()).toEqual(["Aelar", "Bruenor", "Mira", "Thorin"]);
+        expect(document.querySelectorAll("#favoritesList .name-list-removed")).toHaveLength(1);
+        document.querySelector("#favoritesList .name-list-removed .name-list-save").click();
+        expect(rowNames()).toEqual(["Aelar", "Bruenor", "Mira", "Thorin"]);
+        expect(JSON.parse(localStorage.getItem(KEY)).map((r) => r.name)).toEqual(elvesAndDwarves.map((r) => r.name));
+    });
+
+    it("hides Sort & filter, and moves focus to the heading, when another tab leaves one saved name", async () => {
+        await visitWith(elvesAndDwarves);
+        $("savedArrangeToggle").focus();
+        localStorage.setItem(KEY, JSON.stringify([record("Mira", 300)]));
+        window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
+        expect($("savedArrangeToggle").hidden).toBe(true);
+        expect(isDrawerClosed()).toBe(true);
+        expect(document.activeElement).toBe($("favoritesTitle"));
+    });
+});
+
+describe("the three lists' headers", () => {
+    it("ends each list's header with the same line, the one Saved Names' drawer slides out of", () => {
+        const notes = [...document.querySelectorAll(".panel .panel-note")];
+        expect(notes).toHaveLength(3);
+        for (const note of notes) expect(note.nextElementSibling.classList).toContain("panel-divider");
+        expect($("savedArrange").classList).toContain("panel-divider");
     });
 });

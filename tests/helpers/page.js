@@ -24,9 +24,20 @@ window.addEventListener = (type, listener, options) => {
     addEventListener(type, listener, options);
 };
 
+// jsdom has no matchMedia: the page's one media query answers from here, narrow until a test says otherwise
+let screenWidth = new EventTarget();
+screenWidth.matches = false;
+export function setWide(matches) {
+    screenWidth.matches = matches;
+    screenWidth.dispatchEvent(new Event("change"));
+}
+
 export async function startPage() {
     storageListeners.splice(0).forEach((listener) => window.removeEventListener("storage", listener));
     document.documentElement.innerHTML = page;
+    screenWidth = new EventTarget();
+    screenWidth.matches = false;
+    window.matchMedia = () => screenWidth;
     vi.resetModules();
     await import("../../js/app.js");
     await vi.waitFor(() => expect($("nameText").textContent).not.toBe(""));

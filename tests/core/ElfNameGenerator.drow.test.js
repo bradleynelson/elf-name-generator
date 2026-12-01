@@ -107,7 +107,7 @@ describe("ElfNameGenerator for drow: with the published tables", () => {
         expect(new Set(next.map((r) => r.parts.find((p) => p.key === "n1").text)).size).toBeGreaterThan(1);
     });
 
-    it("names every book a split component's source names come from, each once (Expanded Variety)", () => {
+    it("names every book a split component's source names come from, each once (Wild Magic)", () => {
         const given = data.names.filter((n) => n.type === "given");
         const splits = sample(drowGenerator(data), 300, { expanded: true }).flatMap((r) =>
             r.parts.filter((p) => p.method === "split")
@@ -346,7 +346,7 @@ describe("ElfNameGenerator for drow: long names", () => {
 // Rules that earlier tests left unguarded, found by mutation testing (Stryker).
 describe("ElfNameGenerator for drow: rule guards", () => {
     // One attempt's draws, in order: shape, each slot (a female's form, then the entry), published-house share, house
-    // prefix and suffix. Expanded Variety adds a split-or-table draw before each slot.
+    // prefix and suffix. Wild Magic adds a split-or-table draw before each slot.
     const attempt = ({ shape = 0.1, prefix = [0.9, 0], suffix = [0.9, 0], house = [0.9, 0, 0] } = {}) => [
         shape,
         ...prefix,
@@ -519,7 +519,7 @@ describe("ElfNameGenerator for drow: rule guards", () => {
         });
     });
 
-    describe("Expanded Variety", () => {
+    describe("Wild Magic", () => {
         const expandedFixture = fixture({ ...splitData });
         const expandedRoll = (...draws) => roll(expandedFixture, { expanded: true }, ...draws);
 
@@ -564,7 +564,7 @@ describe("ElfNameGenerator for drow: rule guards", () => {
             return drowGenerator(expandedFixture).optionsFor(result, key);
         }
 
-        it("takes table entries only when a structure change does not ask for Expanded Variety", () => {
+        it("takes table entries only when a structure change does not ask for Wild Magic", () => {
             const gen = drowGenerator(expandedFixture);
             const before = gen.generate({ style: "feminine", random: fixedRandom(...attempt()) });
             const longer = gen.generateStructureChange(before, "given", { random: () => 0.1 });

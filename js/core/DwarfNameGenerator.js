@@ -1,17 +1,17 @@
-import { generateComponentChange, generateJoined } from "./joiningLetters.js?v=4.3.3";
-import { RecentNames, selectRandom, selectWeighted, shuffle } from "./random.js?v=4.3.3";
+import { generateComponentChange, generateJoined } from "./joiningLetters.js?v=4.4.0";
+import { RecentNames, selectRandom, selectWeighted, shuffle } from "./random.js?v=4.4.0";
 import {
     createPublishedLookup,
     filterPartOptions,
     generateName,
     takesSplitComponent,
     weightByLineage
-} from "./nameRolls.js?v=4.3.3";
-import { hasTripleLetter, keepsEveryLength, keepsLengthOnRoll, validateSpelling } from "./spelling.js?v=4.3.3";
-import { SplitComponents } from "./splitComponents.js?v=4.3.3";
-import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.3.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.3.3";
-import { filterEntriesFor, formsFor, readTable, tableTextsOf } from "./nameTables.js?v=4.3.3";
+} from "./nameRolls.js?v=4.4.0";
+import { hasTripleLetter, keepsEveryLength, keepsLengthOnRoll, validateSpelling } from "./spelling.js?v=4.4.0";
+import { SplitComponents } from "./splitComponents.js?v=4.4.0";
+import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.4.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.4.0";
+import { filterEntriesFor, formsFor, readTable, tableTextsOf } from "./nameTables.js?v=4.4.0";
 import {
     formatSectionText,
     generateWithPart,
@@ -26,7 +26,7 @@ import {
     slotPart,
     structurePart,
     tablePart
-} from "./nameStructure.js?v=4.3.3";
+} from "./nameStructure.js?v=4.4.0";
 
 const GIVEN_KEY = "given";
 const CLAN_KEY = "clan";
@@ -44,7 +44,7 @@ const SMALL_POOL = 100;
 // Chosen: only where the consonants never meet inside a published name of the lineage's pool.
 const JOINING_LETTERS = ["a", "b", "d", "f", "g", "i", "k", "m", "t", "v", "z"];
 const JOINING_LETTER_BASIS = "Races of Stone";
-// Chosen: with Expanded Variety, the share of rolls that build a new first name; the rest stay published (dwarves reuse names, 5e PHB p16).
+// Chosen: where the setting allows built names, the share of rolls that build a new first name; the rest stay published (dwarves reuse names, 5e PHB p16).
 const BUILT_NAME_SHARE = 0.5;
 // Chosen: the share of rolls with a name phrase, as drow's two-part personal names (10 of 100).
 const PHRASE_SHARE = 0.1;
@@ -81,7 +81,7 @@ const STRUCTURE_CONTROLS = {
  * A name is one first name, a clan unless the lineage has none, and sometimes a name phrase.
  */
 export class DwarfNameGenerator {
-    /** @param {import("./dwarfLineages.js?v=4.3.3").LineageRules} rules */
+    /** @param {import("./dwarfLineages.js?v=4.4.0").LineageRules} rules */
     constructor({ names, tables, words, split, sources }, rules) {
         if (!rules) throw new Error("A dwarf generator needs its lineage description");
         this.rules = rules;

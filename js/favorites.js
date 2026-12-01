@@ -1,4 +1,4 @@
-// Saved names, history and settings in browser storage. The saved-names key and record shape are unchanged from the
+// Saved Names, history and settings in browser storage. The saved-names key and record shape are unchanged from the
 // previous site, so older names (including other races) still show.
 import {
     getStoredPlace,
@@ -7,8 +7,8 @@ import {
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.3.3";
-import { getLineage } from "./core/species.js?v=4.3.3";
+} from "./core/nameStructure.js?v=4.4.0";
+import { getLineage } from "./core/species.js?v=4.4.0";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
@@ -26,7 +26,7 @@ export function storageAvailable() {
     }
 }
 
-/** A remembered choice (such as Expanded Variety); the fallback when none is stored or storage is unavailable. */
+/** A remembered choice (such as Wild Magic); the fallback when none is stored or storage is unavailable. */
 export function loadSetting(name, fallback) {
     try {
         const stored = localStorage.getItem(SETTING_PREFIX + name);
@@ -151,8 +151,8 @@ export function saveHistory(history) {
 }
 
 /**
- * Saved names; records without a name are skipped. The rest are kept as stored: one that cannot be shown is still
- * listed and can be copied (canLoadFavorite), and an older result is filled in when read.
+ * Saved Names; records without a name are skipped. The rest are kept as stored: one that cannot be shown is still
+ * listed and can be copied (getSavedNameState), and an older result is filled in when read.
  */
 export function loadFavorites() {
     return loadList(STORAGE_KEY)
@@ -163,11 +163,27 @@ export function loadFavorites() {
         });
 }
 
-/** True if a saved name can be shown again with its components, rather than only listed. */
-export const canLoadFavorite = (record) => Boolean(validateResult(record.result));
+/**
+ * What can be done with a saved name here: show it again, or only list it (saved as text by an older site, saved by a
+ * newer version open in another tab, or damaged).
+ */
+export const SAVED_NAME = { SHOWN: "shown", OLD_SITE: "oldSite", NEWER_SITE: "newerSite", DAMAGED: "damaged" };
 
-/** True for a name an older site saved as text only: every current version stores a result with its record. */
-export const isFromOldSite = (record) => record.result === undefined;
+// A name and parts as every version stores them, under a lineage this version does not know: no lineage is ever
+// removed (a retired one stays known, tests/core/species.test.js), so it comes from a newer version.
+const isFromNewerVersion = (result) =>
+    isText(result?.name) &&
+    Array.isArray(result.parts) &&
+    result.parts.length > 0 &&
+    isText(result.subrace) &&
+    !getLineage(result.subrace);
+
+/** One of SAVED_NAME; every current version stores a result with its record, the old site stored text only. */
+export function getSavedNameState(record) {
+    if (validateResult(record.result)) return SAVED_NAME.SHOWN;
+    if (record.result === undefined) return SAVED_NAME.OLD_SITE;
+    return isFromNewerVersion(record.result) ? SAVED_NAME.NEWER_SITE : SAVED_NAME.DAMAGED;
+}
 
 /** Adds a name; returns the updated list. Throws an Error with a user-facing message when it cannot be saved. */
 export function addFavorite(result) {
@@ -191,16 +207,21 @@ export function restoreFavorite(record, index) {
     const favorites = loadFavorites();
     if (favorites.some((f) => f.name === record.name)) return favorites;
     if (favorites.length >= MAX_FAVORITES) {
-        throw new Error("Saved names is full. Unsave another name to put this one back.");
+        throw new Error("Saved Names is full. Unsave another name to put this one back.");
     }
     return save([...favorites.slice(0, index), record, ...favorites.slice(index)]);
 }
 
-export function watchSavedNames(listener) {
+// another tab changed the key, or cleared all of this site's storage (key null); session storage holds none of it
+function watchKey(key, listener) {
     window.addEventListener("storage", (event) => {
-        if (event.key === STORAGE_KEY || event.key === null) listener();
+        if (event.storageArea === localStorage && (event.key === key || event.key === null)) listener();
     });
 }
+
+export const watchSavedNames = (listener) => watchKey(STORAGE_KEY, listener);
+
+export const watchHistory = (listener) => watchKey(HISTORY_KEY, listener);
 
 function save(favorites) {
     try {
