@@ -37,7 +37,7 @@ const attempt = (build) => {
     }
 };
 
-// A roll (styles cycled, Expanded Variety every other one), each part's picker list and an edit, re-rolls with about
+// A roll (styles cycled, Wild Magic every other one), each part's picker list and an edit, re-rolls with about
 // half the parts locked, every structure change offered and up to two surname switches.
 function recordRoll(lineage, index) {
     const generator = generatorFor(lineage);

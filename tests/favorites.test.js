@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
     MAX_FAVORITES,
+    SAVED_NAME,
     addFavorite,
-    canLoadFavorite,
-    isFromOldSite,
+    getSavedNameState,
     loadFavorites,
     loadHistory,
     loadSetting,
@@ -19,7 +19,7 @@ import { readSpeciesData, stylesOf } from "./helpers/nameData.js";
 import { seededRandom } from "./helpers/random.js";
 import { drowSavedBy415, savedBy415 } from "./helpers/storedNames.js";
 
-// Saved names and history live only in this browser; saving must never lose existing names or break the page.
+// Saved Names and history live only in this browser; saving must never lose existing names or break the page.
 const result = (name) => ({
     name,
     sex: "neutral",
@@ -71,7 +71,7 @@ describe("saved names", () => {
         const record = loadFavorites()[0];
         removeFavorite("Ilsevel");
         saveInAnotherTab(...Array.from({ length: MAX_FAVORITES }, (_, i) => `Name${i}`));
-        expect(() => restoreFavorite(record, 0)).toThrow(/Saved names is full/);
+        expect(() => restoreFavorite(record, 0)).toThrow(/Saved Names is full/);
         expect(loadFavorites()).toHaveLength(MAX_FAVORITES);
     });
 
@@ -95,11 +95,19 @@ describe("saved names", () => {
     it("tells a listener when another tab changes or clears the saved names, and nothing else", () => {
         const listener = vi.fn();
         watchSavedNames(listener);
-        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameHistory" }));
+        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameHistory", storageArea: localStorage }));
         expect(listener).not.toHaveBeenCalled();
-        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameFavorites" }));
-        window.dispatchEvent(new StorageEvent("storage", { key: null }));
+        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameFavorites", storageArea: localStorage }));
+        window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
         expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it("ignores a change to this tab's session storage, which holds no saved names", () => {
+        const listener = vi.fn();
+        watchSavedNames(listener);
+        window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: sessionStorage }));
+        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameFavorites", storageArea: sessionStorage }));
+        expect(listener).not.toHaveBeenCalled();
     });
 
     it("preserves legacy records when saving another name", () => {
@@ -119,7 +127,7 @@ describe("saved names", () => {
         const stored = [{ name: savedBy415.name, result: savedBy415 }];
         localStorage.setItem("faerunNameFavorites", JSON.stringify(stored));
         const [record] = loadFavorites();
-        expect(canLoadFavorite(record)).toBe(true);
+        expect(getSavedNameState(record)).toBe(SAVED_NAME.SHOWN);
         expect(record.result.parts.map((p) => [p.section, p.kind])).toEqual([
             ["given", "prefix"],
             ["given", "joint"],
@@ -152,23 +160,48 @@ describe("saved names", () => {
         localStorage.setItem("faerunNameFavorites", JSON.stringify(stored));
         const loaded = loadFavorites();
         expect(loaded).toEqual([older, damaged, otherRace, good]);
-        expect(loaded.map(canLoadFavorite)).toEqual([false, false, false, true]);
+        expect(loaded.map(getSavedNameState)).toEqual([
+            SAVED_NAME.OLD_SITE,
+            SAVED_NAME.DAMAGED,
+            SAVED_NAME.NEWER_SITE,
+            SAVED_NAME.SHOWN
+        ]);
     });
 });
 
-describe("isFromOldSite", () => {
+describe("getSavedNameState", () => {
     // what the v3 site stored for a dwarf: text and parts, no result
     const v3Dwarf = { name: "Amar Fireok", generatorType: "dwarven", subrace: "general", firstName: { name: "Amar" } };
 
-    it("is true for a record without a result, which no current version stores", () => {
-        expect(isFromOldSite(v3Dwarf)).toBe(true);
-        expect(isFromOldSite({ name: "Thorin", generatorType: "elven", savedAt: 1 })).toBe(true);
+    it("says the old site saved a record without a result, which no current version stores", () => {
+        expect(getSavedNameState(v3Dwarf)).toBe(SAVED_NAME.OLD_SITE);
+        expect(getSavedNameState({ name: "Thorin", generatorType: "elven", savedAt: 1 })).toBe(SAVED_NAME.OLD_SITE);
     });
 
-    it("is false for a record with a result, usable or not", () => {
+    it("says a record with a result can be shown, or is damaged when the result does not read", () => {
         const damaged = { name: "Ilsevel", result: { name: "Ilsevel", subrace: "moon-elf", parts: [null] } };
-        expect(isFromOldSite({ name: "Aerith", result: result("Aerith") })).toBe(false);
-        expect(isFromOldSite(damaged)).toBe(false);
+        expect(getSavedNameState({ name: "Aerith", result: result("Aerith") })).toBe(SAVED_NAME.SHOWN);
+        expect(getSavedNameState(damaged)).toBe(SAVED_NAME.DAMAGED);
+    });
+
+    it("says a newer version saved a result whose lineage this one does not know, as no lineage is ever removed", () => {
+        const halfling = { name: "Lidda", result: { ...result("Lidda"), subrace: "lightfoot-halfling" } };
+        const retired = { name: "Aerith", result: { ...result("Aerith"), subrace: "high-elf" } };
+        expect(getSavedNameState(halfling)).toBe(SAVED_NAME.NEWER_SITE);
+        expect(getSavedNameState(retired)).toBe(SAVED_NAME.SHOWN);
+    });
+
+    it("calls a result with an unknown lineage damaged when it has no name or no parts, as no version stores that", () => {
+        const halfling = { ...result("Lidda"), subrace: "lightfoot-halfling" };
+        expect(getSavedNameState({ name: "Lidda", result: { ...halfling, parts: [] } })).toBe(SAVED_NAME.DAMAGED);
+        expect(getSavedNameState({ name: "Lidda", result: { ...halfling, name: "" } })).toBe(SAVED_NAME.DAMAGED);
+        expect(getSavedNameState({ name: "Lidda", result: { ...halfling, parts: "Lidda" } })).toBe(SAVED_NAME.DAMAGED);
+    });
+
+    it("calls a result with no lineage at all damaged, not newer", () => {
+        const { subrace, ...noLineage } = result("Aerith");
+        expect(subrace).toBeTruthy();
+        expect(getSavedNameState({ name: "Aerith", result: noLineage })).toBe(SAVED_NAME.DAMAGED);
     });
 });
 
@@ -196,7 +229,7 @@ describe("records a page cannot render", () => {
             ];
             localStorage.setItem("faerunNameFavorites", JSON.stringify(stored));
             expect(loadFavorites()).toEqual(stored);
-            expect(loadFavorites().map(canLoadFavorite)).toEqual([false, true]);
+            expect(loadFavorites().map(getSavedNameState)).toEqual([SAVED_NAME.DAMAGED, SAVED_NAME.SHOWN]);
         }
     );
 

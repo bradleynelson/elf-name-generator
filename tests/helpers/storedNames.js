@@ -29,7 +29,7 @@ export const drowSavedBy415 = {
         { key: "n1", role: "house suffix", text: "re", meaning: "Ways", wordMeaning: "Blood of the ways" }
     ]
 };
-// rolled by the 4.2.0 release code (moon elf, Expanded Variety; drow with a built house)
+// rolled by the 4.2.0 release code (moon elf, Wild Magic; drow with a built house)
 export const savedBy420 = {
     name: "Jylephra Silverleaf",
     sex: "female",

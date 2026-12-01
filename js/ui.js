@@ -12,11 +12,20 @@ import {
     SECTION,
     STRUCTURE_CONTROLS,
     surnameStart
-} from "./core/nameStructure.js?v=4.3.3";
-import { getLineage } from "./core/species.js?v=4.3.3";
-import { $, button, element, iconButton, renderBookmark, switchOff } from "./dom.js?v=4.3.3";
-import { announce } from "./messages.js?v=4.3.3";
-import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.3.3";
+} from "./core/nameStructure.js?v=4.4.0";
+import { getLineage } from "./core/species.js?v=4.4.0";
+import {
+    $,
+    button,
+    buttonWord,
+    element,
+    iconButton,
+    renderBookmark,
+    renderButtonWord,
+    switchOff
+} from "./dom.js?v=4.4.0";
+import { announce } from "./messages.js?v=4.4.0";
+import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.4.0";
 
 // Ed Greenwood's own sources read "from", not "published in"
 const isFromCreator = (sources) => sources?.[0]?.authority === "creator";
@@ -203,8 +212,8 @@ export function focusPart(key, control) {
 export const renderSpeciesPicker = (species) => renderOptions($("pickerSpecies"), species);
 
 /**
- * The pickers and Expanded Variety as the settings say; the lineage list is redrawn only when it changes.
- * @param {{ speciesName: string, lineages: { value: string, label: string }[], styles: string[], subrace: string,
+ * The pickers and Wild Magic as the settings say; the lineage list is redrawn only when it changes.
+ * @param {{ speciesName: string, lineages: { value: string, label: string, retired?: boolean }[], styles: string[], subrace: string,
  *   style: string, expanded: boolean, smallPoolNote: string }} settings - `lineages` in the species description's
  *   order; an empty `smallPoolNote` hides it
  */
@@ -239,9 +248,10 @@ function renderNote(node, text) {
 
 function renderOptions(select, options) {
     select.replaceChildren(
-        ...options.map(({ value, label }) => {
+        ...options.map(({ value, label, retired }) => {
             const option = element("option", null, label);
             option.value = value;
+            option.disabled = Boolean(retired);
             return option;
         })
     );
@@ -254,23 +264,21 @@ function renderOptions(select, options) {
 export function renderSaved({ isSaved, isFull }) {
     const save = $("saveButton");
     const isOff = renderBookmark(save, { isSaved, isFull, label: "Save name" });
-    // says Full for as long as it is off, not only when pressed
-    save.toggleAttribute("data-labelled", isOff);
-    if (isOff) buttonLabel(save).textContent = "Full";
+    // says Full for as long as it is off, not only on hover
+    save.toggleAttribute("data-labeled", isOff);
 }
 
 const CONFIRM_MS = 1500;
 const confirming = new WeakMap();
 
-/** Briefly turns an icon button into what it did, in words ("Copied", "Saved"), with another icon if given. */
+/** Briefly says what a button did ("Copied", "Saved") above it; an icon button also shows another icon if given. */
 export function renderButtonConfirmation(node, word, iconName) {
     // one word at a time per group of buttons, where they would overlap on a narrow card
     node.parentElement.querySelectorAll("[data-confirming]").forEach(endConfirmation);
     const use = node.querySelector("use");
-    const label = buttonLabel(node);
-    const restingIcon = use.getAttribute("href");
-    label.textContent = word;
-    use.setAttribute("href", iconName ? `#icon-${iconName}` : restingIcon);
+    const restingIcon = use?.getAttribute("href");
+    buttonWord(node).textContent = word;
+    use?.setAttribute("href", iconName ? `#icon-${iconName}` : restingIcon);
     // the countdown line (style.css) runs for the same time as the word's timer; the layout read restarts it
     borderLine(node);
     node.style.setProperty("--confirm-ms", `${CONFIRM_MS}ms`);
@@ -318,9 +326,9 @@ export function endCardConfirmations() {
 
 /** The countdown line: a stroke round the button's border, drawn by style.css while it is confirming. */
 function borderLine(node) {
-    if (node.querySelector(".icon-button-border")) return;
+    if (node.querySelector(".button-countdown")) return;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "icon-button-border");
+    svg.setAttribute("class", "button-countdown");
     svg.setAttribute("aria-hidden", "true");
     const outline = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     // path length 100 makes the dashes percentages of the border, whatever the button's size
@@ -329,15 +337,13 @@ function borderLine(node) {
     node.append(svg);
 }
 
-const buttonLabel = (node) =>
-    node.querySelector(".icon-button-label") || node.appendChild(element("span", "icon-button-label"));
-
 function endConfirmation(node) {
     const { timer, restingIcon } = confirming.get(node);
     clearTimeout(timer);
     node.removeAttribute("data-confirming");
+    renderButtonWord(node, node.dataset.word);
     node.style.removeProperty("--confirm-ms");
-    node.querySelector("use").setAttribute("href", restingIcon);
+    node.querySelector("use")?.setAttribute("href", restingIcon);
     confirming.delete(node);
 }
 
@@ -439,7 +445,7 @@ export function renderLoading(step, onReload) {
 
 /**
  * Reports what the visitor does with the pickers and the name card. `onRoll(trigger)` ("button" or "spacebar") says
- * whether a name was rolled, so the Roll Name effects play only then. The Expanded Variety hint and closing a dialog
+ * whether a name was rolled, so the Roll Name effects play only then. The Wild Magic hint and closing a dialog
  * from its backdrop change nothing the app holds, so they are handled here.
  * @param {{ onSpeciesChange: Function, onLineageChange: Function, onSexChange: Function, onExpandedToggle: Function,
  *   onRollPress: Function, onRoll: Function, onCopy: Function, onSave: Function, onSourcesOpen: Function }} handlers -
@@ -500,16 +506,35 @@ function closeOnOutsideClick(dialog) {
     });
 }
 
+// where style.css puts About Espruar.com beside the frame
+const ABOUT_BESIDE_FRAME = "(min-width: 96rem)";
+
+/** About Espruar.com folds away under the name card, but beside the frame it stays open and its summary is no control. */
+export function wireAboutColumn() {
+    const about = $("aboutEspruar");
+    const summary = about.querySelector("summary");
+    const beside = window.matchMedia(ABOUT_BESIDE_FRAME);
+    const fit = () => {
+        if (!beside.matches) return summary.removeAttribute("tabindex");
+        about.open = true;
+        summary.tabIndex = -1;
+    };
+    beside.addEventListener("change", fit);
+    about.addEventListener("toggle", fit);
+    fit();
+}
+
 /** Tells the inline guard in index.html that the page's script has run. */
 export function renderStarted() {
     document.documentElement.dataset.started = "true";
 }
 
-/** The cookie banner, its buttons, the privacy dialog and the links that open it, for setUpConsent. */
+/** The cookie banner and its buttons, the privacy dialog with its switch, and the links that open it, for setUpConsent. */
 export const getConsentControls = () => ({
     banner: $("cookieBanner"),
     accept: document.querySelectorAll(".cookie-accept"),
     decline: document.querySelectorAll(".cookie-decline"),
+    toggle: $("consentSwitch"),
     dialog: $("privacyDialog"),
     links: document.querySelectorAll(".privacy-link")
 });

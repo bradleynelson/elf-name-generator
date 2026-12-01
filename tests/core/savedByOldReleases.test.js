@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createGeneratorFor } from "../../js/core/generators.js";
 import { KIND, sectionsOf } from "../../js/core/nameStructure.js";
-import { canLoadFavorite, loadFavorites, loadHistory, saveHistory } from "../../js/favorites.js";
+import { SAVED_NAME, getSavedNameState, loadFavorites, loadHistory, saveHistory } from "../../js/favorites.js";
 import { readSpeciesData } from "../helpers/nameData.js";
 
 // Names the released 4.1.5 and 4.2.0 code rolled, as that release stored them: today's code must still read them.
@@ -33,7 +33,7 @@ describe.each(Object.entries(saved))("names saved by %s", (_, records) => {
         "%s loads, draws as it was saved, and offers pickers that keep their choice",
         (_, stored) => {
             const { result, record } = readBack(stored);
-            expect(canLoadFavorite(record)).toBe(true);
+            expect(getSavedNameState(record)).toBe(SAVED_NAME.SHOWN);
             expect(result.name).toBe(stored.name);
             expect(drawn(result)).toBe(stored.name);
             const generator = generatorFor(result.subrace);

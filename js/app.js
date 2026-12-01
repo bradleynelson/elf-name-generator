@@ -1,5 +1,5 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.3.3";
-import { createGeneratorFor } from "./core/generators.js?v=4.3.3";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.4.0";
+import { createGeneratorFor } from "./core/generators.js?v=4.4.0";
 import {
     getLocks,
     isEveryPartLocked,
@@ -8,7 +8,7 @@ import {
     SECTION,
     SECTION_ANALYTICS,
     STRUCTURE_CONTROLS
-} from "./core/nameStructure.js?v=4.3.3";
+} from "./core/nameStructure.js?v=4.4.0";
 import {
     formatNameWithKind,
     getLineage,
@@ -18,10 +18,10 @@ import {
     getStylesFor,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.3.3";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.3.3";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.3.3";
-import { announce, renderMessage } from "./messages.js?v=4.3.3";
+} from "./core/species.js?v=4.4.0";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.4.0";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.4.0";
+import { announce, renderMessage } from "./messages.js?v=4.4.0";
 import {
     copyToClipboard,
     renderListMessage,
@@ -32,7 +32,7 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.3.3";
+} from "./nameLists.js?v=4.4.0";
 import {
     focusPart,
     focusStructure,
@@ -49,8 +49,9 @@ import {
     renderResult,
     renderSaved,
     endCardConfirmations,
+    wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.3.3";
+} from "./ui.js?v=4.4.0";
 
 const LIST_SIZE = 10;
 // after a failed try, the name lists are tried again after each wait (or when the connection returns), then it gives up
@@ -102,7 +103,7 @@ function formatSmallPoolNote() {
     if (expanded || !isReady() || !state.generatorFor(subrace).hasSmallPool?.(style)) return "";
     const { label, species } = getLineage(subrace);
     const name = label[0].toUpperCase() + label.slice(1);
-    return `${name} ${species.plural} have a small set of published names, so repeats are normal. Turn on Expanded Variety for more variety.`;
+    return `${name} ${species.plural} have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety.`;
 }
 
 // The note is plain text, so screen readers hear it only when a choice brings it up, through the one announcer
@@ -206,14 +207,14 @@ function setResult(result, { remember = true, focus = null, locked = state.locke
 
 const renderSaveButton = () => renderSaved({ isSaved: isSaved(state.result), isFull: isSavedNamesFull() });
 
-// Saved names changed: the card's bookmark follows (before the first name it stays off, waiting for the name lists),
+// Saved Names changed: the card's bookmark follows (before the first name it stays off, waiting for the name lists),
 // and the full-list message goes once there is room
 function handleSavedNamesChange() {
     if (state.result) renderSaveButton();
     if (state.cardMessage === SAVED_NAMES_FULL && !isSavedNamesFull()) renderCardMessage(null);
 }
 
-// the name came from History, Saved names or the list: its lineage and gender become the settings, and locks are cleared
+// the name came from History, Saved Names or the list: its lineage and gender become the settings, and locks are cleared
 function restore(result, { remember = true } = {}) {
     if (!isReady()) return renderCardMessage(notReady());
     const before = { ...state.settings };
@@ -258,7 +259,16 @@ function renderEveryPartLocked(explain) {
     renderLockNudge();
 }
 
+// A restored name of a retired lineage is shown with it, but no new name is rolled from it
+function leaveRetiredLineage() {
+    const { subrace } = state.settings;
+    if (!getLineage(subrace).retired) return;
+    state.settings.subrace = getOfferedLineages(getSpeciesName(subrace))[0].value;
+    renderSettings();
+}
+
 function generate() {
+    leaveRetiredLineage();
     const result = attempt(() =>
         pickedGenerator().generate({ ...options(), reshape: true, locks: getLocks(state.result, state.locked) })
     );
@@ -357,6 +367,7 @@ function handleRollList() {
         setMoreNames([]);
         return renderEveryPartLocked(renderListMessage);
     }
+    leaveRetiredLineage();
     const locks = getLocks(state.result, state.locked);
     const results = [];
     renderListMessage(null);
@@ -392,6 +403,7 @@ function wireControls() {
     state.settings.subrace = getOfferedLineages(Object.keys(SPECIES)[0])[0].value; // the first lineage, the default
     state.settings.expanded = loadSetting("expandedVariety", false) === true;
     renderSettings();
+    wireAboutColumn();
     wireCardControls(
         guardedAll({
             onSexChange: (style) => {

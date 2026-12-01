@@ -172,3 +172,23 @@ describe("formatNameWithKind", () => {
         expect(formatNameWithKind("Legacy", {})).toBe("Legacy");
     });
 });
+
+describe("lineages saved by released versions", () => {
+    // saved names and history store the lineage id; a saved name with an unknown one is taken to come from a newer
+    // version, so an id may be added but never removed or renamed (only retired, like high-elf)
+    const RELEASED = [
+        "high-elf",
+        "sun-elf",
+        "moon-elf",
+        "wood-elf",
+        "drow",
+        "shield-dwarf",
+        "gold-dwarf",
+        "wild-dwarf",
+        "duergar"
+    ];
+
+    it.each(RELEASED)("still knows %s", (id) => {
+        expect(getLineage(id)?.value).toBe(id);
+    });
+});

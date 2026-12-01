@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { button, element, iconButton, renderBookmark, switchOff } from "../js/dom.js";
+import { button, element, iconButton, renderBookmark, renderButtonWord, switchOff, wordButton } from "../js/dom.js";
 
 beforeEach(() => {
     document.body.replaceChildren();
@@ -27,6 +27,25 @@ describe("page building blocks", () => {
         expect([node.title, node.querySelector("use").getAttribute("href")]).toEqual(["Copy Alra", "#icon-copy"]);
     });
 
+    it("gives a worded icon button its word to show, instead of a tooltip", () => {
+        const node = wordButton("icon-button", "copy", "Copy Alra", "Copy");
+        expect([
+            node.getAttribute("aria-label"),
+            node.querySelector(".button-word").textContent,
+            node.hasAttribute("title"),
+            node.querySelector("use").getAttribute("href")
+        ]).toEqual(["Copy Alra", "Copy", false, "#icon-copy"]);
+    });
+
+    it("changes a button's word, but not over a confirmation, which hands back to the latest word", () => {
+        const node = wordButton("icon-button", "bookmark", "Save Alra", "Save");
+        node.toggleAttribute("data-confirming", true);
+        node.querySelector(".button-word").textContent = "Saved";
+        renderButtonWord(node, "Unsave");
+        expect(node.querySelector(".button-word").textContent).toBe("Saved");
+        expect(node.dataset.word).toBe("Unsave");
+    });
+
     it("switches a button off with aria-disabled, so it can still be pressed to say why", () => {
         const node = button("icon-button", "Save");
         switchOff(node, true);
@@ -38,21 +57,21 @@ describe("page building blocks", () => {
 
 describe("renderBookmark", () => {
     const shown = (state) => {
-        const node = button("icon-button");
+        const node = wordButton("icon-button", "bookmark", undefined, "Save");
         const isOff = renderBookmark(node, { ...state, label: "Save Alra" });
-        return [isOff, node.getAttribute("aria-pressed"), node.title, node.getAttribute("aria-label")];
+        return [isOff, node.getAttribute("aria-pressed"), node.dataset.word, node.getAttribute("aria-label")];
     };
 
-    it("is filled while the name is saved, and pressing it again removes it", () => {
-        expect(shown({ isSaved: true, isFull: true })).toEqual([false, "true", "Saved (press to remove)", "Save Alra"]);
+    it("is filled while the name is saved, and pressing it again unsaves it", () => {
+        expect(shown({ isSaved: true, isFull: true })).toEqual([false, "true", "Unsave", "Save Alra"]);
     });
 
-    it("is switched off for an unsaved name while Saved names is full, and says so", () => {
+    it("is switched off for an unsaved name while Saved Names is full, and says so", () => {
         expect(shown({ isSaved: false, isFull: true })).toEqual([
             true,
             "false",
-            "Saved names is full",
-            "Save Alra (Saved names is full)"
+            "Full",
+            "Save Alra (Saved Names is full)"
         ]);
         expect(shown({ isSaved: false, isFull: false })).toEqual([false, "false", "Save", "Save Alra"]);
     });
