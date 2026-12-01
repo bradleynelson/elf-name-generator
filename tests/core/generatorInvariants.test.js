@@ -74,7 +74,7 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
     });
     // rolls and locks stay in step with this lineage's seeds
     const options = (i, random) => ({ subrace, style: styles[i % styles.length], random });
-    // a picker test's roll, every other one with Expanded Variety, and the keys of its lockable parts
+    // a picker test's roll, every other one with Wild Magic, and the keys of its lockable parts
     const pickerRoll = (i) => {
         const random = seededRandom(SEED_BASE + i);
         const start = gen.generate({ ...options(i, random), expanded: i % 2 === 0 });

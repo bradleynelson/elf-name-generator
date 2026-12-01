@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.0] - 2026-12-01
+
+### Added
+
+- Saved Names can be sorted and filtered. Once you have two or more saved names, a Sort & filter button beside Copy All slides a darker bar down from the line under the Saved Names header (instantly if your system asks for less motion), with a sort choice (Newest first, Oldest first, A to Z, Z to A) and, when your saved names include more than one species, a checkbox for each species, so you can show one species or several. Each species you tick appears as a small removable box under the bar (press its × to remove it), and "Clear All" removes them all. The site remembers your sort choice for your next visit; the species ticked are forgotten when you leave. Copy All copies the names listed, in the order shown. Names saved by the older site, which has no date, come last when sorting by date.
+
+### Changed
+
+- The choices at the top of the name card (gender, species, lineage and Wild Magic, with its explanation when open) now sit on the same darker background as the Saved Names sort and filter bar and the privacy notice's cookie switch, ending at the line with the diamond, so the settings read apart from the name they make.
+- Saved Names now lists your newest saved name first (it listed the oldest first).
+- More Names, History and Saved Names each have a line under their header, separating it from the list, and a little more room above the header.
+- Icon buttons now say what they do before you press them. Pointing at one with a mouse, or reaching it with the keyboard, raises its word just above it in antique brass, without moving the buttons beside it: Save (or Unsave once the name is saved), Copy, Copy all, Close on the privacy notice, and Copy, Save, Remove or Unsave on each listed name. The Wild Magic info button shows "How It Works" beside it. The words replace the small browser tooltips those buttons had. Touch screens are unchanged.
+- "Copied", "Saved" and the other confirmations now rise above their button in gold, with the countdown line still running around its border, instead of widening it, so the buttons beside it no longer jump aside for a moment. A full Saved names' "Full" sits above the bookmark the same way.
+- The two Copy all buttons (More names and Saved names) now say "Copy All" in words instead of showing a copy icon.
+- Names in More Names, History and Saved Names sit a little further apart, so a button's word has room above it.
+- Saved Names rows have the same bookmark as History and the name card, before the copy button, in place of the trash can. Unsaving a name there keeps it in its row, struck out, until you leave or refresh the page, and pressing its bookmark again saves it back in the same place (this replaces the Undo link). Unsaving from the name card, History or More Names now says to press the bookmark again to save it.
+- More Names' Remove button shows an X instead of a trash can, and its word is red. The X is drawn larger, the same size as the Copy icon, here and on the privacy Close button.
+- A removed or unsaved name stays easy to read: it is grayed out and struck through, without the blur and widened letters.
+- A name removed from More Names now says under it "Will not be included in Copy All." (and still says when it is in Saved Names).
+- The list titles read "More Names" and "Saved Names", and every message that names those lists matches.
+- The "About Espruar.com" title lightens when you point at it, along with its arrow and underline.
+- The page now says what sets it apart. The line under the title reads "Roll authentic Forgotten Realms names with unrivaled creative control and clearly cited sources.", and the description shown in search results and link previews is "Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
+- A new "About Espruar.com" column lists what the site offers: lore-accurate names, sources you can verify, creative control and Wild Magic Mode, in antique brass, with the descriptions a shade darker than the titles. On screens at least 96rem (about 1536px) wide it sits open to the right of the framed generator; on narrower screens it sits under the name card, folded away until you open it.
+- "Expanded Variety" is now called "Wild Magic" (its button, its info button and the lore text say "Wild Magic Mode"). Its explanation now reads "Wild Magic Mode expands the pool of name components by extracting them from published names and incorporating additional naming tables where available, all while preserving lore accuracy." Your saved setting is kept.
+- "Sources and Canon" in Etymology & Realmslore is rewritten to say what Realmslore is, how the Forgotten Realms Wiki ranks sources, why names that come only from Ed Greenwood's independent works are labeled, and how setting-neutral books fit in.
+- The footer links to the site's source code on GitHub again ("View source code", between Support on Ko-fi and the privacy notice), and the privacy link now reads "Privacy and cookies" so it is clearer what it opens.
+- The Privacy and cookies dialog now shows your cookie choice as an "Allow analytics & diagnostics" switch instead of No and OK buttons, so it is clear whether analytics is on. The privacy text now says it does not collect directly identifying information (it was "anything that identifies you", but Google Analytics uses pseudonymous identifiers) and that allowing analytics helps us identify and fix problems. The Close button is now an X in the top right corner. The switch stays on screen when you change it, and answering on the cookie banner moves it too.
+
+### Fixed
+
+- A saved name that a newer version of the site saved in another open tab (for example, from a species added later) is no longer marked "Damaged" here. Its row now says it was saved in a newer version and that reloading the page shows it; copy and remove still work.
+- Saying No to analytics now stops it at once in every open tab, not just the one you answered in. Answering in one tab also hides the cookie banner and moves the Privacy and cookies switch in your other open tabs. When the banner closes while one of its buttons has keyboard focus, focus now moves to the footer's Privacy and cookies link instead of the top of the page.
+- With the page open in two tabs, rolling a name in one tab no longer erases names the other tab added to History, and clearing History in one tab no longer comes back when the other tab rolls. History now updates in every open tab as names are rolled or cleared, and keyboard focus stays on the same name (or moves to the History heading if the list was cleared).
+- Opening a saved or recent name made with the old "any" elf lineage still shows it, but "any" is now greyed out in the lineage list and can no longer be used to roll more names: rolling (Roll Name or Roll 10 More) moves the list to sun and rolls from there.
+- 68 names that come from adventures set in other D&D worlds, or from Dungeon's Scales of War adventure path, no longer appear as setting-neutral names: 41 dwarf names (among them Mudstone, Blunthammer, Brightshield, Danica, Drokan and Krystal from Greyhawk, Dark Sun and 4e Nentir Vale adventures, and Ragnum, Slystone and Steelgate from Scales of War) and 27 elf names (among them Korial, Summerwind, Trelib, Kelembra, Istra and Gilleabart from Greyhawk and Eberron material, and Caliandra and Gilgathorn from Scales of War). Silvervein and Kildrak stay, credited only to their other sources.
+- A second sweep removes 30 more elf names and 28 more dwarf names that come only from other worlds' material: Dungeon and Dragon adventures and articles set in Greyhawk, Eberron, Ravenloft, Dark Sun, Dragonlance, the Known World and the Nentir Vale (among them Glanadyl, Druida, Dafta and Selsharra for elves, and Olek, Ulo, Ironbeard and Thorgrim for dwarves), and the drow of the Vault of the Drow (Derakhshan, Mindshard). Silvyr and Tormtor stay, credited only to their other sources.
+
 ## [4.3.3] - 2026-11-28
 
 ### Changed

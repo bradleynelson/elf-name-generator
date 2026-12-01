@@ -1,8 +1,8 @@
 // What makes each elf lineage's names differ, as data the elf generators read in place of knowing the lineage.
 // Which records a lineage gets is its rule set's `reads` in generators.js, not repeated here.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.3.3";
-import { DROW, SEX } from "./species.js?v=4.3.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.3.3";
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.4.0";
+import { DROW, SEX } from "./species.js?v=4.4.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.4.0";
 
 /**
  * @typedef {Object} ElfLineageRules
@@ -16,7 +16,7 @@ import { NAME_TYPE } from "./speciesData.js?v=4.3.3";
  *   second the long one for the structure controls
  * @property {number} compoundShape - the index of the shape the compound-name control adds or removes
  * @property {Object<string, SlotRules>} slots - how a prefix and a suffix slot read the first-name table
- * @property {import("./spelling.js?v=4.3.3").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
+ * @property {import("./spelling.js?v=4.4.0").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
  *   chance by sex
  * @property {boolean} [judgesWholeName] - true: a name is long when any of its words is (one keep chance per name);
  *   left out, each word is judged by its part after an apostrophe
@@ -84,7 +84,7 @@ export const ELF_LINEAGE_RULES = {
         nameLabel: "a drow name",
         givenKeys: "f",
         // Sourced: Dragon #267 Table 1 name shapes (weights 30/20/20/20/10). Chosen: apostrophe shapes halved to
-        // about 15% (published names: ~5%) and the long two-name shape halved, favouring short names.
+        // about 15% (published names: ~5%) and the long two-name shape halved, favoring short names.
         shapes: [
             { shape: ["prefix", "suffix"], weight: 50 },
             { shape: ["prefix", "suffix", "suffix"], weight: 25 },

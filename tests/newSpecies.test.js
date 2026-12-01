@@ -11,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 
 const GNOME = {
     label: "gnome",
+    plural: "gnomes",
     analytics: "gnome",
     sexes: ["neutral", "female", "male"],
     dataFile: "data/gnomeNames.json",
@@ -137,7 +138,10 @@ describe("the app, page and storage", () => {
     ]);
 
     it.each(["js/app.js", "js/ui.js", "js/favorites.js"])("%s names no species or lineage", (file) => {
-        const found = strings(file).filter((text) => named.some((word) => new RegExp(`\\b${word}\\b`, "i").test(text)));
+        // "Wild Magic" is the setting's name, not the wild dwarf lineage
+        const found = strings(file)
+            .map((text) => text.replaceAll("Wild Magic", ""))
+            .filter((text) => named.some((word) => new RegExp(`\\b${word}\\b`, "i").test(text)));
         expect(found).toEqual([]);
     });
 });

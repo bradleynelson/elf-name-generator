@@ -141,7 +141,7 @@ describe("ElfNameGenerator with the published tables", () => {
         letters.forEach((l) => expect(["a", "e", "i", "l", "r", "s", "sh"]).toContain(l));
     });
 
-    it("mixes split components into table names only with Expanded Variety, endings following gender", () => {
+    it("mixes split components into table names only with Wild Magic, endings following gender", () => {
         const isSplit = (p) => p.method === "split";
         const firstName = (r) => r.parts.filter((p) => /^t\d/.test(p.key));
         expect(sample(elfGenerator(data), 300).some((r) => r.parts.some(isSplit))).toBe(false);
@@ -180,7 +180,7 @@ describe("ElfNameGenerator with the published tables", () => {
             .forEach((o) => expect(tablePrefixes.has(o.text.toLowerCase())).toBe(false));
     });
 
-    it("names every book a split component's source names come from, each once (Expanded Variety)", () => {
+    it("names every book a split component's source names come from, each once (Wild Magic)", () => {
         const splits = sample(elfGenerator(data), 300, { expanded: true }).flatMap((r) =>
             r.parts.filter((p) => p.method === "split")
         );
@@ -719,7 +719,7 @@ describe("ElfNameGenerator rule guards", () => {
             expect(male.meaning).toBe("Lord, Helper");
         });
 
-        it("also offers the other split components of a split component's kind (Expanded Variety)", () => {
+        it("also offers the other split components of a split component's kind (Wild Magic)", () => {
             const results = sample(gen, 300, { expanded: true });
             const inTable = {
                 prefix: new Set(prefixes.map((p) => p.text.toLowerCase())),
@@ -739,7 +739,7 @@ describe("ElfNameGenerator rule guards", () => {
     });
 
     describe("changes that keep the rest of the name", () => {
-        it("add only table components unless Expanded Variety is on", () => {
+        it("add only table components unless Wild Magic is on", () => {
             sample(gen, 40).forEach((r, i) => {
                 gen.getStructureControls(r, new Set(), { random: seededRandom(i) }).forEach(({ control }) => {
                     const changed = gen.generateStructureChange(r, control, { random: seededRandom(i + 100) });
@@ -1201,7 +1201,7 @@ describe("ElfNameGenerator spelling at a join", () => {
     });
 });
 
-describe("ElfNameGenerator composed family names and Expanded Variety", () => {
+describe("ElfNameGenerator composed family names and Wild Magic", () => {
     describe("a surname built from the table", () => {
         const base = fixture({ familyNames: [family("Moonwhisper"), family("Sunsong")] });
         const cutFamily = {
@@ -1221,7 +1221,7 @@ describe("ElfNameGenerator composed family names and Expanded Variety", () => {
                 .flatMap((r) => r.parts)
                 .filter((p) => p.section === "family" && p.method === "split");
 
-        it("takes split components with Expanded Variety", () => {
+        it("takes split components with Wild Magic", () => {
             expect(splitFamilyParts({ expanded: true }).length).toBeGreaterThan(0);
         });
 

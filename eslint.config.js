@@ -59,6 +59,16 @@ export default [
             ...restrictImports([importOf("dom", "The app draws through a page module's render function.")])
         }
     },
+    // The page modules draw what they are given: they never read storage or reach back into the app.
+    {
+        files: ["js/ui.js", "js/dom.js", "js/messages.js", "js/sourcesPanel.js", "js/nameListsView.js"],
+        rules: restrictImports([
+            importOf(
+                "app|nameLists|favorites",
+                "A page module draws what it is given; storage and state stay in the app."
+            )
+        ])
+    },
     {
         files: ["js/favorites.js"],
         rules: restrictImports([

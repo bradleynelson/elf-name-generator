@@ -308,7 +308,7 @@ describe("renderButtonConfirmation: the countdown line", () => {
     it("draws one hidden-from-readers border line, however often it is pressed", () => {
         renderButtonConfirmation(button(), "Copied");
         renderButtonConfirmation(button(), "Copied");
-        const lines = button().querySelectorAll(".icon-button-border");
+        const lines = button().querySelectorAll(".button-countdown");
         expect(lines).toHaveLength(1);
         expect(lines[0].getAttribute("aria-hidden")).toBe("true");
     });
@@ -318,6 +318,31 @@ describe("renderButtonConfirmation: the countdown line", () => {
         const restart = vi.spyOn(button(), "getBoundingClientRect");
         renderButtonConfirmation(button(), "Copied");
         expect(restart).toHaveBeenCalled();
+    });
+});
+
+describe("renderButtonConfirmation: the button's own word", () => {
+    const button = () => document.getElementById("copyButton");
+    const word = () => button().querySelector(".button-word").textContent;
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("shows what it did over the button's word, then hands back to that word", () => {
+        expect(word()).toBe("Copy");
+        renderButtonConfirmation(button(), "Copied");
+        expect(word()).toBe("Copied");
+        vi.runAllTimers();
+        expect(word()).toBe("Copy");
+    });
+
+    it("confirms over a button that says what it does in its own text, which stays", () => {
+        const copyAll = document.getElementById("copyAllListButton");
+        renderButtonConfirmation(copyAll, "Copied all", "check");
+        expect(copyAll.querySelector(".button-word").textContent).toBe("Copied all");
+        vi.runAllTimers();
+        expect(copyAll.hasAttribute("data-confirming")).toBe(false);
+        expect(copyAll.textContent.trim()).toBe("Copy All");
     });
 });
 

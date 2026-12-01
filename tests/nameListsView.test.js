@@ -85,6 +85,53 @@ describe("a row's buttons", () => {
         expect(bookmark.hasAttribute("data-confirming")).toBe(true);
     });
 
+    const words = (listId) =>
+        [...document.querySelectorAll(`#${listId} .name-list-tool`)].map((tool) => [
+            tool.querySelector(".button-word").textContent,
+            tool.hasAttribute("title")
+        ]);
+
+    it("show their word on hover and focus, in place of a tooltip: Unsave once a name is saved", () => {
+        renderNameList("nameList", [{ result: results[0] }, { result: results[1] }], {
+            ...handlersFor(),
+            isSaved: (result) => result === results[1]
+        });
+        expect(words("nameList")).toEqual([
+            ["Save", false],
+            ["Copy", false],
+            ["Remove", false],
+            ["Unsave", false],
+            ["Copy", false],
+            ["Remove", false]
+        ]);
+    });
+
+    it("show an X for Remove in More Names", () => {
+        renderNameList("nameList", [{ result: results[0] }], handlersFor());
+        const remove = document.querySelector("#nameList .name-list-remove");
+        expect(remove.querySelector("use").getAttribute("href")).toBe("#icon-close");
+    });
+
+    it("give a saved name a filled bookmark that says Unsave, then a copy button; unsaved, the bookmark says Save", () => {
+        renderFavorites([{ record: { name: "Alra" } }, { record: { name: "Brix" }, isRemoved: true }], {
+            count: 1,
+            max: 100,
+            isNearlyFull: false,
+            getState: () => "shown",
+            ...handlersFor()
+        });
+        expect(words("favoritesList")).toEqual([
+            ["Unsave", false],
+            ["Copy", false],
+            ["Save", false],
+            ["Copy", false]
+        ]);
+        const pressed = [...document.querySelectorAll("#favoritesList .name-list-save")].map((b) =>
+            b.getAttribute("aria-pressed")
+        );
+        expect(pressed).toEqual(["true", "false"]);
+    });
+
     it("call only the handlers of the latest drawing, once, however often the list is redrawn", () => {
         const first = handlersFor();
         const latest = handlersFor();
@@ -105,25 +152,24 @@ describe("a row's buttons", () => {
         expect(latest.onUndo).toHaveBeenCalledWith(results[0], 0, expect.anything());
     });
 
-    it("of Saved names call their handler with the row's record", () => {
+    it("of Saved Names call their handler with the row's record", () => {
         const record = {
             name: "Alra",
             subrace: "sun-elf",
             result: { name: "Alra", sex: "female", subrace: "sun-elf" }
         };
-        const handlers = { onLoad: vi.fn(), onCopy: vi.fn(), onRemove: vi.fn(), onUndo: vi.fn() };
+        const handlers = { onLoad: vi.fn(), onCopy: vi.fn(), onSave: vi.fn() };
         renderFavorites([{ record }], {
             count: 1,
             max: 100,
             isNearlyFull: false,
-            canLoad: () => true,
-            isFromOldSite: () => false,
+            getState: () => "shown",
             ...handlers
         });
         document.querySelector("#favoritesList .name-list-name").click();
-        document.querySelector("#favoritesList .name-list-remove").click();
+        document.querySelector("#favoritesList .name-list-save").click();
         expect(handlers.onLoad).toHaveBeenCalledWith(record, 0, expect.anything());
-        expect(handlers.onRemove).toHaveBeenCalledWith(record, 0, expect.anything());
+        expect(handlers.onSave).toHaveBeenCalledWith(record, 0, expect.anything());
     });
 });
 
@@ -139,19 +185,17 @@ describe("renderSavedNameMessage", () => {
 
 describe("renderFavorites: the line under each name", () => {
     const record = (name, sex, subrace) => ({ name, subrace, result: { name, sex, subrace } });
-    const show = (rows, canLoad = () => true, isFromOldSite = () => false) =>
+    const show = (rows, getState = () => "shown") =>
         renderFavorites(
             rows.map((row) => (row.isRemoved ? row : { record: row })),
             {
                 count: rows.length,
                 max: 100,
                 isNearlyFull: false,
-                canLoad,
-                isFromOldSite,
+                getState,
                 onLoad: vi.fn(),
                 onCopy: vi.fn(),
-                onRemove: vi.fn(),
-                onUndo: vi.fn()
+                onSave: vi.fn()
             }
         );
     const lines = () =>
@@ -169,8 +213,8 @@ describe("renderFavorites: the line under each name", () => {
         const row = document.querySelector("#favoritesList li");
         expect(row.querySelector(".name-list-name").getAttribute("aria-label")).toBe("Show Alra");
         expect([...row.querySelectorAll(".name-list-tool")].map((b) => b.getAttribute("aria-label"))).toEqual([
-            "Copy Alra",
-            "Unsave Alra"
+            "Save Alra",
+            "Copy Alra"
         ]);
     });
 
@@ -181,10 +225,12 @@ describe("renderFavorites: the line under each name", () => {
     });
 
     it("says Damaged, and only red for that, when a saved name cannot be shown again", () => {
-        show([record("Alra", "female", "sun-elf"), record("Brix", "male", "drow")], (r) => r.name === "Alra");
+        show([record("Alra", "female", "sun-elf"), record("Brix", "male", "drow")], (r) =>
+            r.name === "Alra" ? "shown" : "damaged"
+        );
         expect(lines()).toEqual([
             "female elf · sun lineage",
-            "Damaged: Cannot be rebuilt in generator. Copy and remove still work."
+            "Damaged: Cannot be rebuilt in generator. Copy and unsave still work."
         ]);
         const names = [...document.querySelectorAll("#favoritesList .name-list-name")];
         expect(names.map((n) => n.classList.contains("is-damaged"))).toEqual([false, true]);
@@ -194,19 +240,28 @@ describe("renderFavorites: the line under each name", () => {
 
     it("greys a name from an outdated generator and says it is not compatible, without calling it damaged", () => {
         const old = { name: "Amar Fireok", generatorType: "dwarven", subrace: "general" };
-        show(
-            [old, record("Brix", "male", "drow")],
-            (r) => r !== old,
-            (r) => r === old
-        );
+        show([old, record("Brix", "male", "drow")], (r) => (r === old ? "oldSite" : "shown"));
         expect(lines()).toEqual([
-            "Not compatible: saved from an outdated generator. Copy and remove still work.",
+            "Not compatible: saved from an outdated generator. Copy and unsave still work.",
             "male elf · drow lineage"
         ]);
         const [oldName] = document.querySelectorAll("#favoritesList .name-list-name");
         expect(oldName.classList.contains("is-damaged")).toBe(false);
         expect(oldName.classList.contains("is-incompatible")).toBe(true);
         expect(oldName.getAttribute("aria-label")).toBe("Amar Fireok, not compatible");
+        expect(document.querySelector(".name-list-kind").classList.contains("is-note")).toBe(true);
+    });
+
+    it("greys a name saved by a newer version of the site and says a reload shows it, without calling it damaged", () => {
+        const newer = record("Lidda", "female", "lightfoot-halfling");
+        show([newer], () => "newerSite");
+        expect(lines()).toEqual([
+            "Saved in a newer version of the site: reload to show it. Copy and unsave still work."
+        ]);
+        const name = document.querySelector("#favoritesList .name-list-name");
+        expect(name.classList.contains("is-damaged")).toBe(false);
+        expect(name.classList.contains("is-newer")).toBe(true);
+        expect(name.getAttribute("aria-label")).toBe("Lidda, saved in a newer version");
         expect(document.querySelector(".name-list-kind").classList.contains("is-note")).toBe(true);
     });
 
@@ -260,10 +315,9 @@ describe("the Copy all buttons", () => {
         expect(hidden("copyAllListButton")).toBe(true);
     });
 
-    it("show in Saved names only while a name is saved", () => {
+    it("show in Saved Names only while a name is saved", () => {
         const savedHandlers = {
-            canLoad: () => true,
-            isFromOldSite: () => false,
+            getState: () => "shown",
             onLoad: vi.fn(),
             onCopy: vi.fn(),
             onRemove: vi.fn(),
