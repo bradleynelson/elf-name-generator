@@ -12,6 +12,7 @@ import {
     startPageWithFailures,
     stopFailing,
     textButton,
+    setWide,
     textOf
 } from "./helpers/page.js";
 import { drowSavedBy415, savedBy415 } from "./helpers/storedNames.js";
@@ -20,6 +21,8 @@ import { getSpeciesName, SPECIES } from "../js/core/species.js";
 // Page flows of the name card, its pickers and settings, with the real page, app script and name data.
 
 beforeEach(setUpPage);
+
+const plainText = (element) => element.textContent.replace(/\s+/g, " ").trim();
 
 describe("page flows", () => {
     it("keeps a locked component when the name is rolled again, and keeps focus on its lock", () => {
@@ -254,13 +257,13 @@ describe("page flows", () => {
         const saved = () => [...document.querySelectorAll("#favoritesList .name-list-name")].map((n) => n.textContent);
         const otherTab = { name: "Drerae Iliathor", savedAt: 1 };
         localStorage.setItem("faerunNameFavorites", JSON.stringify([otherTab]));
-        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameFavorites" }));
+        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameFavorites", storageArea: localStorage }));
         expect(saved()).toEqual([otherTab.name]);
         localStorage.setItem("faerunNameFavorites", JSON.stringify([otherTab, { name: "Ilsevel", savedAt: 2 }]));
         $("saveButton").click();
         const name = $("nameText").textContent;
-        expect(saved()).toEqual([otherTab.name, "Ilsevel", name]);
-        expect(JSON.parse(localStorage.getItem("faerunNameFavorites")).map((f) => f.name)).toEqual(saved());
+        expect(saved()).toEqual([name, "Ilsevel", otherTab.name]);
+        expect(JSON.parse(localStorage.getItem("faerunNameFavorites")).map((f) => f.name)).toEqual(saved().reverse());
     });
 
     it("clears the locks when an earlier name is shown again from the history", () => {
@@ -286,7 +289,7 @@ describe("page flows", () => {
         expect(document.body.textContent).toMatch(/High Drowic/);
     });
 
-    it("makes the controls match a name picked from the list, as History and Saved names do", () => {
+    it("makes the controls match a name picked from the list, as History and Saved Names do", () => {
         const choose = (id, value) => {
             $(id).value = value;
             $(id).dispatchEvent(new Event("change"));
@@ -324,6 +327,90 @@ describe("page flows", () => {
         }
     });
 
+    it("lists the footer links in order, with the source code link between Ko-fi and the privacy notice", () => {
+        const items = [
+            ...document.querySelectorAll("footer p:has(a[href^=mailto])> a, footer p:has(a[href^=mailto])> button")
+        ];
+        expect(items.map((item) => item.textContent.trim())).toEqual([
+            "contact@espruar.com",
+            "Support on Ko-fi",
+            "View source code",
+            "Privacy and cookies"
+        ]);
+        const source = items[2];
+        expect(source.href).toBe("https://github.com/bradleynelson/elf-name-generator");
+        expect(source.target).toBe("_blank");
+        expect(source.rel).toBe("noopener noreferrer");
+    });
+
+    it("says what the site offers under the title and in the three link-preview descriptions", () => {
+        expect(plainText(document.querySelector(".site-intro"))).toBe(
+            "Roll authentic Forgotten Realms names with unrivaled creative control and clearly cited sources."
+        );
+        const description =
+            "Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control.";
+        expect(document.querySelector('meta[name="description"]').content).toBe(description);
+        expect(document.querySelector('meta[property="og:description"]').content).toBe(description);
+        const data = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+        expect(data.description).toBe(description);
+    });
+
+    it("calls the setting Wild Magic on its button, its info button and its hint, and nowhere says Expanded Variety", () => {
+        expect($("expandedToggle").textContent.trim()).toBe("Wild Magic");
+        expect($("expandedInfo").getAttribute("aria-label")).toBe("About Wild Magic");
+        expect(plainText($("expandedHint"))).toBe(
+            "Wild Magic Mode expands the pool of name components by extracting them from published names and incorporating additional naming tables where available, all while preserving lore accuracy."
+        );
+        expect(document.documentElement.textContent).not.toMatch(/expanded variety/i);
+    });
+
+    it("describes the site in an About Espruar.com column that follows the name card", () => {
+        const about = document.querySelector("aside.about-espruar");
+        expect(about.getAttribute("aria-labelledby")).toBe("aboutEspruarTitle");
+        expect($("aboutEspruarTitle").textContent).toBe("About Espruar.com");
+        expect(about.previousElementSibling).toBe(document.querySelector(".name-card"));
+        expect([...about.querySelectorAll("dt")].map((term) => term.textContent)).toEqual([
+            "Lore-Accurate Names",
+            "Verify for Yourself",
+            "Unrivaled Creative Control",
+            "Wild Magic Mode"
+        ]);
+        expect(about.querySelectorAll("dd")).toHaveLength(4);
+        expect(plainText(about.querySelector("dd"))).toBe(
+            "Built from published Forgotten Realms naming conventions; no homebrew, no Tolkien, and no fantasy-inspired."
+        );
+    });
+
+    it("folds About Espruar.com away under the name card, but keeps it open, and not a control, beside the frame", () => {
+        const details = $("aboutEspruar");
+        const summary = details.querySelector("summary");
+        expect(details.open).toBe(false);
+        expect(summary.contains($("aboutEspruarTitle"))).toBe(true);
+        summary.click();
+        expect(details.open).toBe(true);
+        setWide(true);
+        details.open = false;
+        details.dispatchEvent(new Event("toggle"));
+        expect(details.open).toBe(true);
+        expect(summary.tabIndex).toBe(-1);
+        setWide(false);
+        expect(summary.hasAttribute("tabindex")).toBe(false);
+    });
+
+    it("explains Sources and Canon in American English, keeping its links", () => {
+        const sources = [...document.querySelectorAll(".lore details")].find(
+            (details) => details.querySelector("summary").textContent === "Sources and Canon"
+        );
+        expect(plainText(sources)).toContain("Realmslore encompasses official and licensed material");
+        expect(plainText(sources)).toContain("Names sourced exclusively from these materials are labeled accordingly.");
+        expect(plainText(sources)).toContain("Forgotten Realms lore always takes precedence.");
+        expect([...sources.querySelectorAll("a")].map((link) => link.href)).toEqual([
+            "https://forgottenrealms.fandom.com/wiki/Forgotten_Realms_Wiki:Canon",
+            "https://x.com/TheEdVerse/status/1039192358343065600"
+        ]);
+        expect(document.documentElement.innerHTML).not.toMatch(/labelled(?!by)/);
+    });
+
     it("asks for cookies with No on the left and OK on the right, in that order for Tab as well", () => {
         const banner = $("cookieBanner");
         expect([...banner.querySelectorAll(":scope > button")].map((button) => button.textContent)).toEqual([
@@ -348,10 +435,15 @@ describe("page flows", () => {
         }
     });
 
-    it("repeats No and OK in the privacy dialog, in the banner's order, on the same row as Close", () => {
+    it("offers the cookie choice in the privacy dialog as a labeled switch, and closes it with an X that says Close", () => {
         const choice = $("privacyDialog").querySelector(".privacy-dialog-choice");
-        expect([...choice.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["No", "OK"]);
-        expect($("privacyDialog").querySelector("form button").textContent).toBe("Close");
+        const toggle = choice.querySelector("input");
+        expect([toggle.type, toggle.getAttribute("role")]).toEqual(["checkbox", "switch"]);
+        expect(choice.textContent.trim()).toBe("Allow analytics & diagnostics");
+        expect(choice.querySelectorAll("button")).toHaveLength(0);
+        const close = $("privacyDialog").querySelector("form button");
+        expect([close.getAttribute("aria-label"), close.textContent.trim()]).toEqual(["Close", "Close"]);
+        expect(close.querySelector("use").getAttribute("href")).toBe("#icon-close");
     });
 });
 
@@ -406,7 +498,7 @@ describe("dwarves", () => {
         expect($("nameText").textContent).toMatch(/^[^ ,]+, a published name$/);
     });
 
-    it("explains repeats only where the published names are few, and not once Expanded Variety is on", () => {
+    it("explains repeats only where the published names are few, and not once Wild Magic is on", () => {
         const note = $("smallPoolNote");
         expect(note.hidden).toBe(true);
         choose("pickerSpecies", "dwarf");
@@ -414,7 +506,7 @@ describe("dwarves", () => {
         choose("pickerLineage", "wild-dwarf");
         expect(note.hidden).toBe(false);
         expect(note.textContent).toBe(
-            "Wild dwarves have a small set of published names, so repeats are normal. Turn on Expanded Variety for more variety."
+            "Wild dwarves have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety."
         );
         $("expandedToggle").click();
         expect(note.hidden).toBe(true);
@@ -627,9 +719,44 @@ describe("messages on the name card", () => {
 });
 
 describe("confirmations on the button pressed", () => {
-    const label = (button) => button.querySelector(".icon-button-label")?.textContent;
+    const label = (button) => button.querySelector(".button-word")?.textContent;
     const icon = (button) => button.querySelector("use").getAttribute("href");
     const isConfirming = (button) => button.hasAttribute("data-confirming");
+
+    it("gives each icon button a word for hover and focus, in place of a tooltip", () => {
+        const words = (selector) => [...document.querySelectorAll(selector)].map(label);
+        expect(words("#saveButton, #copyButton, #expandedInfo, #privacyDialog .icon-button")).toEqual([
+            "How It Works",
+            "Save",
+            "Copy",
+            "Close"
+        ]);
+        for (const button of document.querySelectorAll(".icon-button")) {
+            expect(button.hasAttribute("title")).toBe(false);
+            expect(label(button)).toBe(button.dataset.word);
+        }
+    });
+
+    it("titles the lists More Names and Saved Names", () => {
+        expect($("nameListTitle").textContent).toBe("More Names");
+        expect($("favoritesTitle").firstChild.textContent.trim()).toBe("Saved Names");
+    });
+
+    it("says Copy All in words on both Copy All buttons, with no icon", () => {
+        const copyAlls = [$("copyAllListButton"), $("copyAllSavedButton")];
+        expect(copyAlls.map((button) => [button.textContent.trim(), button.querySelector("svg")])).toEqual([
+            ["Copy All", null],
+            ["Copy All", null]
+        ]);
+    });
+
+    it("says Unsave on the card's bookmark once its name is saved, after Saved", () => {
+        vi.useFakeTimers();
+        $("saveButton").click();
+        expect(label($("saveButton"))).toBe("Saved");
+        vi.runAllTimers();
+        expect(label($("saveButton"))).toBe("Unsave");
+    });
 
     it("turns Copy into a check and Copied, then back", async () => {
         vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue() } });
@@ -669,7 +796,7 @@ describe("confirmations on the button pressed", () => {
     it("glints a saved row's own name when its copy button confirms", async () => {
         vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue() } });
         $("saveButton").click();
-        document.querySelector("#favoritesList .name-list-tool").click();
+        document.querySelector("#favoritesList .name-list-copy").click();
         await vi.waitFor(() => expect(glinting(document.querySelector("#favoritesList .name-list-name"))).toBe(true));
     });
 
@@ -682,7 +809,7 @@ describe("confirmations on the button pressed", () => {
     it("turns a saved name's copy button into a check and Copied", async () => {
         vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue() } });
         $("saveButton").click();
-        const copy = document.querySelector("#favoritesList .name-list-tool");
+        const copy = document.querySelector("#favoritesList .name-list-copy");
         copy.click();
         await vi.waitFor(() => expect(isConfirming(copy)).toBe(true));
         expect(label(copy)).toBe("Copied");
@@ -895,7 +1022,7 @@ describe("usage events", () => {
         expect(sent("component_selected")).toEqual([]);
     });
 
-    it("records settings, Expanded Variety and the sources section without counting their new names as rolls", async () => {
+    it("records settings, Wild Magic and the sources section without counting their new names as rolls", async () => {
         $("pickerLineage").value = "drow";
         $("pickerLineage").dispatchEvent(new Event("change"));
         $("expandedToggle").click();
@@ -957,18 +1084,44 @@ describe("starting with names stored in the browser", () => {
     const historyNames = () => [...document.querySelectorAll("#historyList .name-list-name")].map((n) => n.textContent);
     const savedRows = () => [...document.querySelectorAll("#favoritesList li")];
 
-    it("shows a name made with the retired any lineage again, with any in the picker until another is chosen", async () => {
-        stored("faerunNameHistory", [{ ...withMeaning("Ilsevel"), subrace: "high-elf" }]);
-        await startPage();
+    describe("a name made with the retired any lineage", () => {
         const lineages = () => [...$("pickerLineage").options].map((o) => o.value);
-        expect(lineages()).not.toContain("high-elf");
-        document.querySelectorAll("#historyList .name-list-name")[1].click();
-        expect($("nameText").textContent).toBe("Ilsevel");
-        expect($("pickerLineage").value).toBe("high-elf");
-        expect($("pickerLineage").selectedOptions[0].textContent).toBe("any");
-        $("pickerLineage").value = "moon-elf";
-        $("pickerLineage").dispatchEvent(new Event("change"));
-        expect(lineages()).toEqual(["sun-elf", "moon-elf", "wood-elf", "drow"]);
+        const showRetiredName = async () => {
+            stored("faerunNameHistory", [{ ...withMeaning("Ilsevel"), subrace: "high-elf" }]);
+            await startPage();
+            expect(lineages()).not.toContain("high-elf");
+            document.querySelectorAll("#historyList .name-list-name")[1].click();
+        };
+
+        it("shows again, with any in the picker as a choice that cannot be picked", async () => {
+            await showRetiredName();
+            expect($("nameText").textContent).toBe("Ilsevel");
+            expect($("pickerLineage").value).toBe("high-elf");
+            expect($("pickerLineage").selectedOptions[0].textContent).toBe("any");
+            expect($("pickerLineage").selectedOptions[0].disabled).toBe(true);
+            expect([...$("pickerLineage").options].filter((o) => o.disabled)).toHaveLength(1);
+        });
+
+        it("leaves the picker for the first offered lineage, and the list, when Roll Name is used", async () => {
+            await showRetiredName();
+            roll();
+            expect($("pickerLineage").value).toBe("sun-elf");
+            expect(lineages()).toEqual(["sun-elf", "moon-elf", "wood-elf", "drow"]);
+        });
+
+        it("leaves the picker for the first offered lineage when Roll 10 More is used", async () => {
+            await showRetiredName();
+            $("listButton").click();
+            expect($("pickerLineage").value).toBe("sun-elf");
+            expect(lineages()).not.toContain("high-elf");
+        });
+
+        it("leaves the list once another lineage is chosen", async () => {
+            await showRetiredName();
+            $("pickerLineage").value = "moon-elf";
+            $("pickerLineage").dispatchEvent(new Event("change"));
+            expect(lineages()).toEqual(["sun-elf", "moon-elf", "wood-elf", "drow"]);
+        });
     });
 
     it("reaches the first name, and lists the other history entries, when one entry is damaged", async () => {
@@ -984,7 +1137,8 @@ describe("starting with names stored in the browser", () => {
         stored("faerunNameFavorites", [record(noMeaning), record(booksAsText), record(withMeaning("Aerith"))]);
         await startPage();
         const shown = $("nameText").textContent;
-        const [first, second, third] = savedRows();
+        // saved at the same moment, so listed newest-saved first
+        const [third, second, first] = savedRows();
         for (const row of [first, second]) {
             expect(row.querySelector("button.name-list-name").classList).toContain("is-damaged");
             expect(row.querySelector('[aria-label^="Copy"]')).not.toBeNull();
@@ -1011,9 +1165,27 @@ describe("starting with names stored in the browser", () => {
         expect(row.querySelector('[aria-label^="Copy"]')).not.toBeNull();
         button.click();
         expect(row.querySelector(".message-box").textContent).toBe(
-            "Name not compatible.This name was built with an older version of the generator and cannot be loaded into the current one. You can still copy and remove it."
+            "Name not compatible.This name was built with an older version of the generator and cannot be loaded into the current one. You can still copy and unsave it."
         );
         expect(row.querySelector(".message-box").textContent).not.toMatch(/damaged/);
+        expect($("nameText").textContent).toBe(shown);
+    });
+
+    it("lists a name another tab of a newer version saved as newer, not damaged, and says a reload shows it", async () => {
+        await startPage();
+        const shown = $("nameText").textContent;
+        const newer = { ...withMeaning("Lidda"), subrace: "lightfoot-halfling" };
+        stored("faerunNameFavorites", [{ name: "Lidda", savedAt: 1, result: newer }]);
+        window.dispatchEvent(new StorageEvent("storage", { key: "faerunNameFavorites", storageArea: localStorage }));
+        const [row] = savedRows();
+        const button = row.querySelector("button.name-list-name");
+        expect(button.classList).not.toContain("is-damaged");
+        expect(row.textContent).toMatch(/Saved in a newer version of the site: reload to show it/);
+        expect(row.querySelector('[aria-label^="Copy"]')).not.toBeNull();
+        button.click();
+        expect(row.querySelector(".message-box").textContent).toBe(
+            "Saved in a newer version.This name was saved by a newer version of the site, open in another tab. Reload this page to show it. You can still copy and unsave it."
+        );
         expect($("nameText").textContent).toBe(shown);
     });
 
@@ -1029,7 +1201,7 @@ describe("starting with names stored in the browser", () => {
         stored("faerunNameHistory", [trailingSpace, withMeaning("Ilsevel")]);
         await startPage();
         expect(historyNames().slice(1)).toEqual(["Ilsevel"]);
-        const [damaged, fine] = savedRows();
+        const [fine, damaged] = savedRows();
         expect(damaged.querySelector("button.name-list-name").classList).toContain("is-damaged");
         damaged.querySelector("button.name-list-name").click();
         expect(damaged.querySelector(".message-box").textContent).toMatch(/damaged/);

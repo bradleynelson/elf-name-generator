@@ -4,25 +4,31 @@ import { reportError, setUpConsent, track } from "../js/analytics.js";
 // Analytics loads only with consent and only on the production site, and a failure in it never reaches the page.
 const page = () => {
     document.body.innerHTML = `<div id="banner"><button class="accept"></button><button class="decline"></button></div>
-        <dialog id="dialog"><div class="privacy-dialog-choice" hidden><button class="accept"></button><button class="decline"></button></div></dialog>
+        <dialog id="dialog"><div class="privacy-dialog-choice" hidden><input id="toggle" type="checkbox" role="switch"></div></dialog>
         <button type="button" class="privacy-link"></button>`;
     const $ = (id) => document.getElementById(id);
     return {
         banner: $("banner"),
         accept: document.querySelectorAll(".accept"),
         decline: document.querySelectorAll(".decline"),
+        toggle: $("toggle"),
         dialog: $("dialog"),
         links: document.querySelectorAll(".privacy-link")
     };
 };
 const gtagScript = () => document.head.querySelector('script[src*="googletagmanager"]');
 
+// each setUpConsent listens for other tabs; a test's listener is removed after it, so it cannot answer in the next
+let listening;
 beforeEach(() => {
     delete window.gtag;
     delete window["ga-disable-G-8T9GFW6PVK"];
     document.head.innerHTML = "";
+    listening = vi.spyOn(window, "addEventListener");
 });
 afterEach(() => {
+    listening.mock.calls.forEach(([type, listener]) => window.removeEventListener(type, listener));
+    listening.mockRestore();
     vi.useRealTimers();
     vi.unstubAllGlobals();
 });
@@ -85,63 +91,79 @@ describe("setUpConsent", () => {
         expect(localStorage.getItem("analytics_consent")).toBe("false");
     });
 
-    it("answers from the privacy dialog too, and the dialog then shows the choice, filled, before it closes", () => {
+    it("answers from the privacy dialog's switch, which stays open and shows the choice", () => {
         vi.useFakeTimers();
         vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
         const controls = page();
-        const [bannerOk, dialogOk] = controls.accept;
-        const [, dialogNo] = controls.decline;
         setUpConsent(controls);
-        expect([dialogNo, dialogOk].map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
-        expect(bannerOk.hasAttribute("aria-pressed")).toBe(false);
+        expect(controls.toggle.checked).toBe(false);
         controls.dialog.open = true;
         controls.dialog.close = vi.fn();
-        dialogOk.click();
-        expect(controls.dialog.close).not.toHaveBeenCalled();
+        controls.toggle.click();
+        expect(controls.toggle.checked).toBe(true);
         expect(controls.banner.hidden).toBe(true);
-        vi.advanceTimersByTime(599);
-        expect(controls.dialog.close).not.toHaveBeenCalled();
-        expect([dialogNo, dialogOk].map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
         expect(localStorage.getItem("analytics_consent")).toBe("true");
         expect(gtagScript()).not.toBeNull();
-        vi.advanceTimersByTime(1);
-        expect(controls.dialog.close).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not touch the dialog when the answer comes from the banner", () => {
-        vi.useFakeTimers();
-        const controls = page();
-        controls.dialog.close = vi.fn();
-        setUpConsent(controls);
-        controls.accept[0].click();
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(5000);
         expect(controls.dialog.close).not.toHaveBeenCalled();
     });
 
-    it("shows an earlier answer in the dialog on a later visit, with no banner", () => {
-        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
-        localStorage.setItem("analytics_consent", "false");
+    it("moves focus from the banner to the privacy link when the visitor answers on it", () => {
         const controls = page();
         setUpConsent(controls);
-        expect(controls.banner.hidden).toBe(true);
-        expect(controls.dialog.querySelector(".privacy-dialog-choice").hidden).toBe(false);
-        expect(controls.decline[1].getAttribute("aria-pressed")).toBe("true");
-        expect(controls.accept[1].getAttribute("aria-pressed")).toBe("false");
-        expect(gtagScript()).toBeNull();
+        controls.decline[0].focus();
+        controls.decline[0].click();
+        expect(document.activeElement).toBe(controls.links[0]);
     });
 
-    it("lets a visitor switch from the dialog: No stops sending at once, and OK starts again", () => {
+    it("leaves focus where it is when the banner did not have it", () => {
+        const controls = page();
+        const elsewhere = document.createElement("button");
+        document.body.append(elsewhere);
+        setUpConsent(controls);
+        elsewhere.focus();
+        controls.accept[0].click();
+        expect(document.activeElement).toBe(elsewhere);
+    });
+
+    it("moves the switch when the answer comes from the banner, without the switch's own animation", () => {
+        const controls = page();
+        setUpConsent(controls);
+        controls.accept[0].click();
+        expect(controls.toggle.checked).toBe(true);
+        controls.decline[0].click();
+        expect(controls.toggle.checked).toBe(false);
+        expect(controls.toggle.hasAttribute("data-moved")).toBe(false);
+    });
+
+    it("marks the switch as moved by the visitor, so it animates only after they use it", () => {
+        const controls = page();
+        setUpConsent(controls);
+        expect(controls.toggle.hasAttribute("data-moved")).toBe(false);
+        controls.toggle.click();
+        expect(controls.toggle.hasAttribute("data-moved")).toBe(true);
+    });
+
+    it("shows an earlier answer in the switch on a later visit, with no banner", () => {
         vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
         localStorage.setItem("analytics_consent", "true");
         const controls = page();
         setUpConsent(controls);
+        expect(controls.banner.hidden).toBe(true);
+        expect(controls.dialog.querySelector(".privacy-dialog-choice").hidden).toBe(false);
+        expect(controls.toggle.checked).toBe(true);
         expect(gtagScript()).not.toBeNull();
-        controls.decline[1].click();
+    });
+
+    it("lets a visitor switch off from the dialog at once, and on again", () => {
+        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+        localStorage.setItem("analytics_consent", "true");
+        const controls = page();
+        setUpConsent(controls);
+        controls.toggle.click();
         expect(window["ga-disable-G-8T9GFW6PVK"]).toBe(true);
         expect(localStorage.getItem("analytics_consent")).toBe("false");
-        expect(controls.decline[1].getAttribute("aria-pressed")).toBe("true");
-        expect(controls.accept[1].getAttribute("aria-pressed")).toBe("false");
-        controls.accept[1].click();
+        controls.toggle.click();
         expect(window["ga-disable-G-8T9GFW6PVK"]).toBe(false);
         expect(localStorage.getItem("analytics_consent")).toBe("true");
     });
@@ -161,5 +183,76 @@ describe("setUpConsent", () => {
         expect(controls.banner.hidden).toBe(true);
         expect(controls.dialog.querySelector(".privacy-dialog-choice").hidden).toBe(true);
         expect(gtagScript()).toBeNull();
+    });
+});
+
+describe("a consent change made in another tab", () => {
+    // what another tab does: it writes the choice (null removes it), and this tab hears a storage event
+    const otherTabAnswers = (consent) => {
+        if (consent === null) localStorage.clear();
+        else localStorage.setItem("analytics_consent", consent);
+        const key = consent === null ? null : "analytics_consent";
+        window.dispatchEvent(new StorageEvent("storage", { key, newValue: consent, storageArea: localStorage }));
+    };
+    const onProduction = () => vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+
+    it("stops sending at once, and moves the switch off, when the visitor declines in another tab", () => {
+        onProduction();
+        localStorage.setItem("analytics_consent", "true");
+        const controls = page();
+        setUpConsent(controls);
+        otherTabAnswers("false");
+        expect(window["ga-disable-G-8T9GFW6PVK"]).toBe(true);
+        expect(controls.toggle.checked).toBe(false);
+        expect(controls.banner.hidden).toBe(true);
+        expect(localStorage.getItem("analytics_consent")).toBe("false");
+    });
+
+    it("hides the banner, moves the switch on and loads analytics when the visitor accepts in another tab", () => {
+        onProduction();
+        const controls = page();
+        setUpConsent(controls);
+        otherTabAnswers("true");
+        expect(controls.banner.hidden).toBe(true);
+        expect(controls.toggle.checked).toBe(true);
+        expect(gtagScript()).not.toBeNull();
+        expect(window["ga-disable-G-8T9GFW6PVK"]).toBe(false);
+    });
+
+    it("asks again, with sending stopped, when another tab clears the site's storage", () => {
+        onProduction();
+        localStorage.setItem("analytics_consent", "true");
+        const controls = page();
+        setUpConsent(controls);
+        otherTabAnswers(null);
+        expect(controls.banner.hidden).toBe(false);
+        expect(controls.toggle.checked).toBe(false);
+        expect(window["ga-disable-G-8T9GFW6PVK"]).toBe(true);
+    });
+
+    it("moves focus from the banner to the privacy link when another tab answers", () => {
+        const controls = page();
+        setUpConsent(controls);
+        controls.accept[0].focus();
+        otherTabAnswers("true");
+        expect(controls.banner.hidden).toBe(true);
+        expect(document.activeElement).toBe(controls.links[0]);
+    });
+
+    it("keeps the answer when session storage is cleared, which holds no consent", () => {
+        onProduction();
+        localStorage.setItem("analytics_consent", "true");
+        const controls = page();
+        setUpConsent(controls);
+        window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: sessionStorage }));
+        expect(controls.banner.hidden).toBe(true);
+        expect(window["ga-disable-G-8T9GFW6PVK"]).toBe(false);
+    });
+
+    it("does not move the switch's animation for another tab's answer", () => {
+        const controls = page();
+        setUpConsent(controls);
+        otherTabAnswers("true");
+        expect(controls.toggle.hasAttribute("data-moved")).toBe(false);
     });
 });

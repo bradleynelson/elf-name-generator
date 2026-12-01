@@ -1,6 +1,6 @@
 // The cut items hold every lineage's names, so each generator passes the names of its own pool.
-import { METHOD } from "./nameStructure.js?v=4.3.3";
-import { SEX, UNISEX } from "./species.js?v=4.3.3";
+import { METHOD } from "./nameStructure.js?v=4.4.0";
+import { SEX, UNISEX } from "./species.js?v=4.4.0";
 
 export const VOWELS = "aeiouyàáâäèéêëìíîïòóôöùúûü";
 const TRAILING_CONSONANTS = new RegExp(`[^${VOWELS}]*$`);
@@ -61,7 +61,7 @@ function cutSection(names) {
 }
 
 /**
- * The split components of a species' published names (Expanded Variety): for given and family names not in Common form (a
+ * The split components of a species' published names (Wild Magic): for given and family names not in Common form (a
  * drow house is not cut), the openings and endings each name is cut into and the consonant runs inside it (joins),
  * each with every name it came from.
  * @param {Object[]} names - the data's names ({ text, type, form })

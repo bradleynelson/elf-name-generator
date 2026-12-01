@@ -262,7 +262,7 @@ describe('"of" a place', () => {
     });
 });
 
-describe("the built-name share (Expanded Variety)", () => {
+describe("the built-name share (Wild Magic)", () => {
     // a male published name "Testa", and a table that builds only "Dorak"
     const generatorWith = (otherTables = []) =>
         dwarfGenerator(
@@ -283,7 +283,7 @@ describe("the built-name share (Expanded Variety)", () => {
         expect(gen.generate({ style: "masculine", expanded: true, random: () => 0.5 }).name).toBe("Testa");
     });
 
-    it("never builds one without Expanded Variety", () => {
+    it("never builds one without Wild Magic", () => {
         expect(gen.generate({ style: "masculine", random: () => 0.4999 }).name).toBe("Testa");
     });
 
@@ -695,7 +695,7 @@ describe("name phrases (FR11 p2; Dragon #281 p46)", () => {
     });
 });
 
-// A built first name is one table prefix plus one table suffix, with split components only as Expanded Variety allows.
+// A built first name is one table prefix plus one table suffix, with split components only as Wild Magic allows.
 describe("building a first name from the table", () => {
     const male = (text) => publishedName(text, "given", { sex: "male", form: "dwarvish" });
     const rules = { ...DWARF_LINEAGE_RULES[SHIELD], lineage: "test", hasFamily: false, phrases: [], phraseCount: 0 };
@@ -721,7 +721,7 @@ describe("building a first name from the table", () => {
         endings: [{ text: "rak", from: ["Morak"], sex: "male" }]
     });
 
-    describe("a locked prefix or suffix keeps the built name's slots, with or without Expanded Variety", () => {
+    describe("a locked prefix or suffix keeps the built name's slots, with or without Wild Magic", () => {
         const gen = builder();
         const kept = (key) => {
             const start = built(gen);
@@ -754,7 +754,7 @@ describe("building a first name from the table", () => {
         expect(built(builder({ prefixes: ["daa"], suffixes: ["aka"] })).name).toBe("Testa");
     });
 
-    it("takes split components only with Expanded Variety", () => {
+    it("takes split components only with Wild Magic", () => {
         const start = built(builder());
         const locks = getLocks(start, new Set(["g0"]));
         const gen = builder({ cut: withSplits });
@@ -770,7 +770,7 @@ describe("building a first name from the table", () => {
         expect(built(gen).name).toBe("Dorak");
     });
 
-    it("takes a split component on a draw under one half, with Expanded Variety and some to take", () => {
+    it("takes a split component on a draw under one half, with Wild Magic and some to take", () => {
         const gen = builder({ cut: withSplits });
         const result = gen.generate({ style: "masculine", expanded: true, random: () => 0.1 });
         expect(result.parts.filter((p) => p.method === "split").length).toBeGreaterThan(0);

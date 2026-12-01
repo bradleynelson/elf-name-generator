@@ -1,7 +1,7 @@
 // The values and steps every generator's roll shares, so a lineage differs only where its rules do.
-import { generateUnrepeated } from "./random.js?v=4.3.3";
+import { generateUnrepeated } from "./random.js?v=4.4.0";
 
-// Chosen: with Expanded Variety, the chance that a prefix or suffix slot takes a split component.
+// Chosen: with Wild Magic, the chance that a prefix or suffix slot takes a split component.
 const SPLIT_COMPONENT_SHARE = 0.5;
 // Chosen: the share of rolled surnames taken whole from published family names or houses; the rest are built.
 const PUBLISHED_FAMILY_SHARE = 0.5;
