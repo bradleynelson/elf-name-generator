@@ -466,7 +466,7 @@
         color: var(--color-bronze);
     }
     .expanded-info[aria-expanded="true"] {
-        color: var(--color-text);
+        color: var(--color-locked);
     }
     .expanded-toggle {
         --icon-size: 1.1rem;
@@ -748,6 +748,7 @@
     /* --- Bronze buttons; :where keeps the delete fills below stronger --- */
     /* one hover for the icon, panel-header and cookie buttons: border and text brighten instead of filling, so the countdown line stays readable */
     .icon-button:hover,
+    .saved-chip:hover,
     :where(.panel-header, .cookie-banner) button:hover {
         --hover-bright: color-mix(in srgb, var(--color-bronze) 60%, var(--color-text));
         color: var(--hover-bright);
@@ -1847,6 +1848,10 @@
         margin: 0.75rem calc(var(--space) * -1) 0;
         border-block-start: 1px solid var(--color-border);
     }
+    /* nothing listed and nothing said: no line over an empty list */
+    .panel:has(.name-list:empty):not(:has(.message-slot > *)) .panel-divider {
+        display: none;
+    }
     .panel-note {
         margin: 0.25rem 0 0;
         font-size: 0.85rem;
@@ -2001,22 +2006,23 @@
         inset-inline-end: 0;
     }
     .saved-arrange-toggle[aria-expanded="true"] {
-        color: var(--color-text);
+        color: var(--color-locked);
+        border-color: var(--color-locked);
     }
-    /* the drawer slides down out of the header's line (a 0fr to 1fr row animates to the bar's own height) */
-    .saved-drawer {
+    /* a drawer slides open from nothing to its own height (a 0fr to 1fr row), shut and unreachable while inert */
+    .drawer {
         display: grid;
         grid-template-rows: 0fr;
     }
-    .saved-drawer:not([inert]) {
+    .drawer:not([inert]) {
         grid-template-rows: 1fr;
     }
     @media (prefers-reduced-motion: no-preference) {
-        .saved-drawer {
+        .drawer {
             transition: grid-template-rows 0.2s ease-out;
         }
     }
-    .saved-drawer-clip {
+    .drawer-clip {
         min-height: 0;
         overflow: hidden;
     }
@@ -2057,6 +2063,16 @@
     .saved-species-option input {
         accent-color: var(--color-locked);
     }
+    @media (prefers-reduced-motion: no-preference) {
+        .saved-species-option input:checked {
+            animation: saved-species-tick 0.2s ease-out;
+        }
+    }
+    @keyframes saved-species-tick {
+        50% {
+            transform: scale(1.2);
+        }
+    }
     .saved-chips {
         display: flex;
         flex-wrap: wrap;
@@ -2081,12 +2097,35 @@
         color: var(--color-bronze);
         background: none;
     }
-    .saved-chip:hover {
-        color: var(--color-text);
-        border-color: var(--color-bronze);
+    .saved-chip-cross {
+        width: 0.7rem;
+        height: 0.7rem;
     }
     .saved-chips-clear {
         font-size: 0.85rem;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .saved-chip-list li[data-entering] {
+            animation: saved-chip-in 0.18s ease-out;
+        }
+        .saved-chip-list li[data-leaving] {
+            animation: saved-chip-out 0.15s ease-in forwards;
+        }
+    }
+    @keyframes saved-chip-in {
+        from {
+            opacity: 0;
+            transform: scale(0.6);
+        }
+        70% {
+            transform: scale(1.08);
+        }
+    }
+    @keyframes saved-chip-out {
+        to {
+            opacity: 0;
+            transform: scale(0.6);
+        }
     }
     .favorites-list li[data-restored] {
         animation: name-list-glint 1.2s ease-out;
@@ -2300,6 +2339,25 @@
     .privacy-dialog::backdrop {
         background: rgb(0 0 0 / 0.65);
         backdrop-filter: blur(3px);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        :is(.part-picker, .privacy-dialog)[open] {
+            animation: dialog-in 0.18s ease-out;
+        }
+        :is(.part-picker, .privacy-dialog)[open]::backdrop {
+            animation: dialog-backdrop-in 0.18s ease-out;
+        }
+    }
+    @keyframes dialog-in {
+        from {
+            opacity: 0;
+            transform: scale(0.94);
+        }
+    }
+    @keyframes dialog-backdrop-in {
+        from {
+            opacity: 0;
+        }
     }
     .privacy-dialog {
         max-width: 32rem;

@@ -7,8 +7,8 @@ import {
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.4.0";
-import { getLineage } from "./core/species.js?v=4.4.0";
+} from "./core/nameStructure.js?v=4.4.1";
+import { getLineage } from "./core/species.js?v=4.4.1";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
