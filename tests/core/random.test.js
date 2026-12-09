@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     RecentNames,
     generateUnrepeated,
@@ -8,6 +8,8 @@ import {
     shuffle
 } from "../../js/core/random.js";
 import { fixedRandom, seededRandom } from "../helpers/random.js";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("selectRandom", () => {
     const items = ["a", "b", "c", "d"];
@@ -24,7 +26,8 @@ describe("selectRandom", () => {
     });
 
     it("draws from Math.random when no source is given", () => {
-        expect(items).toContain(selectRandom(items));
+        vi.spyOn(Math, "random").mockReturnValue(0.5);
+        expect(selectRandom(items)).toBe("c");
     });
 });
 
@@ -87,7 +90,8 @@ describe("selectWeighted", () => {
     });
 
     it("draws from Math.random when no source is given", () => {
-        expect(items).toContain(selectWeighted(items, weightOf));
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        expect(selectWeighted(items, weightOf)).toBe(items[0]);
     });
 });
 

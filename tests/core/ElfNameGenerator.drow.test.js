@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { changeSurnameKind, otherSurnameKind } from "../helpers/results.js";
 import { ElfNameGenerator } from "../../js/core/ElfNameGenerator.js";
 import { ELF_LINEAGE_RULES } from "../../js/core/elfLineages.js";
 import { isSamePart } from "../../js/core/nameStructure.js";
@@ -226,7 +227,9 @@ describe("ElfNameGenerator for drow: structure controls, switching and rolls und
         const shorter = gen.generateStructureChange(longer, "given", { random: random() });
         expect(shorter.name).toBe(before.name);
         // the last slot locked: it cannot be removed
-        expect(gen.generateStructureChange(longer, "given", { locked: new Set(["f2"]) })).toBeNull();
+        expect(
+            gen.generateStructureChange(longer, "given", { locked: new Set(["f2"]), random: seededRandom(1) })
+        ).toBeNull();
     });
 
     it("adds a compound name (a prefix and suffix) and removes it again, unless one of its slots is locked", () => {
@@ -236,10 +239,14 @@ describe("ElfNameGenerator for drow: structure controls, switching and rolls und
         expect(added.name.split(" ")).toHaveLength(3);
         expect(houseOf(added)).toBe(houseOf(before));
         expect(gen.generateStructureChange(added, "compound", { random: random() }).name).toBe(before.name);
-        expect(gen.generateStructureChange(added, "compound", { locked: new Set(["f4"]) })).toBeNull();
+        expect(
+            gen.generateStructureChange(added, "compound", { locked: new Set(["f4"]), random: seededRandom(1) })
+        ).toBeNull();
         const long = pick(shaped(LONG));
         expect(gen.generateStructureChange(long, "compound", { random: random() }).shape.join()).toBe(COMPOUND);
-        expect(gen.generateStructureChange(long, "compound", { locked: new Set(["f2"]) })).toBeNull();
+        expect(
+            gen.generateStructureChange(long, "compound", { locked: new Set(["f2"]), random: seededRandom(1) })
+        ).toBeNull();
     });
 
     it("lists no controls for the apostrophe shapes, and builds every change it offers into a valid name", () => {
@@ -260,17 +267,17 @@ describe("ElfNameGenerator for drow: structure controls, switching and rolls und
 
     it("switches a built house to a published one and back to a built one from a chosen prefix", () => {
         const before = pick(built);
-        const { kind, options } = gen.getSurnameSwitchOptions(before);
+        const { kind, options } = otherSurnameKind(gen, before);
         expect(kind).toBe("published");
         const choice = options[2];
-        const published = gen.generateSurnameChange(before, choice);
+        const published = changeSurnameKind(gen, before, choice);
         expect(personal(published)).toBe(personal(before));
         expect(part(published, "house").text).toBe(choice.text);
         expect(published.parts.some((p) => p.key === "n0")).toBe(false);
-        const other = gen.getSurnameSwitchOptions(published);
+        const other = otherSurnameKind(gen, published);
         expect(other.kind).toBe("constructed");
         const prefix = other.options[4];
-        const rebuilt = gen.generateSurnameChange(published, prefix);
+        const rebuilt = changeSurnameKind(gen, published, prefix);
         expect(personal(rebuilt)).toBe(personal(before));
         expect(part(rebuilt, "n0").text).toBe(prefix.text);
         expect(part(rebuilt, "n1")).toBeDefined();
@@ -291,9 +298,10 @@ describe("ElfNameGenerator for drow: structure controls, switching and rolls und
     });
 
     it("offers no house switch when it would drop a locked part", () => {
-        expect(gen.getSurnameSwitchOptions(pick(built), new Set(["n1"])).options).toEqual([]);
+        expect(otherSurnameKind(gen, pick(built), new Set(["n1"])).options).toEqual([]);
         expect(
-            gen.getSurnameSwitchOptions(
+            otherSurnameKind(
+                gen,
                 pick((r) => !built(r)),
                 new Set(["house"])
             ).options
@@ -754,7 +762,7 @@ describe("ElfNameGenerator for drow: rule guards", () => {
             ]);
             const bare = drowGenerator(fixture({ publishedHouses: undefined }));
             expect(bare.optionsFor(result, "house")).toEqual([]);
-            expect(bare.getSurnameSwitchOptions(result).options).toEqual([]);
+            expect(otherSurnameKind(bare, result).options).toEqual([]);
         });
 
         it("offers house prefixes except those beginning with the L of Lolth", () => {
@@ -763,7 +771,8 @@ describe("ElfNameGenerator for drow: rule guards", () => {
                 { ...HOUSE_PART, key: "n0", role: "house prefix", text: "vael", meaning: "Blood of the" },
                 { ...HOUSE_PART, key: "n0", role: "house prefix", text: "baen", meaning: "Blessed by" }
             ]);
-            const switched = gen.getSurnameSwitchOptions(
+            const switched = otherSurnameKind(
+                gen,
                 gen.generate({ style: "feminine", random: fixedRandom(...attempt({ house: [0.1, 0] })) })
             );
             expect(switched.kind).toBe("constructed");
@@ -777,9 +786,9 @@ describe("ElfNameGenerator for drow: rule guards", () => {
             const keys = (result) => result.parts.map((p) => p.key);
             const before = gen.generate({ style: "feminine", random: fixedRandom(...attempt({ house: [0.1, 0] })) });
             expect(keys(before)).toEqual(["f0", "f1", "house"]);
-            const rebuilt = gen.generateSurnameChange(before, gen.getSurnameSwitchOptions(before).options[0]);
+            const rebuilt = changeSurnameKind(gen, before, otherSurnameKind(gen, before).options[0]);
             expect(keys(rebuilt)).toEqual(["f0", "f1", "n0", "n1"]);
-            expect(keys(gen.generateSurnameChange(rebuilt, gen.getSurnameSwitchOptions(rebuilt).options[0]))).toEqual([
+            expect(keys(changeSurnameKind(gen, rebuilt, otherSurnameKind(gen, rebuilt).options[0]))).toEqual([
                 "f0",
                 "f1",
                 "house"
@@ -788,9 +797,9 @@ describe("ElfNameGenerator for drow: rule guards", () => {
 
         it("offers no house switch when either component of a built house is locked", () => {
             const built = gen.generate({ style: "feminine", random: fixedRandom(...attempt()) });
-            expect(gen.getSurnameSwitchOptions(built, new Set(["n0"])).options).toEqual([]);
-            expect(gen.getSurnameSwitchOptions(built, new Set(["n1"])).options).toEqual([]);
-            expect(gen.getSurnameSwitchOptions(built).options).toHaveLength(1);
+            expect(otherSurnameKind(gen, built, new Set(["n0"])).options).toEqual([]);
+            expect(otherSurnameKind(gen, built, new Set(["n1"])).options).toEqual([]);
+            expect(otherSurnameKind(gen, built).options).toHaveLength(1);
         });
     });
 
@@ -895,7 +904,7 @@ describe("ElfNameGenerator for drow: gives up after exactly 300 attempts", () =>
     it("when a structure change cannot be built", () => {
         const real = drowGenerator(data);
         const changeable = sample(real, 300).find((r) =>
-            real.getStructureControls(r).some((c) => c.control === "given")
+            real.getStructureControls(r, new Set(), { random: seededRandom(1) }).some((c) => c.control === "given")
         );
         expect(never.generateStructureChange(changeable, "given", { random: fixedRandom(0.5) })).toBeNull();
     });
@@ -922,5 +931,14 @@ describe("ElfNameGenerator for drow: one spelling per sex, and the whole name ju
             random: fixedRandom(0.9, 0, 0, 0, 0, 0.1, 0.99)
         });
         expect(result.name.startsWith("Balazala Balazala ")).toBe(true);
+    });
+});
+
+describe("drow spelling limits", () => {
+    // the whole-name judge looks only at long words, so a minimum or maximum would never be enforced on the others
+    it("holds no letter or syllable limit that the whole-name judge would skip", () => {
+        const { spelling, judgesWholeName } = ELF_LINEAGE_RULES.drow;
+        expect(judgesWholeName).toBe(true);
+        expect(Object.keys(spelling).filter((key) => /^(min|max)/.test(key))).toEqual([]);
     });
 });

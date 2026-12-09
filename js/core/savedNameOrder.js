@@ -1,5 +1,6 @@
 // The order and species filter of Saved Names. Rows arrive in saved order (oldest first), each with its stored record.
-import { SPECIES, getSpeciesName } from "./species.js?v=4.4.1";
+import { capitalize } from "./nameStructure.js?v=4.5.0";
+import { SPECIES, getSpeciesName } from "./species.js?v=4.5.0";
 
 /** How Saved Names can be sorted; the values are stored as the remembered choice. */
 export const SAVED_SORT = Object.freeze({
@@ -53,5 +54,3 @@ export function listSavedSpecies(rows) {
         .map(([value, { plural }]) => ({ value, label: capitalize(plural) }));
     return present.has(UNKNOWN_SPECIES.value) ? [...known, UNKNOWN_SPECIES] : known;
 }
-
-const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);

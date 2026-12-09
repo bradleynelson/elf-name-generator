@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { RULE_SETS } from "../js/core/generators.js";
+import { CONSONANTS, VOWELS } from "../js/core/splitComponents.js";
 import { SPECIES } from "../js/core/species.js";
 import { NAME_TYPE, SCHEMA, loadSpeciesData } from "../js/core/speciesData.js";
 
@@ -24,6 +25,14 @@ const entryOf = (at, index, entry) => item(at, index, typeof entry?.text === "st
 
 const text = (value, at) => {
     if (typeof value !== "string" || !value.trim()) fail(at, "expected non-empty text");
+};
+// A name's letters must be ones the splitting and syllable rules know, or a new diacritic would count as a consonant.
+const KNOWN_LETTERS = new Set(VOWELS + CONSONANTS);
+const spelled = (value, at) => {
+    text(value, at);
+    const unknown =
+        typeof value === "string" && [...value.toLowerCase()].find((c) => /\p{L}/u.test(c) && !KNOWN_LETTERS.has(c));
+    if (unknown) fail(at, `"${unknown}" is not a known vowel or consonant`);
 };
 const is = (expected) => (value, at) => {
     if (value !== expected) fail(at, `expected ${JSON.stringify(expected)}`);
@@ -48,6 +57,7 @@ const record = (fields) => (value, at) => {
         else rule(value[name], field(at, name));
     }
 };
+const SEX_FIELD = optional(oneOf("female", "male", "unisex"));
 /** A record whose every key is an id and every value follows `rule`; at least one entry. */
 const idMap = (rule) => (value, at) => {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return fail(at, "expected a record");
@@ -55,7 +65,7 @@ const idMap = (rule) => (value, at) => {
     for (const [id, entry] of Object.entries(value)) rule(entry, field(at, id));
 };
 // a table's spelling: one, or a list when the table prints alternates (the first is the main form)
-const spelling = (value, at) => (Array.isArray(value) ? list(text)(value, at) : text(value, at));
+const spelling = (value, at) => (Array.isArray(value) ? list(spelled)(value, at) : spelled(value, at));
 
 // The shape of a species' file; `lineageWord` knows the species' own words. Every id a name, table or translation
 // cites must be in `sources` (checked apart, so a broken id names the record that cites it).
@@ -78,9 +88,9 @@ const shapeOf = (species) => {
         sources: idMap(record({ title: text, authority: oneOf("official", "creator") })),
         names: list(
             record({
-                text,
+                text: spelled,
                 type: oneOf(...Object.values(NAME_TYPE)),
-                sex: optional(oneOf("female", "male", "unisex")),
+                sex: SEX_FIELD,
                 meaning: optional(text),
                 meaningSource: optional(text),
                 note: optional(text),
@@ -89,6 +99,7 @@ const shapeOf = (species) => {
                 sources: list(text)
             })
         ),
+        // a species may have no name table (orcs); the tables each rule set needs are checked apart
         tables: list(
             record({
                 type: oneOf(NAME_TYPE.GIVEN, NAME_TYPE.HOUSE),
@@ -96,12 +107,15 @@ const shapeOf = (species) => {
                 sources: list(text),
                 prefixes: list(tableEntry),
                 suffixes: list(tableEntry)
-            })
+            }),
+            { min: 0 }
         ),
         words: list((value, at) =>
             record({
                 text,
-                use: oneOf("common-first", "common-second", "glossary", "forbidden", "qualifier", "place"),
+                use: oneOf("common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet"),
+                // a word whose own words name a sex (an orc epithet "the Boy Who...") suits only names of that sex
+                sex: SEX_FIELD,
                 lineages,
                 sources: optional(list(text)),
                 ...(isCommonWord(value) ? { names: list(text) } : {})

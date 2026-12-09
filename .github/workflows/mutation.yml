@@ -12,7 +12,7 @@ permissions:
 
 jobs:
     mutation:
-        name: Mutation testing (js/core)
+        name: Mutation testing (js/core, sourcesPanel)
         if: github.repository == 'bradleynelson/elf-name-generator'
         runs-on: ubuntu-latest
         # GitHub's ceiling; a full run with the rerun took about 2.5 hours locally on 11 workers, and GitHub's runners have fewer

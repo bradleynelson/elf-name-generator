@@ -7,8 +7,8 @@ import {
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.4.1";
-import { getLineage } from "./core/species.js?v=4.4.1";
+} from "./core/nameStructure.js?v=4.5.0";
+import { getLineage } from "./core/species.js?v=4.5.0";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
@@ -61,6 +61,12 @@ const PART_CHECKS = {
         isCount(part.fromTotal) &&
         isCount(part.sourcesTotal),
     published: (part) => isSourceList(part.sources) && part.sources.length > 0,
+    derived: (part) =>
+        isText(part.from) &&
+        isText(part.rule) &&
+        isText(part.basis) &&
+        isSourceList(part.sources) &&
+        part.sources.length > 0,
     composed: ({ words }) =>
         Array.isArray(words) &&
         words.length === 2 &&
@@ -228,6 +234,6 @@ function save(favorites) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
         return favorites;
     } catch {
-        throw new Error("Your browser's storage is full or turned off.");
+        throw new Error("Your browser’s storage is full or turned off.");
     }
 }

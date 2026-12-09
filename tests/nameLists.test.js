@@ -104,7 +104,7 @@ describe("removing names and bringing them back", () => {
         expect($("favoritesCount").textContent).toBe(count);
         const row = document.querySelector("#favoritesList li");
         expect(row.querySelector(".message-box").classList).toContain("is-error");
-        expect(row.querySelector(".message-box").textContent).toMatch(/wasn't unsaved/);
+        expect(row.querySelector(".message-box").textContent).toMatch(/wasn’t unsaved/);
         expect(document.activeElement).toBe(remove);
     });
 
@@ -127,7 +127,7 @@ describe("removing names and bringing them back", () => {
         bookmarkIn(ghosts()[0]).click();
         expect(savedNames()).toEqual([]);
         expect(ghosts()).toHaveLength(1);
-        expect(ghosts()[0].querySelector(".message-box").textContent).toMatch(/wasn't put back/);
+        expect(ghosts()[0].querySelector(".message-box").textContent).toMatch(/wasn’t put back/);
     });
 
     it("asks before clearing History, and leaves an Undo that puts the names back after any new ones", () => {
@@ -569,7 +569,7 @@ describe("keeping and dropping names in Roll 10 More and History", () => {
 
 describe("an unexpected error in a button of a list or of History", () => {
     const box = () => $("cardMessage").querySelector(".message-box");
-    const KEPT = "That didn't work, so we kept your last name.";
+    const KEPT = "That didn’t work, so we kept your last name.";
     const tool = (list, kind) => document.querySelector(`#${list} .name-list-${kind}`);
     const rollList = () => $("listButton").click();
     const saveCurrent = () => $("saveButton").click();

@@ -1,23 +1,23 @@
-import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.4.1";
-import { generateComponentChange, generateJoined } from "./joiningLetters.js?v=4.4.1";
+import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.5.0";
+import { createCompleter, generateBuiltName } from "./builtNames.js?v=4.5.0";
+import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.5.0";
 import {
     createPublishedLookup,
     filterPartOptions,
     generateName,
     takesPublishedFamily,
-    takesSplitComponent,
     weightByLineage
-} from "./nameRolls.js?v=4.4.1";
+} from "./nameRolls.js?v=4.5.0";
 import {
     hasTripleLetter,
     isLongWord,
     keepsEveryLength,
     keepsLengthOnRoll,
     validateSpelling
-} from "./spelling.js?v=4.4.1";
-import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.4.1";
-import { SEX, SEX_BY_STYLE } from "./species.js?v=4.4.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.4.1";
+} from "./spelling.js?v=4.5.0";
+import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.5.0";
+import { SEX, SEX_BY_STYLE } from "./species.js?v=4.5.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.5.0";
 import {
     filterEntriesFor,
     formsFor,
@@ -25,32 +25,34 @@ import {
     mainSpelling,
     readTable,
     tableTextsOf
-} from "./nameTables.js?v=4.4.1";
+} from "./nameTables.js?v=4.5.0";
 import {
     capitalize,
     formatSectionText,
-    getAvailableControls,
+    getOfferedStructureControls,
     getChangedShape,
+    getKindTabs,
+    PART_KIND,
     getKeptParts,
     generateWithPart,
     includesSlotKey,
-    jointKey,
     KIND,
     METHOD,
     NAME_STRUCTURE_CONTROL,
     publishedPart,
+    STRUCTURE_CONTROLS,
     SECTION,
     sectionsOf,
     selectRollShape,
     sameShape,
     slotKey,
     slotPart,
-    structurePart,
     tablePart,
     wholeSection,
     wordsOf
-} from "./nameStructure.js?v=4.4.1";
+} from "./nameStructure.js?v=4.5.0";
 
+// Sent as analytics values (`part_kind`), so keep them stable.
 const PERSONAL = { section: SECTION.GIVEN, rolePrefix: "", shapeKey: "shape", splitsBySex: true };
 const FAMILY = {
     section: SECTION.FAMILY,
@@ -66,25 +68,10 @@ const VOWEL_PILE = new RegExp(`[${VOWELS}]{4}`);
 // that would make one is rebuilt.
 const DOUBLED_Y = /yy/i;
 const LETTER_JOIN = {
-    joined: generateJoined,
-    changed: generateComponentChange,
+    clustersOf: (split) => split.clusters,
     isAwkward: (text) => VOWEL_PILE.test(text) || DOUBLED_Y.test(text)
 };
-// a lineage without joining letters takes its components as they meet
-const PLAIN_JOIN = {
-    joined: (components, _rules, _orderLetters, spell) => {
-        const text = spell(components);
-        return text && { text, parts: components };
-    },
-    changed: (parts, key, choice, rules, spell) =>
-        PLAIN_JOIN.joined(
-            parts.map((p) => (p.key === key ? choice : p)),
-            rules,
-            null,
-            spell
-        ),
-    isAwkward: () => false
-};
+const PLAIN_JOIN = { clustersOf: () => EVERY_CLUSTER, isAwkward: () => false };
 
 // the surname a lineage builds, by the table its description says it is built from
 const SURNAME_BUILDERS = {
@@ -143,7 +130,7 @@ function readNames({ names, tables, words, split, sources }) {
 export class ElfNameGenerator {
     /**
      * @param {Object} data - the lineage's share of the species data (generators.js)
-     * @param {import("./elfLineages.js?v=4.4.1").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.5.0").ElfLineageRules} rules
      */
     constructor(data, rules) {
         Object.assign(this, readNamesOnce(data));
@@ -151,6 +138,7 @@ export class ElfNameGenerator {
         this.personal = { ...PERSONAL, keyPrefix: rules.givenKeys };
         this.names = namesFor(rules.shapes, rules.compoundShape);
         this.join = rules.joins ? LETTER_JOIN : PLAIN_JOIN;
+        this.joinRules = Object.fromEntries([this.personal, FAMILY].map((s) => [s.section, this._joinRulesOf(s)]));
         this.surname = SURNAME_BUILDERS[rules.surname.builtFrom](this, data);
         // key order is the order the controls are shown in
         this.structureControls = { ...firstNameControlsOf(this), ...this.surname.structureControls };
@@ -191,9 +179,7 @@ export class ElfNameGenerator {
         });
     }
 
-    getStructureControls(result, locked = new Set(), options = {}) {
-        return getAvailableControls(this.structureControls, result, this, locked, options);
-    }
+    getStructureControls = getOfferedStructureControls;
 
     generateStructureChange(result, control, options = {}) {
         const { locked = new Set(), expanded = false, random = Math.random } = options;
@@ -209,11 +195,16 @@ export class ElfNameGenerator {
         return this._assemble(sections.given, sections.family, result.sex);
     }
 
-    getSurnameSwitchOptions(result, locked = new Set(), options = {}) {
-        return this.surname.getSwitchOptions(result, locked, options);
+    // a surname has two kinds, published and constructed; the other kind offers nothing when switching drops a lock
+    getPartTabs(result, key, locked = new Set(), options = {}) {
+        const part = result.parts.find((p) => p.key === key);
+        if (part?.section !== SECTION.FAMILY) return [];
+        const own = this.optionsFor(result, key);
+        const current = part.kind === KIND.WHOLE ? PART_KIND.PUBLISHED : PART_KIND.CONSTRUCTED;
+        return getKindTabs(current, own, () => this.surname.getSwitchOptions(result, locked, options));
     }
 
-    generateSurnameChange(result, choice, options = {}) {
+    generateKindChange(result, _key, choice, options = {}) {
         const { given } = sectionsOf(result);
         const family =
             choice.key === this.surname.key ? wholeSection(choice) : this.surname.generateFromPrefix(choice, options);
@@ -282,8 +273,8 @@ export class ElfNameGenerator {
     }
 
     _keepsLengthOnRoll(sex, random) {
-        const { longSyllables, longKeep } = this.rules.spelling;
-        return keepsLengthOnRoll({ longSyllables, longKeep: longKeep[sex] }, random);
+        const { spelling } = this.rules;
+        return keepsLengthOnRoll({ ...spelling, longKeep: spelling.longKeep[sex] }, random);
     }
 
     _splitComponents(section, slot, sex) {
@@ -308,38 +299,50 @@ export class ElfNameGenerator {
             given ||
             (choseAny && !reshape ? locks.shape : selectRollShape(this.rules.shapes, locks, keyPrefix, random));
         const mixes = expanded && this.splits[section.section].isAvailable;
-        const components = shape.map((role, index) => {
-            const structure = structurePart(role, index);
-            if (structure) return structure;
-            const key = slotKey(keyPrefix, index);
-            if (locks[key]) return locks[key];
-            if (mixes && takesSplitComponent(random)) {
-                const component = selectRandom(this._splitComponents(section, role, sex), random);
-                return slotPart(component, key, role, section);
-            }
-            return this._drawComponent({ key, slot: role, section, sex }, random);
-        });
-        // a locked joining letter is kept while it fits, so a structure change does not change the other joins
-        const drawLetter = (letters, position) => {
-            const kept = locks[jointKey(section.keyPrefix, position)]?.text;
-            return letters.length ? [letters.includes(kept) ? kept : selectRandom(letters, random)] : [];
-        };
-        const built = this.join.joined(components, this._joinRules(section), drawLetter, (parts) =>
-            this._spell(parts, section, keepsLength)
+        const built = generateBuiltName(
+            {
+                shape,
+                locks,
+                section,
+                splitsFor: (slot) => (mixes ? this._splitComponents(section, slot, sex) : []),
+                hasTable: () => true,
+                drawTable: (place) => this._drawComponent({ ...place, section, sex }, random),
+                joinRules: this._joinRules(section),
+                spell: (parts) => this._spell(parts, section, keepsLength)
+            },
+            random
         );
         return built && { ...built, shape };
     }
 
+    // a part change builds from every component a roll could draw for a free slot, and keeps every length
+    _completerFor(sex, section, expanded) {
+        const candidatesFor = (place) => this._slotCandidates({ ...place, section, sex }, expanded);
+        const spell = (parts) => this._spell(parts, section, keepsEveryLength);
+        return createCompleter({ section, candidatesFor, joinRules: this._joinRules(section), spell });
+    }
+
+    // every component a roll could draw for a slot: table parts, and split components with Wild Magic
+    _slotCandidates(place, expanded) {
+        const { key, slot, section, sex } = place;
+        const mixes = expanded && this.splits[section.section].isAvailable;
+        const splits = mixes ? this._splitComponents(section, slot, sex) : [];
+        return [...this._tableOptions(place), ...splits.map((component) => slotPart(component, key, slot, section))];
+    }
+
     _changeComponent(own, key, choice, section) {
         const spell = (parts) => this._spell(parts, section, keepsEveryLength);
-        const built = this.join.changed(own.parts, key, choice, this._joinRules(section), spell);
+        const built = generateComponentChange(own.parts, key, choice, this._joinRules(section), spell);
         return built && { ...built, shape: own.shape };
     }
 
     _joinRules(section) {
-        const { clusters } = this.splits[section.section];
-        const { keyPrefix } = section;
-        return { ...this.rules.joins, clusters, keyPrefix, section: section.section };
+        return this.joinRules[section.section];
+    }
+
+    _joinRulesOf(section) {
+        const clusters = this.join.clustersOf(this.splits[section.section]);
+        return { letters: [], ...this.rules.joins, clusters, keyPrefix: section.keyPrefix, section: section.section };
     }
 
     // The section's text, or null when its spelling, length or (for a surname) a published house rules it out.
@@ -401,6 +404,7 @@ class TableSurname {
         this.structureControls = {
             [NAME_STRUCTURE_CONTROL.SURNAME]: {
                 section: FAMILY,
+                words: STRUCTURE_CONTROLS[NAME_STRUCTURE_CONTROL.SURNAME],
                 rebuild,
                 isOn: (r) => sameShape(r.familyShape, generator.names.long)
             }
@@ -434,18 +438,35 @@ class TableSurname {
         if (result.familyShape) {
             const hasLock = includesSlotKey(locked, FAMILY.keyPrefix);
             const published = generator.familyNames.map((f) => publishedFamilyPart(f));
-            return { kind: "published", options: hasLock ? [] : published };
+            return hasLock ? [] : published;
         }
         const place = { key: slotKey(FAMILY.keyPrefix, 0), slot: KIND.PREFIX, section: FAMILY, sex: SEX.NEUTRAL };
-        const prefixes = generator._tableOptions(place);
-        const buildable = (prefix) => generator.generateSurnameChange(result, prefix, options);
-        return { kind: "constructed", options: locked.has(this.key) ? [] : prefixes.filter(buildable) };
+        const prefixes = generator._slotCandidates(place, options.expanded);
+        const complete = this._completer(options.expanded);
+        return locked.has(this.key) ? [] : prefixes.filter((prefix) => complete(prefix) !== null);
     }
 
+    // drawn as a roll draws, with every length kept; the search finds one should every draw fail
     generateFromPrefix(choice, { expanded = false, random = Math.random }) {
-        return generateWithRetries(() =>
-            this._buildTable({ [choice.key]: choice }, random, { expanded, reshape: true })
+        const locks = { [choice.key]: choice };
+        const keepsLength = keepsEveryLength;
+        const drawn = generateWithRetries(() =>
+            this._buildTable(locks, random, { expanded, reshape: true, keepsLength })
         );
+        return drawn ?? this._completer(expanded)(choice);
+    }
+
+    // a switch is a part change: whether any surname shape builds from the prefix, with every component it could draw
+    _completer(expanded) {
+        const complete = this.generator._completerFor(SEX.NEUTRAL, FAMILY, expanded);
+        return (prefix) => {
+            const locks = { [prefix.key]: prefix };
+            for (const { shape } of this.shapes) {
+                const built = complete({ shape, locks });
+                if (built) return { ...built, shape };
+            }
+            return null;
+        };
     }
 
     _build(expanded, random) {
@@ -535,11 +556,11 @@ class HouseSurname {
     getSwitchOptions(result, locked) {
         if (result.parts.some((p) => p.key === this.key)) {
             const prefixes = this.prefixes.map((entry) => housePrefix(entry));
-            return { kind: "constructed", options: locked.has(this.key) ? [] : prefixes };
+            return locked.has(this.key) ? [] : prefixes;
         }
         const published = this.published.map((h) => publishedHouse(h));
         const hasLock = locked.has(HOUSE_KEYS.prefix) || locked.has(HOUSE_KEYS.suffix);
-        return { kind: "published", options: hasLock ? [] : published };
+        return hasLock ? [] : published;
     }
 
     generateFromPrefix(choice, { random = Math.random }) {
@@ -587,11 +608,13 @@ const firstNameControlsOf = (generator) => {
     return {
         [NAME_STRUCTURE_CONTROL.FIRST_NAME]: {
             section: personal,
+            words: STRUCTURE_CONTROLS[NAME_STRUCTURE_CONTROL.FIRST_NAME],
             rebuild,
             isOn: (r) => sameShape(r.shape, names.long)
         },
         [NAME_STRUCTURE_CONTROL.COMPOUND_NAME]: {
             section: personal,
+            words: STRUCTURE_CONTROLS[NAME_STRUCTURE_CONTROL.COMPOUND_NAME],
             rebuild,
             isOn: (r) => sameShape(r.shape, names.compound)
         }

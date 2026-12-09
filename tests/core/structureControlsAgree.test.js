@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createGeneratorFor } from "../../js/core/generators.js";
 import { SUBRACES } from "../../js/core/species.js";
 import { NAME_STRUCTURE_CONTROL } from "../../js/core/nameStructure.js";
 import { seededRandom } from "../helpers/random.js";
-import { readSpeciesData, stylesOf } from "../helpers/nameData.js";
+import { createCheckedGeneratorFor, readSpeciesData, stylesOf } from "../helpers/nameData.js";
 
 // The + / - buttons are shown from one random build and clicked with another, so one could appear and then fail. No
 // disagreement in 4,800 cases when measured (2026-10-27); this keeps watching every lineage.
@@ -15,10 +14,10 @@ const LOCK_SHARES = [0, 0.3, 0.6, 1]; // share of the parts locked, cycled throu
 const WITHOUT_CONTROLS = new Set(["wild-dwarf"]);
 
 describe.each(SUBRACES)("%s structure controls", (subrace) => {
-    it("shows a + / - button exactly when pressing it works", () => {
+    it("shows a + / - button, with its words, exactly when pressing it works", () => {
         // a new generator, so no recent-name memory comes from another lineage's test
-        const gen = createGeneratorFor(data)(subrace);
-        const [style] = stylesOf(createGeneratorFor(data), subrace);
+        const gen = createCheckedGeneratorFor(data)(subrace);
+        const [style] = stylesOf(subrace);
         const random = seededRandom(51);
         let shownCount = 0;
         let hiddenCount = 0;
@@ -36,8 +35,15 @@ describe.each(SUBRACES)("%s structure controls", (subrace) => {
                     random: seededRandom(i + 1000)
                 });
                 expect(Boolean(clicked), `${result.name}, ${control}, locked ${[...locked]}`).toBe(isShown);
-                if (isShown) shownCount++;
-                else hiddenCount++;
+                if (isShown) {
+                    shownCount++;
+                    const { analytics, addLabel, removeLabel } = shown.find((c) => c.control === control);
+                    expect([analytics, addLabel, removeLabel]).toEqual([
+                        expect.stringMatching(/^[a-z_]+$/),
+                        expect.stringMatching(/^Add /),
+                        expect.stringMatching(/^Remove /)
+                    ]);
+                } else hiddenCount++;
             }
         }
         // guard against a vacuous pass: both outcomes must be in the sample

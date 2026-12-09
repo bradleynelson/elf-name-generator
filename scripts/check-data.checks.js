@@ -101,7 +101,22 @@ const mistakes = [
     [
         "a word of unknown use",
         (d) => (d.words[0].use = "riddle"),
-        `${ELF}: words[0].use: expected one of "common-first", "common-second", "glossary", "forbidden", "qualifier", "place"${record(real.words[0])}`
+        `${ELF}: words[0].use: expected one of "common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet"${record(real.words[0])}`
+    ],
+    [
+        "a word with an unknown sex",
+        (d) => (d.words[0].sex = "boy"),
+        `${ELF}: words[0].sex: expected one of "female", "male", "unisex"${record(real.words[0])}`
+    ],
+    [
+        "a name with a letter that is neither a known vowel nor a consonant",
+        (d) => (d.names[0].text = "Aeløn"),
+        `${ELF}: names[0].text: "ø" is not a known vowel or consonant (record "Aeløn")`
+    ],
+    [
+        "a table spelling with a letter that is neither a known vowel nor a consonant",
+        (d) => (d.tables[0].prefixes[0].text = "Æl"),
+        `${ELF}: tables[0].prefixes[0].text: "æ" is not a known vowel or consonant${record({ text: "Æl" })}`
     ],
     [
         "a Common word without the family names it comes from",

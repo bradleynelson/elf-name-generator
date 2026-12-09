@@ -1,10 +1,11 @@
 // Name data for the generator tests, in the form loadSpeciesData gives it and generators.js hands each rule set: the
 // real data as a lineage's rule set reads it, and builders for small fixtures in the same shape.
 import { expect } from "vitest";
-import { RULE_SETS } from "../../js/core/generators.js";
-import { SPECIES } from "../../js/core/species.js";
+import { RULE_SETS, createGeneratorFor } from "../../js/core/generators.js";
+import { SPECIES, getSpeciesName, getStylesFor } from "../../js/core/species.js";
 import { loadSpeciesData } from "../../js/core/speciesData.js";
 import { readJson } from "./files.js";
+import { seededRandom } from "./random.js";
 
 /** Every species' data from the project folder, by species name (what the app gives createGeneratorFor). */
 export const readSpeciesData = () =>
@@ -101,16 +102,75 @@ export function expectBooksOfItsNames(splits, namesOf) {
     }
 }
 
-const STYLES = ["neutral", "feminine", "masculine"];
+/**
+ * The styles the page offers for a lineage. Taken from the species, not from what the generator accepts: a generator
+ * that wrongly accepted a style would otherwise have the tests roll it as if it were offered.
+ */
+export const stylesOf = (subrace) => getStylesFor(getSpeciesName(subrace));
 
-/** The styles a lineage's generator accepts (wild dwarves have no unisex names), asked of a throwaway generator. */
-export function stylesOf(generatorFor, subrace) {
-    const probe = generatorFor(subrace);
-    return STYLES.filter((style) => {
-        try {
-            return Boolean(probe.generate({ subrace, style, random: () => 0.5 }));
-        } catch {
-            return false;
+const letters = (text) => text.toLowerCase().replace(/\s/g, "");
+
+/** The name is its parts' text, ignoring case and spaces. */
+export function expectNameIsParts(result, label = "name") {
+    const joined = result.parts.map((part) => part.text).join("");
+    expect(letters(result.name), `${label}: name "${result.name}" vs parts "${joined}"`).toBe(letters(joined));
+}
+
+const RESULT_METHODS = new Set(["generate", "generatePartChange", "generateKindChange", "generateStructureChange"]);
+
+/**
+ * `createGeneratorFor(data)` whose generators check each result as it is made. A malformed name fails the roll that
+ * made it. Without this, a sampling test that only reads parts keeps rolling: every name repeats, the generator
+ * retries each roll to its limit, and the test crawls instead of failing.
+ */
+export const createCheckedGeneratorFor = (data) => {
+    const generatorFor = createGeneratorFor(data);
+    return (lineage) => checked(generatorFor(lineage), lineage);
+};
+
+const checked = (generator, lineage) =>
+    new Proxy(generator, {
+        get(target, property) {
+            const value = Reflect.get(target, property);
+            if (!RESULT_METHODS.has(property)) return value;
+            return (...args) => {
+                const result = value.apply(target, args);
+                if (result) expectNameIsParts(result, `${lineage} ${property}`);
+                return result;
+            };
         }
     });
+
+/** One opening "bo" and two male endings: "rak" joins it at one consonant; "zgo" meets it at "zg", in no name. */
+export const cutWithAnUnjoinableEnding = () =>
+    cutFrom({
+        openings: [{ text: "bo", from: ["Borak"] }],
+        endings: [
+            { text: "rak", sex: "male", from: ["Borak"] },
+            { text: "zgo", sex: "male", from: ["Bazgo"] }
+        ]
+    });
+
+/**
+ * Ten short openings that each build a name with the male ending "rak" ("Barak"), and ten so long that no species'
+ * limits allow what they build, so half of builds are refused. Twenty male published names, so the recent-name memory
+ * barely shifts the shares.
+ */
+export const cutWithTooLongOpenings = () => {
+    const starts = ["ba", "bo", "da", "do", "ga", "go", "ka", "ko", "ma", "mo"];
+    return cutFrom({
+        openings: starts.flatMap((start) => [
+            { text: start, from: [`${start}na`] },
+            { text: `${start}bbobgrubbobgru`, from: [`${start}bbobgrubbobgruna`] }
+        ]),
+        endings: [{ text: "rak", sex: "male", from: starts.flatMap((start) => [`${start}rak`, `${start}ruk`]) }]
+    });
+};
+
+/** Male Wild Magic rolls from a seeded draw: those `isBuilt` picks, and their share of the rolls. */
+export function rollBuilt(gen, isBuilt, count = 400) {
+    const random = seededRandom(2);
+    const rolls = Array.from({ length: count }, () => gen.generate({ style: "masculine", expanded: true, random }));
+    const built = rolls.filter(isBuilt);
+    return { built, share: built.length / count };
 }

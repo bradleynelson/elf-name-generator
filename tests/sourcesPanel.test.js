@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { formatSourceTitle, renderSources } from "../js/sourcesPanel.js";
+import { getLineage } from "../js/core/species.js";
 import { readPage } from "./helpers/files.js";
 import {
     book,
@@ -39,6 +40,38 @@ beforeEach(() => {
 });
 
 describe("renderSources", () => {
+    it("says a derived first name's published name, the ending changed and the book the rule is from, on the source line", () => {
+        const brullok = book("Sons of Gruumsh (3.5e)");
+        renderSources({
+            name: "Brullix",
+            sex: "female",
+            subrace: "orc",
+            parts: [
+                {
+                    key: "given",
+                    role: "first name",
+                    text: "Brullix",
+                    method: "derived",
+                    from: "Brullok",
+                    rule: "-ok becomes -ix",
+                    basis: "Sons of Gruumsh (3.5e)",
+                    sources: [brullok],
+                    section: "given",
+                    kind: "whole"
+                }
+            ]
+        });
+        expect(rows()).toEqual([
+            [
+                "First name",
+                "Brullix, the female form of the published male name Brullok (-ok becomes -ix)",
+                "Sons of Gruumsh (3.5e) · rule from Sons of Gruumsh (3.5e)"
+            ]
+        ]);
+        const lines = [...document.querySelectorAll(".name-sources-from")].map((line) => line.textContent);
+        expect(lines).toEqual(["Sons of Gruumsh (3.5e) · rule from Sons of Gruumsh (3.5e)"]);
+    });
+
     it("says why a joining letter was added, with the book its rule is from", () => {
         renderSources(joinedSurname);
         expect(rows()[3]).toEqual([
@@ -135,11 +168,11 @@ describe("renderSources", () => {
         expect(() => renderSources(bare)).not.toThrow();
     });
 
-    it("says a source is Ed Greenwood's own unless its title already says so", () => {
+    it("says a source is Ed Greenwood’s own unless its title already says so", () => {
         const own = book("The Border Kingdoms (5e)", "creator");
         const forum = book("a forum answer by Ed Greenwood, the Realms' creator", "creator");
         renderSources({ ...elf, parts: [...elf.parts.slice(0, 2), published("Isprathas", [own])] });
-        expect(rows().at(-1)[2]).toBe("The Border Kingdoms (5e) (Ed Greenwood's own)");
+        expect(rows().at(-1)[2]).toBe("The Border Kingdoms (5e) (Ed Greenwood’s own)");
         renderSources({ ...elf, parts: [...elf.parts.slice(0, 2), published("Isprathas", [forum])] });
         expect(rows().at(-1)[2]).toBe(forum.title);
         expect(formatSourceTitle(book("Cormanthyr"))).toBe("Cormanthyr");
@@ -250,6 +283,60 @@ describe("renderSources", () => {
         expect(rows().at(-1)[2]).toBe(
             "Xanathar's Guide to Everything (5e); Player's Handbook (5e) · meaning from Player's Handbook (5e)"
         );
+    });
+
+    describe("the meanings note", () => {
+        const noteOf = () => document.querySelector("#nameSources .panel-note")?.textContent;
+        const orc = (parts) => ({ name: "Brullok", sex: "male", subrace: "orc", parts });
+        const noMeaning = published("Brullok", [book("Volo's Guide to Monsters (5e)")]);
+        const withMeaning = published("Galanodel", [book("Player's Handbook (5e)")], {
+            meaning: "Moonwhisper",
+            meaningSource: "Player's Handbook (5e)"
+        });
+
+        it("tells a species whose names carry no meanings, so the empty meanings are not taken for a fault", () => {
+            renderSources(orc([noMeaning]));
+            expect(noteOf()).toBe(getLineage("orc").species.meaningsNote);
+            expect(document.querySelector("#nameSources").firstElementChild.className).toBe("panel-note");
+        });
+
+        it("says nothing once any part has a known meaning", () => {
+            renderSources(orc([noMeaning, withMeaning]));
+            expect(noteOf()).toBeUndefined();
+        });
+
+        it("says nothing for a species without a note, whatever its parts' meanings", () => {
+            renderSources(elf);
+            expect(noteOf()).toBeUndefined();
+            expect(document.querySelector("#nameSources").childNodes[0].className).toBe("name-sources-row");
+        });
+
+        it("draws a name saved under a lineage this version does not know, without a note", () => {
+            renderSources({ ...elf, subrace: "unknown-lineage" });
+            expect(noteOf()).toBeUndefined();
+            expect(rows()).toHaveLength(3);
+        });
+    });
+
+    it("keeps a published part's note after its text and gives the row its value and books containers", () => {
+        const noted = published("Starym", [book("Cormanthyr")], { note: "Also spelled Starim" });
+        renderSources({ ...elf, parts: [...elf.parts.slice(0, 2), noted] });
+        const row = document.querySelectorAll(".name-sources-row")[2];
+        expect(row.querySelector(".name-sources-text").textContent).toBe("Starym. Also spelled Starim");
+        expect(row.querySelector(".name-sources-value > .name-sources-text")).not.toBeNull();
+        expect(row.querySelector(".name-sources-value > .name-sources-from > .name-sources-books").textContent).toBe(
+            "Cormanthyr"
+        );
+        renderSources({ ...elf, parts: [...elf.parts.slice(0, 2), published("Starym", [book("Cormanthyr")])] });
+        expect(document.querySelectorAll(".name-sources-row")[2].querySelector(".name-sources-text").textContent).toBe(
+            "Starym"
+        );
+    });
+
+    it("gives the button for the hidden names a tooltip with them, without the leading separator", () => {
+        const cut = ["Alarra", "Alavara", "Alais", "Alea"];
+        renderSources({ ...elf, parts: [{ ...elf.parts[0], from: cut }, ...elf.parts.slice(1)] });
+        expect(moreButtons()[0].title).toBe("Alais, Alea");
     });
 
     it("shows a name saved by an older version, which cites its tables apart and gives parts no sources", () => {

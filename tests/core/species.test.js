@@ -7,6 +7,7 @@ import {
     SUBRACES,
     getLineage,
     formatNameKind,
+    formatPluralKind,
     formatNameWithKind,
     getStyleForSex
 } from "../../js/core/species.js";
@@ -19,9 +20,17 @@ describe("ELF_SUBRACES", () => {
 });
 
 describe("SUBRACES", () => {
-    it("lists every lineage the app offers: the elf subraces, then drow, then the dwarf lineages", () => {
+    it("lists every lineage the app offers: the elf subraces, then drow, the dwarf lineages, then orcs", () => {
         expect(DROW).toBe("drow");
-        expect(SUBRACES).toEqual([...ELF_SUBRACES, "drow", "shield-dwarf", "gold-dwarf", "wild-dwarf", "duergar"]);
+        expect(SUBRACES).toEqual([
+            ...ELF_SUBRACES,
+            "drow",
+            "shield-dwarf",
+            "gold-dwarf",
+            "wild-dwarf",
+            "duergar",
+            "orc"
+        ]);
     });
 });
 
@@ -42,21 +51,25 @@ describe("the species description", () => {
             ["duergar", "duergar", "duergar"]
         ]);
         expect(SPECIES.dwarf.analytics).toBe("dwarf");
-        // a saved record's generatorType says its species
-        expect([SPECIES.elf.generatorType, SPECIES.dwarf.generatorType]).toEqual(["elven", "dwarven"]);
+        expect(SPECIES.orc.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([["orc", "orc", "orc"]]);
+        expect(SPECIES.orc.analytics).toBe("orc");
+        // a saved record's generatorType says its species; "orc" is also what the v3 site stored
+        expect(Object.values(SPECIES).map((s) => s.generatorType)).toEqual(["elven", "dwarven", "orc"]);
     });
 
     it("words each species as the page does: its name, and its plural for a note about all of them", () => {
         expect([SPECIES.elf.label, SPECIES.elf.plural]).toEqual(["elf", "elves"]);
         expect([SPECIES.dwarf.label, SPECIES.dwarf.plural]).toEqual(["dwarf", "dwarves"]);
+        expect([SPECIES.orc.label, SPECIES.orc.plural]).toEqual(["orc", "orcs"]);
     });
 
     it.each([
-        ["elf", "high-elf"],
-        ["dwarf", "shield-dwarf"]
-    ])("names the language of %s names as their data does, the other being common", (species, lineage) => {
+        ["elf", "high-elf", ["common"]],
+        ["dwarf", "shield-dwarf", ["common"]],
+        ["orc", "orc", ["common"]]
+    ])("names the language of %s names as their data does, any other being common", (species, lineage, others) => {
         const forms = new Set(readLineageData(lineage).names.map((n) => n.form));
-        expect(forms).toEqual(new Set([SPECIES[species].form, "common"]));
+        expect(forms).toEqual(new Set([SPECIES[species].form, ...others]));
     });
 
     it("gives a lineage its own script, or else its species' script, and its species", () => {
@@ -106,6 +119,12 @@ describe("the species description", () => {
             expect(words[word], word).toEqual([]);
         }
     });
+
+    it("counts the names the sources print for orcs or orogs as names of the one orc lineage", () => {
+        const data = readLineageData("orc");
+        const records = [...data.names, ...data.words];
+        expect(records.every((r) => r.generic && !r.lineages.length)).toBe(true);
+    });
 });
 
 describe("SEX_BY_STYLE", () => {
@@ -139,6 +158,16 @@ describe("formatNameKind", () => {
         expect(formatNameKind({ sex: "male", subrace: "drow" })).toBe("male elf · drow lineage");
         expect(formatNameKind({ sex: "neutral", subrace: "high-elf" })).toBe("unisex elf · any lineage");
         expect(formatNameKind({ sex: "female", subrace: "gold-dwarf" })).toBe("female dwarf · gold lineage");
+    });
+
+    it("says whose names a note speaks of: a lineage's, or one gender's for a species with one lineage", () => {
+        expect(formatPluralKind({ sex: "male", subrace: "wild-dwarf" })).toBe("wild dwarves");
+        expect(formatPluralKind({ sex: "female", subrace: "orc" })).toBe("female orcs");
+    });
+
+    it("names no lineage for a species that has only one", () => {
+        expect(formatNameKind({ sex: "male", subrace: "orc" })).toBe("male orc");
+        expect(formatNameKind({ sex: "neutral", subrace: "orc" })).toBe("unisex orc");
     });
 
     it("takes the lineage and species words from the species description", () => {
