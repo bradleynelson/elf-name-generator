@@ -1,5 +1,7 @@
 {
     "js/core/DwarfNameGenerator.js": 1,
     "js/core/ElfNameGenerator.js": 2,
-    "js/core/generators.js": 6
+    "js/core/OrcNameGenerator.js": 2,
+    "js/core/generators.js": 7,
+    "js/core/joiningLetters.js": 2
 }

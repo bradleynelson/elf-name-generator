@@ -1,3 +1,5 @@
+import { seededRandom } from "./random.js";
+
 // Name results as generators return them, built by hand so each test shows only the parts it is about.
 export const book = (title, authority = "official") => ({ title, authority });
 // a part in its place: its section and its kind, which the page reads instead of the key or role
@@ -93,3 +95,13 @@ export const galanodel = (sources) => ({
     meaning: "Moonwhisper",
     meaningSource: "Player's Handbook (5e)"
 });
+
+const surnameKey = (result) => result.parts.find((p) => p.section === "family" && p.kind !== "joint")?.key;
+
+/** The other kind of a surname, as its picker tab ({ kind, label, options }), via the generator's getPartTabs. */
+export const otherSurnameKind = (generator, result, locked, options = { random: seededRandom(1) }) =>
+    generator.getPartTabs(result, surnameKey(result), locked, options).find((tab) => !tab.isCurrent);
+
+/** A surname changed to a choice from its other kind. */
+export const changeSurnameKind = (generator, result, choice, options = { random: seededRandom(1) }) =>
+    generator.generateKindChange(result, surnameKey(result), choice, options);

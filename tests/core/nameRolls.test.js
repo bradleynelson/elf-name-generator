@@ -3,6 +3,7 @@ import {
     createPublishedLookup,
     filterPartOptions,
     generateName,
+    isSmallPool,
     takesPublishedFamily,
     takesSplitComponent,
     weightByLineage
@@ -81,5 +82,14 @@ describe("filterPartOptions", () => {
             ["Aelar", "t0"],
             ["Aelar", "t0"]
         ]);
+    });
+});
+
+describe("isSmallPool", () => {
+    const pool = (size) => Array.from({ length: size }, (_, i) => ({ text: `n${i}` }));
+
+    it("counts a pool as small under 100 published names", () => {
+        expect(isSmallPool(pool(99))).toBe(true);
+        expect(isSmallPool(pool(100))).toBe(false);
     });
 });

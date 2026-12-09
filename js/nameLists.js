@@ -1,7 +1,7 @@
 // Saved Names, More Names and History: what is kept, copied, removed and put back, and the messages about it.
-import { track } from "./analytics.js?v=4.4.1";
-import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.4.1";
-import { formatNameWithKind } from "./core/species.js?v=4.4.1";
+import { track } from "./analytics.js?v=4.5.0";
+import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.5.0";
+import { formatNameWithKind } from "./core/species.js?v=4.5.0";
 import {
     MAX_FAVORITES,
     SAVED_NAME,
@@ -17,8 +17,8 @@ import {
     storageAvailable,
     watchHistory,
     watchSavedNames
-} from "./favorites.js?v=4.4.1";
-import { announce, renderMessage } from "./messages.js?v=4.4.1";
+} from "./favorites.js?v=4.5.0";
+import { announce, renderMessage } from "./messages.js?v=4.5.0";
 import {
     focusHistoryControl,
     focusListedName,
@@ -32,8 +32,8 @@ import {
     renderSavedNameMessage,
     rememberRowFocus,
     wireListControls
-} from "./nameListsView.js?v=4.4.1";
-import { goToSection, renderConfirmation } from "./ui.js?v=4.4.1";
+} from "./nameListsView.js?v=4.5.0";
+import { goToSection, renderConfirmation } from "./ui.js?v=4.5.0";
 
 const HISTORY_SIZE = 10;
 // "Saved · 3 left" and an amber count from this many spaces left
@@ -54,7 +54,7 @@ const CANNOT_SHOW = {
     [SAVED_NAME.DAMAGED]: {
         kind: "warning",
         title: "This name is damaged.",
-        text: "It can't be shown again, but you can still copy or unsave it."
+        text: "It can’t be shown again, but you can still copy or unsave it."
     }
 };
 
@@ -132,12 +132,12 @@ export function startNameLists(appHooks) {
     if (!storageAvailable()) {
         renderMessage("favoritesStorage", {
             kind: "warning",
-            title: "Saved Names can't be kept.",
-            text: "This browser is blocking site storage, so names can't be saved here. Copy any you want to keep."
+            title: "Saved Names can’t be kept.",
+            text: "This browser is blocking site storage, so names can’t be saved here. Copy any you want to keep."
         });
         renderMessage("historyStorage", {
             kind: "warning",
-            title: "History won't be kept.",
+            title: "History won’t be kept.",
             text: "This browser is blocking site storage, so this list is forgotten when you leave."
         });
     }
@@ -327,7 +327,7 @@ function saveAgainInPlace(record) {
         rows.findIndex((r) => r.record === record)
     );
     const index = before.filter((r) => !r.isRemoved).length;
-    const failure = { explain: rowExplainer(record.name), title: "That name wasn't put back." };
+    const failure = { explain: rowExplainer(record.name), title: "That name wasn’t put back." };
     if (!setFavorites(() => restoreFavorite(record, index), failure, { restored: record.name })) return;
     focusSavedName(record.name, "save");
     announce(`${record.name} is back in Saved Names.`);
@@ -358,7 +358,7 @@ function removeSaved(name, explain) {
     const record = lists.favorites.find((f) => f.name === name);
     const row = savedRows().findIndex((r) => r.record === record);
     const removed = [...lists.removed.filter((ghost) => ghost.record.name !== name), { record, row }];
-    return setFavorites(() => removeFavorite(name), { explain, title: "That name wasn't unsaved." }, { removed });
+    return setFavorites(() => removeFavorite(name), { explain, title: "That name wasn’t unsaved." }, { removed });
 }
 
 /**
@@ -378,7 +378,7 @@ export async function copyToClipboard(text, source, { explain, confirm, done = "
         if (!isStillShown()) return;
         explain({
             kind: "warning",
-            title: "Your browser wouldn't copy it.",
+            title: "Your browser wouldn’t copy it.",
             text: "Press Ctrl+C (Cmd+C on a Mac) to copy it, which is selected for you:",
             copyText: text
         });
@@ -434,7 +434,7 @@ export function toggleSaved(result, explain, source) {
         explain(SAVED_NAMES_FULL);
         return null;
     }
-    if (!setFavorites(() => addFavorite(result), { explain, title: "That name wasn't saved." })) return null;
+    if (!setFavorites(() => addFavorite(result), { explain, title: "That name wasn’t saved." })) return null;
     track("name_saved", app.usage({ save_source: source }));
     return formatSaveConfirmation(savesLeft());
 }

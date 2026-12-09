@@ -1,8 +1,10 @@
 // The cut items hold every lineage's names, so each generator passes the names of its own pool.
-import { METHOD } from "./nameStructure.js?v=4.4.1";
-import { SEX, UNISEX } from "./species.js?v=4.4.1";
+import { METHOD } from "./nameStructure.js?v=4.5.0";
+import { SEX, UNISEX } from "./species.js?v=4.5.0";
 
-export const VOWELS = "aeiouyàáâäèéêëìíîïòóôöùúûü";
+export const VOWELS = "aeiouyàáâäåèéêëìíîïòóôöùúûü";
+// Every other letter of the name data; the data check fails on a letter in neither list.
+export const CONSONANTS = "bcdfghjklmnpqrstvwxz";
 const TRAILING_CONSONANTS = new RegExp(`[^${VOWELS}]*$`);
 const LEADING_CONSONANTS = new RegExp(`^[^${VOWELS}]*`);
 const CONSONANT_RUNS = new RegExp(`[^${VOWELS}]+`, "g");
@@ -12,9 +14,9 @@ const CONSONANT_RUNS = new RegExp(`[^${VOWELS}]+`, "g");
 const DIGRAPHS = new Set(["th", "sh", "ph", "ch", "kh", "gh", "rh", "lh", "wh", "zh"]);
 // Chosen: an opening keeps at least two letters; an ending always has its consonant and the vowel run after it.
 const SHORTEST_OPENING = 2;
-// Chosen: names with an apostrophe are not cut (the tables supply apostrophe forms), nor Common-form names
-// (Moonwhisper), whose parts would be English, not the species' own language.
-const isCut = (name) => !name.text.includes("'") && name.form !== "common";
+// Chosen: names with an apostrophe or hyphen are not cut (the tables supply apostrophe forms; a hyphen is no letter),
+// nor Common-form names (Moonwhisper), whose parts would be English, not the species' own language.
+const isCut = (name) => !/['-]/.test(name.text) && name.form !== "common";
 
 function letterRuns(name) {
     const runs = [];

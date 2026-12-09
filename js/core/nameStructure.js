@@ -1,20 +1,26 @@
-import { selectWeighted } from "./random.js?v=4.4.1";
+import { selectWeighted } from "./random.js?v=4.5.0";
 
 const FIRST_WORD_SLOTS = 2;
 const EXTRA_SUFFIX_SLOT = 2; // the third slot of the long shape, and the space of the two-word shape
 const SECOND_WORD_FIRST_SLOT = 3;
 
-// Stable ids; each one's analytics value is in STRUCTURE_CONTROLS.
+// Stable ids. A control's analytics value and button words come with it from getStructureControls.
 export const NAME_STRUCTURE_CONTROL = Object.freeze({
     FIRST_NAME: "given",
     COMPOUND_NAME: "compound",
     SURNAME: "surname",
-    PHRASE: "phrase"
+    OPTIONAL_PART: "optional",
+    OPTIONAL_PART_BEFORE_FAMILY: "optional_before_family"
 });
 
 /**
- * Each structure control's analytics value and what its + and - buttons say to screen readers.
- * @type {Readonly<Record<string, { analytics: string, addLabel: string, removeLabel: string }>>}
+ * A structure control's analytics value and what its + and - buttons say to screen readers.
+ * @typedef {{ analytics: string, addLabel: string, removeLabel: string }} StructureWords
+ */
+
+/**
+ * The words of the controls that change a name's shape (getChangedShape).
+ * @type {Readonly<Record<string, StructureWords>>}
  */
 export const STRUCTURE_CONTROLS = Object.freeze({
     [NAME_STRUCTURE_CONTROL.FIRST_NAME]: {
@@ -31,11 +37,6 @@ export const STRUCTURE_CONTROLS = Object.freeze({
         analytics: "surname_length",
         addLabel: "Add a suffix to the surname",
         removeLabel: "Remove the last suffix of the surname"
-    },
-    [NAME_STRUCTURE_CONTROL.PHRASE]: {
-        analytics: "name_phrase",
-        addLabel: "Add a name phrase",
-        removeLabel: "Remove the name phrase"
     }
 });
 
@@ -49,7 +50,12 @@ export const SECTION_ANALYTICS = Object.freeze({
     [SECTION.PHRASE]: "name_phrase"
 });
 export const KIND = Object.freeze({ PREFIX: "prefix", SUFFIX: "suffix", WHOLE: "whole", JOINT: "joint" });
-export const METHOD = Object.freeze({ PUBLISHED: "published", SPLIT: "split", COMPOSED: "composed" });
+export const METHOD = Object.freeze({
+    PUBLISHED: "published",
+    SPLIT: "split",
+    COMPOSED: "composed",
+    DERIVED: "derived"
+});
 
 /**
  * A name as every lineage's generator returns it and saved names and history store it.
@@ -74,8 +80,10 @@ export const METHOD = Object.freeze({ PUBLISHED: "published", SPLIT: "split", CO
  * @property {string} text
  * @property {{ title: string, authority: string }[]} [sources] - in the order they are shown
  * @property {string} [meaning]
- * @property {string} [method] - a METHOD: split from a published name, published whole, or composed of Common words
+ * @property {string} [method] - a METHOD: split from a published name, published whole, composed of Common words, or
+ *   derived from a published name by a rule
  * @property {{ text: string, names?: string[], sources?: Object[] }[]} [words] - a composed name's words and evidence
+ * @property {string} [from] - a derived name's published name; `rule` says the change, `basis` the source of the rule
  */
 
 export const slotKey = (keyPrefix, index) => `${keyPrefix}${index}`;
@@ -141,13 +149,15 @@ export const publishedPart = (entry, key, role, section) => ({
 
 export const isSurnamePart = (part) => part.section === SECTION.FAMILY;
 
-// roles keep the short words they were stored with; a label says the whole name
+// roles keep the short words they were stored with (saved names carry them); a label says the whole name
 const ROLE_LABELS = {
     "family prefix": "family name prefix",
     "family suffix": "family name suffix",
     house: "house name",
     "house prefix": "house name prefix",
-    "house suffix": "house name suffix"
+    "house suffix": "house name suffix",
+    "parent's name": "parent’s name",
+    "ancestor's name": "ancestor’s name"
 };
 
 /** What a part is called on the page ("family name prefix"). */
@@ -162,6 +172,24 @@ export const hasKnownMeaning = (part) =>
     part.method === METHOD.COMPOSED;
 
 export const isSamePart = (a, b) => a.text === b.text && a.method === b.method && a.meaning === b.meaning;
+
+// Chosen: a name section either published whole or constructed from components offers both kinds as picker tabs
+export const PART_KIND = Object.freeze({ PUBLISHED: "published", CONSTRUCTED: "constructed" });
+const KIND_TABS = [
+    { kind: PART_KIND.PUBLISHED, label: "Published" },
+    { kind: PART_KIND.CONSTRUCTED, label: "Constructed" }
+];
+
+/**
+ * A section's Published and Constructed tabs, in that order (generators.js PartTab).
+ * @param {string} current - the part's own kind (PART_KIND)
+ * @param {Part[]} own - the part's own options
+ * @param {function(): Part[]} other - the other kind's choices; none when switching would drop a locked part
+ */
+export const getKindTabs = (current, own, other) =>
+    KIND_TABS.map((tab) =>
+        tab.kind === current ? { ...tab, options: own, isCurrent: true } : { ...tab, options: other() }
+    );
 
 export function generateWithPart(result, key, choice, rebuild) {
     const part = result.parts.find((p) => p.key === key);
@@ -299,11 +327,19 @@ export function getLocks(result, keys) {
 }
 
 /**
- * The controls to offer on a result, as { control, on }: those whose change builds with every part kept, found by trying
- * `generator.generateStructureChange`. `controls` maps each control to `{ isOn(result) }`.
+ * The controls to offer on a result, as { control, on, ...words }: those whose change builds with every part kept, found by trying
+ * `generator.generateStructureChange`. `controls` maps each control to `{ isOn(result), words }` (StructureWords).
  * @param {Set<string>} locked - keys of the parts the visitor locked
  */
 export const getAvailableControls = (controls, result, generator, locked, options) =>
     Object.entries(controls)
         .filter(([control]) => generator.generateStructureChange(result, control, { ...options, locked }))
-        .map(([control, { isOn }]) => ({ control, on: isOn(result) }));
+        .map(([control, { isOn, words }]) => ({ control, on: isOn(result), ...words }));
+
+/**
+ * Every generator's getStructureControls (NameGenerator), written once: its own `structureControls` that
+ * getAvailableControls finds. A generator takes it as a method, so `this` is the generator.
+ */
+export function getOfferedStructureControls(result, locked = new Set(), options = {}) {
+    return getAvailableControls(this.structureControls, result, this, locked, options);
+}

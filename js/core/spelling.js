@@ -1,10 +1,10 @@
 // The spelling checks every generator applies to the words it builds. Each lineage gives its own limits and keep chance
 // (`SpellingRules`); the checks themselves live only here.
-import { VOWELS } from "./splitComponents.js?v=4.4.1";
+import { VOWELS } from "./splitComponents.js?v=4.5.0";
 
-const VOWEL_GROUP = new RegExp(`[${VOWELS}]+`, "g");
+const VOWEL_GROUP = new RegExp(`[${VOWELS}]+`, "gi");
 // Inferred: doubled letters are published (Barendd, Torunn), a letter three times in a row never is.
-const TRIPLE_LETTER = /(.)\1\1/;
+const TRIPLE_LETTER = /(.)\1\1/i;
 
 /**
  * A lineage's spelling rules. The limits are required; the keep chance is a preference, applied only to rolls.
@@ -14,6 +14,7 @@ const TRIPLE_LETTER = /(.)\1\1/;
  * @property {number} [minSyllables]
  * @property {number} [maxSyllables]
  * @property {number} [longSyllables] - a word with this many syllables or more is long
+ * @property {number} [longLetters] - and one with this many letters or more; left out, letters do not make a word long
  * @property {number} [longKeep] - the chance a roll keeps a long word
  */
 
@@ -30,10 +31,22 @@ export function validateSpelling(word, rules) {
     );
 }
 
-export const isLongWord = (word, { longSyllables }) => countSyllables(word) >= longSyllables;
+export const isLongWord = (word, { longSyllables, longLetters = Infinity }) =>
+    countSyllables(word) >= longSyllables || word.length >= longLetters;
 
 /** A roll's length preference: a long word is kept with the rules' chance (one draw per long word judged). */
 export const keepsLengthOnRoll = (rules, random) => (word) => !isLongWord(word, rules) || random() < rules.longKeep;
 
 /** The length preference of an edit or structure change, which is not a roll: every length is kept. */
 export const keepsEveryLength = () => true;
+
+/**
+ * The spelling of a built name: its parts' text when it has no apostrophe and no triple letter, is within the limits
+ * and passes the length preference; else null.
+ */
+export function validateBuiltName(parts, rules, keepsLength) {
+    const text = parts.map((p) => p.text).join("");
+    const isAcceptable =
+        !text.includes("'") && !hasTripleLetter(text) && validateSpelling(text, rules) && keepsLength(text);
+    return isAcceptable ? text : null;
+}

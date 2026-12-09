@@ -205,6 +205,21 @@ describe("getSavedNameState", () => {
     });
 });
 
+// an orc first name derived from a published male name (Sons of Gruumsh's female endings)
+const DERIVED = {
+    key: "given",
+    role: "first name",
+    text: "Brullix",
+    method: "derived",
+    from: "Brullok",
+    rule: "-ok becomes -ix",
+    basis: "Sons of Gruumsh (3.5e)",
+    sources: [{ title: "Sons of Gruumsh (3.5e)", authority: "official" }],
+    section: "given",
+    kind: "whole",
+    meaning: undefined
+};
+
 describe("records a page cannot render", () => {
     const withPart = (part) => ({ ...result("Broken"), parts: [{ ...result("x").parts[0], ...part }] });
     const noMeaning = withPart({ meaning: undefined });
@@ -218,7 +233,21 @@ describe("records a page cannot render", () => {
     const publishedWithoutSources = withPart({ role: "family name", kind: "whole", method: "published" });
     const unplaced = withPart({ kind: "middle" });
     const splitTotalWithoutNames = withPart({ method: "split", fromTotal: 18, sourcesTotal: 24 });
-    const damaged = [noMeaning, booksAsText, publishedWithoutSources, unplaced, splitTotalWithoutNames];
+    const derivedWithoutItsName = withPart({ ...DERIVED, from: undefined });
+    const damaged = [
+        noMeaning,
+        booksAsText,
+        publishedWithoutSources,
+        unplaced,
+        splitTotalWithoutNames,
+        derivedWithoutItsName
+    ];
+
+    it("shows a saved name whose first name was derived from a published one", () => {
+        const record = { name: "Brullix", result: { ...withPart(DERIVED), name: "Brullix", subrace: "orc" } };
+        localStorage.setItem("faerunNameFavorites", JSON.stringify([record]));
+        expect(loadFavorites().map(getSavedNameState)).toEqual([SAVED_NAME.SHOWN]);
+    });
 
     it.each(damaged.map((record) => [record.parts[0], record]))(
         "lists a saved name with %j as text only and keeps it as stored",
@@ -245,7 +274,7 @@ describe("records a page cannot render", () => {
         const generatorFor = createGeneratorFor(readSpeciesData());
         const random = seededRandom(20261122);
         const made = SUBRACES.flatMap((subrace) =>
-            stylesOf(generatorFor, subrace).flatMap((style) =>
+            stylesOf(subrace).flatMap((style) =>
                 Array.from({ length: 30 }, () =>
                     generatorFor(subrace).generate({ subrace, style, expanded: style === "neutral", random })
                 )

@@ -1,5 +1,5 @@
 // The values and steps every generator's roll shares, so a lineage differs only where its rules do.
-import { generateUnrepeated } from "./random.js?v=4.4.1";
+import { generateUnrepeated } from "./random.js?v=4.5.0";
 
 // Chosen: with Wild Magic, the chance that a prefix or suffix slot takes a split component.
 const SPLIT_COMPONENT_SHARE = 0.5;
@@ -8,6 +8,11 @@ const PUBLISHED_FAMILY_SHARE = 0.5;
 // Chosen: names, words and surnames tied to a lineage (inferred from small samples) are this many times likelier than
 // others, a preference. Reconsider if a lineage's results feel too narrow.
 export const OWN_LINEAGE_WEIGHT = 3;
+// Chosen: fewer published names of one sex than this, and repeats come up often enough to explain.
+const SMALL_POOL = 100;
+
+/** Whether a pool of published names is small enough that its names repeat often. */
+export const isSmallPool = (pool) => pool.length < SMALL_POOL;
 
 export const takesSplitComponent = (random) => random() < SPLIT_COMPONENT_SHARE;
 
@@ -44,3 +49,8 @@ export function generateName(build, recent, what) {
 /** The candidates for a part that the generator's part change accepts: a picker offers no choice it would refuse. */
 export const filterPartOptions = (generator, result, key, candidates) =>
     candidates.filter((option) => generator.generatePartChange(result, key, option));
+
+/** A NameGenerator's optionsFor, for a generator whose `_candidatesFor(result, key)` lists a part's candidates. */
+export function getPartOptions(result, key) {
+    return filterPartOptions(this, result, key, this._candidatesFor(result, key));
+}

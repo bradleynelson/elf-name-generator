@@ -11,23 +11,40 @@ const ignoreVersionStamp = {
     }
 };
 
+// the two core tests that save names to localStorage and read them back
+const savesNames = ["tests/core/elfRecordedOutput.test.js", "tests/core/savedByOldReleases.test.js"];
+
+// a mutation run stopped early leaves its sandbox, with copies of every test, in .stryker-tmp
+// the tests that save names would kill nearly every generator mutant, hiding which behaviour tests are missing
+const excluded = [
+    ...configDefaults.exclude,
+    ".stryker-tmp/**",
+    ...(process.env.STRYKER_MUTATOR_WORKER ? savesNames : [])
+];
+
+// the generators in js/core never touch the page, so their tests run in Node; the page tests, and the core tests that
+// save names, get jsdom
+const project = (name, environment, include, notInProject = [], extraSetup = []) => ({
+    extends: true,
+    test: {
+        name,
+        environment,
+        include,
+        exclude: [...excluded, ...notInProject],
+        setupFiles: ["./tests/setup.js", ...extraSetup]
+    }
+});
+
 export default defineConfig({
     plugins: [ignoreVersionStamp],
     test: {
         globals: true,
-        environment: "jsdom",
-        setupFiles: ["./tests/setup.js"],
+        projects: [
+            project("core", "node", ["tests/core/**/*.test.js"], savesNames, ["./tests/coreSetup.js"]),
+            project("page", "jsdom", ["tests/*.test.js", ...savesNames])
+        ],
         // a mutation rerun gives slow tests longer (scripts/mutation-run.js)
         ...(process.env.MUTATION_TEST_TIMEOUT_MS && { testTimeout: Number(process.env.MUTATION_TEST_TIMEOUT_MS) }),
-        // a mutation run stopped early leaves its sandbox, with copies of every test, in .stryker-tmp
-        // these two would kill nearly every generator mutant, hiding which behaviour tests are missing
-        exclude: [
-            ...configDefaults.exclude,
-            ".stryker-tmp/**",
-            ...(process.env.STRYKER_MUTATOR_WORKER
-                ? ["tests/core/elfRecordedOutput.test.js", "tests/core/savedByOldReleases.test.js"]
-                : [])
-        ],
         coverage: {
             provider: "v8",
             reporter: ["text", "json", "html"],

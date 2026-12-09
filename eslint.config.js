@@ -31,18 +31,31 @@ export default [
         files: ["js/core/ElfNameGenerator.js"],
         rules: restrictImports([
             ...CORE_IMPORT_PATTERNS,
-            importOf("DwarfNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
+            importOf("DwarfNameGenerator|OrcNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
         ])
     },
     {
         files: ["js/core/DwarfNameGenerator.js"],
         rules: restrictImports([
             ...CORE_IMPORT_PATTERNS,
-            importOf("ElfNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
+            importOf("ElfNameGenerator|OrcNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
         ])
     },
     {
-        files: ["js/core/joiningLetters.js", "js/core/spelling.js", "js/core/nameTables.js", "js/core/nameRolls.js"],
+        files: ["js/core/OrcNameGenerator.js"],
+        rules: restrictImports([
+            ...CORE_IMPORT_PATTERNS,
+            importOf("ElfNameGenerator|DwarfNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
+        ])
+    },
+    {
+        files: [
+            "js/core/builtNames.js",
+            "js/core/joiningLetters.js",
+            "js/core/spelling.js",
+            "js/core/nameTables.js",
+            "js/core/nameRolls.js"
+        ],
         rules: restrictImports([
             ...CORE_IMPORT_PATTERNS,
             importOf("\\w+NameGenerator|generators|\\w+Lineages", "A shared core helper never imports a generator.")
