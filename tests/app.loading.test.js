@@ -110,9 +110,9 @@ describe("when the name lists don't load", () => {
 
     it("says once that it is retrying, retries after 2, 5, 10 and 30 seconds, and shows a name when one works", async () => {
         expect(step()).toBe("retrying");
-        expect($("nameLoading").textContent).toMatch(/didn't load\. Retrying/);
+        expect($("nameLoading").textContent).toMatch(/didn’t load\. Retrying/);
         for (const id of SWITCHED_OFF) expect($(id).getAttribute("aria-disabled")).toBe("true");
-        expect($("announcer").textContent).toMatch(/didn't load/);
+        expect($("announcer").textContent).toMatch(/didn’t load/);
         const firstTries = tries.length;
         await vi.advanceTimersByTimeAsync(RETRY_WAITS[0] - 1);
         expect(tries.length).toBe(firstTries);
@@ -141,10 +141,10 @@ describe("when the name lists don't load", () => {
         expect(step()).toBe("retrying");
         await vi.advanceTimersByTimeAsync(1);
         expect(step()).toBe("failed");
-        expect($("nameLoading").textContent).toMatch(/still won't load/);
+        expect($("nameLoading").textContent).toMatch(/still won’t load/);
         expect($("nameLoading").textContent).toContain("Ctrl+F5");
         expect($("nameLoading").querySelector("button").textContent).toBe("Reload");
-        expect($("announcer").textContent).toMatch(/still won't load/);
+        expect($("announcer").textContent).toMatch(/still won’t load/);
         expect($("announcer").textContent).not.toContain("..");
         const triesWhenGivenUp = tries.length;
         await vi.advanceTimersByTimeAsync(60000);
@@ -229,10 +229,10 @@ describe("when the page script never starts", () => {
         await vi.advanceTimersByTimeAsync(STALL_WAIT);
         expect(step()).toBe("stalled");
         expect($("nameLoading").hidden).toBe(false);
-        expect($("nameLoadingTitle").textContent).toBe("The page didn't load.");
+        expect($("nameLoadingTitle").textContent).toBe("The page didn’t load.");
         expect($("nameLoading").textContent).toContain("Ctrl+F5");
         expect($("nameLoading").querySelector("button").textContent).toBe("Reload");
-        expect($("announcer").textContent).toMatch(/page didn't load/);
+        expect($("announcer").textContent).toMatch(/page didn’t load/);
         await vi.advanceTimersByTimeAsync(60000);
         expect($("announcer").querySelectorAll("p")).toHaveLength(1);
     });
@@ -245,6 +245,6 @@ describe("when the page script never starts", () => {
         await import("../js/app.js");
         await vi.advanceTimersByTimeAsync(STALL_WAIT * 3);
         expect(step()).toBe("retrying");
-        expect($("nameLoadingTitle").textContent).not.toMatch(/page didn't load/);
+        expect($("nameLoadingTitle").textContent).not.toMatch(/page didn’t load/);
     });
 });

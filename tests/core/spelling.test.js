@@ -4,6 +4,7 @@ import {
     hasTripleLetter,
     keepsEveryLength,
     keepsLengthOnRoll,
+    validateBuiltName,
     validateSpelling
 } from "../../js/core/spelling.js";
 
@@ -16,6 +17,13 @@ describe("countSyllables", () => {
         expect(countSyllables("aelar")).toBe(2);
         expect(countSyllables("lyra")).toBe(2);
         expect(countSyllables("fëlinor")).toBe(3);
+        expect(countSyllables("crakådåh")).toBe(3);
+    });
+
+    it("counts a capital vowel like a small one", () => {
+        expect(countSyllables("Abzugwa")).toBe(3);
+        expect(countSyllables("ABZUGWA")).toBe(3);
+        expect(countSyllables("Åbzug")).toBe(2);
     });
 
     it("counts none in a word with no vowel", () => {
@@ -28,6 +36,12 @@ describe("hasTripleLetter", () => {
         expect(hasTripleLetter("garddd")).toBe(true);
         expect(hasTripleLetter("barendd")).toBe(false);
         expect(hasTripleLetter("dada")).toBe(false);
+    });
+
+    it("finds it whatever the case, but not a letter that only changes case", () => {
+        expect(hasTripleLetter("Aaa")).toBe(true);
+        expect(hasTripleLetter("gARRRd")).toBe(true);
+        expect(hasTripleLetter("Aaba")).toBe(false);
     });
 });
 
@@ -73,6 +87,15 @@ describe("keepsLengthOnRoll: long words stay uncommon", () => {
         expect(keepsLengthOnRoll(rules, always(0.29))("ararararar")).toBe(true);
     });
 
+    it("counts a word long by its letters too, when the rules give a length", () => {
+        const byLetters = { ...rules, longLetters: 10 };
+        // ten letters and two syllables: long by letters alone
+        expect(keepsLengthOnRoll(byLetters, always(0.29))("brandthorl")).toBe(true);
+        expect(keepsLengthOnRoll(byLetters, always(0.3))("brandthorl")).toBe(false);
+        expect(keepsLengthOnRoll(byLetters, always(0.99))("brandthor")).toBe(true);
+        expect(keepsLengthOnRoll(rules, always(0.99))("brandthorl")).toBe(true);
+    });
+
     it("draws once for each long word it judges", () => {
         let draws = 0;
         const keeps = keepsLengthOnRoll(rules, () => draws++ && 0);
@@ -85,5 +108,20 @@ describe("keepsLengthOnRoll: long words stay uncommon", () => {
 describe("keepsEveryLength: edits and structure changes", () => {
     it("keeps a long word", () => {
         expect(keepsEveryLength("ararararar")).toBe(true);
+    });
+});
+
+describe("validateBuiltName", () => {
+    const parts = (...texts) => texts.map((text) => ({ text }));
+
+    it("gives the joined text of a name within the limits", () => {
+        expect(validateBuiltName(parts("bar", "end"), limits, keepsEveryLength)).toBe("barend");
+    });
+
+    it("refuses an apostrophe, a triple letter, a name outside the limits and one the length preference drops", () => {
+        expect(validateBuiltName(parts("bar'", "end"), limits, keepsEveryLength)).toBeNull();
+        expect(validateBuiltName(parts("barr", "rend"), limits, keepsEveryLength)).toBeNull();
+        expect(validateBuiltName(parts("ba", "r"), limits, keepsEveryLength)).toBeNull();
+        expect(validateBuiltName(parts("bar", "end"), limits, always(false))).toBeNull();
     });
 });

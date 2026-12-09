@@ -60,13 +60,13 @@ describe("renderResult", () => {
         expect(wordMeanings()).toEqual(["", "", "Blessed by fell powers"]);
     });
 
-    it("glosses a Common-form family name over the word", () => {
+    it("shows no caption over a Common-form family name, which is already English words", () => {
         renderResult(withFamily(stargaze({ words: STARGAZE_WORDS }), "Alra Stargaze"), new Set(), handlers);
-        expect(wordMeanings().at(-1)).toBe("star-gaze");
-        expect(document.querySelector(".name-word-gloss").textContent).toBe("star-gaze");
+        expect(wordMeanings().at(-1)).toBe("");
+        expect(partMeanings().at(-1)).toBe("");
     });
 
-    it("marks a split component 'Unknown' in a mixed word, and the whole word when every component is", () => {
+    it("captions only the table components of a built word, never a split component", () => {
         const mixed = {
             ...elf,
             name: "Sapral Alra",
@@ -78,10 +78,8 @@ describe("renderResult", () => {
             ]
         };
         renderResult(mixed, new Set(), handlers);
-        expect(partMeanings()).toEqual(["Sapphire", "Unknown"]);
-        expect(wordMeanings()).toEqual(["", "Meaning unknown"]);
-        const unknown = [...document.querySelectorAll(".name-word-unknown")].map((u) => u.textContent);
-        expect(unknown).toEqual(["Unknown", "Meaning unknown"]);
+        expect(partMeanings()).toEqual(["Sapphire", "", "", ""]);
+        expect(wordMeanings()).toEqual(["", ""]);
     });
 
     it("shows a dwarf name's table meanings only, never an unknown one, since no dwarf name or clan has a meaning", () => {
@@ -96,9 +94,32 @@ describe("renderResult", () => {
             ]
         };
         renderResult(builtDwarf, new Set(), handlers);
-        expect(partMeanings()).toEqual(["Gold", ""]);
+        expect(partMeanings()).toEqual(["Gold", "", ""]);
         expect(wordMeanings()).toEqual(["", ""]);
-        expect(document.querySelector(".name-word-unknown")).toBeNull();
+    });
+
+    it("shows no unknown meaning for an orc name, since orc names often have none", () => {
+        const orc = {
+            name: "Gorth Dummik",
+            sex: "masculine",
+            subrace: "orc",
+            parts: [
+                published("Gorth", [book("Volo's Guide to Monsters")], {
+                    key: "given",
+                    role: "first name",
+                    form: "orcish"
+                }),
+                joint("s1", "space", " "),
+                published("Dummik", [book("Volo's Guide to Monsters")], {
+                    key: "surname",
+                    role: "surname",
+                    form: "orcish"
+                })
+            ]
+        };
+        renderResult(orc, new Set(), handlers);
+        expect(partMeanings()).toEqual(["", ""]);
+        expect(wordMeanings()).toEqual(["", ""]);
     });
 
     it("lets each component of a built house be locked on its own", () => {
@@ -108,29 +129,26 @@ describe("renderResult", () => {
         expect(lock("n1").getAttribute("aria-pressed")).toBe("true");
     });
 
-    it("says a name cut from published names has no known meaning", () => {
+    it("shows no caption over a published name no book translates, or a name cut from published names", () => {
         renderResult(elf, new Set(["t1"]), handlers);
-        // the published family name has no translation either, but it is not a split component, so it is not gold
-        expect(wordMeanings()).toEqual(["Meaning unknown", "Meaning unknown"]);
-        const gold = [...document.querySelectorAll(".name-word-unknown")].map(
-            (u) => u.closest(".name-word").textContent
-        );
-        expect(gold).toEqual([expect.stringContaining("Alra")]);
+        expect(partMeanings()).toEqual(["", "", ""]);
+        expect(wordMeanings()).toEqual(["", ""]);
         const lock = document.querySelector('[data-key="t1"] .name-part-lock');
         expect(lock.getAttribute("aria-pressed")).toBe("true");
-        // a published family name already in English needs no meaning
+        // nor over one already in English
         const english = published("Morninglight", [book("Lost Empires of Faerun")], { form: "common" });
         renderResult(
             { ...elf, name: "Alra Morninglight", parts: [...elf.parts.slice(0, 2), english] },
             new Set(),
             handlers
         );
-        expect(wordMeanings()).toEqual(["Meaning unknown", ""]);
+        expect(wordMeanings()).toEqual(["", ""]);
     });
 
-    it("shows a published family-name translation above the name", () => {
+    it("shows a published family-name translation over the name itself, so a + / - beside it does not shift it", () => {
         renderResult(withFamily(galanodel([book("Player's Handbook (5e)")]), "Alra Galanodel"), new Set(), handlers);
-        expect(wordMeanings()).toEqual(["Meaning unknown", "Moonwhisper"]);
+        expect(partMeanings()).toEqual(["", "", "Moonwhisper"]);
+        expect(wordMeanings()).toEqual(["", ""]);
     });
 
     it("leaves apostrophes out of the script line, whose fonts cannot draw them", () => {
@@ -154,6 +172,8 @@ describe("renderResult", () => {
         expect(script()).toEqual(["espruar", "Written in Espruar, the elven alphabet"]);
         renderResult({ ...elf, subrace: "shield-dwarf" }, new Set(), handlers);
         expect(script()).toEqual(["dethek", "Written in Dethek, the dwarven runes"]);
+        renderResult({ ...elf, subrace: "orc" }, new Set(), handlers);
+        expect(script()).toEqual(["dethek", "Written in Dethek, the dwarven runic script used by orcs"]);
     });
 
     it("can return keyboard focus to a part after redrawing it", () => {
@@ -212,8 +232,15 @@ describe("openPartPicker", () => {
         expect(details()).toEqual([
             "AlevalDragon #267",
             "BaenreBlessed",
-            "IsprathasThe Border Kingdoms (5e) (Ed Greenwood's own)"
+            "IsprathasThe Border Kingdoms (5e) (Ed Greenwood’s own)"
         ]);
+    });
+
+    it("names the male name a derived name comes from, and the names a split component was cut from", () => {
+        const derived = { key: "given", role: "first name", text: "Grugwa", method: "derived", from: "Grug" };
+        const cut = { key: "g0", role: "prefix", text: "Gru", method: "split", from: ["Grug", "Gruk", "Grum", "Gruz"] };
+        openPartPicker([{ kind: "published", options: [derived, cut], onPick: vi.fn() }], { text: "none" });
+        expect(details()).toEqual(["Grufrom Grug, Gruk, Grum", "Grugwafemale form of Grug"]);
     });
 });
 
@@ -225,11 +252,47 @@ describe("openPartPicker marks the current part", () => {
             kind: "constructed",
             options: [ro("Summer"), ro("Walker, Walks")],
             onPick: vi.fn(),
-            selected: true
+            isCurrent: true
         };
         openPartPicker([tab], ro("Walker, Walks"));
         const current = [...document.querySelectorAll('.part-picker-option[aria-current="true"]')];
         expect(current.map((o) => o.textContent)).toEqual(["roWalker, Walks"]);
+    });
+});
+
+describe("openPartPicker builds a long list cheaply", () => {
+    HTMLDialogElement.prototype.close ??= function close() {
+        this.open = false;
+    };
+    const tabFor = (onPick) => ({
+        kind: "constructed",
+        options: ["Bo", "Al", "Cy"].map((text) => ({ key: "t0", role: "prefix", text, meaning: text })),
+        onPick,
+        isCurrent: true
+    });
+
+    it("scrolls to the current option once, not once per build", () => {
+        const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+        openPartPicker([tabFor(vi.fn())], { key: "t0", role: "prefix", text: "Cy", meaning: "Cy" });
+        expect(scroll).toHaveBeenCalledTimes(1);
+        scroll.mockRestore();
+    });
+
+    it("picks the option clicked, once, however often the picker was opened", () => {
+        const onPick = vi.fn();
+        openPartPicker([tabFor(vi.fn())], { text: "none" });
+        openPartPicker([tabFor(onPick)], { text: "none" });
+        document.querySelectorAll(".part-picker-text")[1].click();
+        expect(onPick).toHaveBeenCalledTimes(1);
+        expect(onPick.mock.calls[0][0].text).toBe("Bo");
+    });
+
+    it("gives the options no listeners of their own", () => {
+        const spy = vi.spyOn(EventTarget.prototype, "addEventListener");
+        openPartPicker([tabFor(vi.fn())], { text: "none" });
+        const onOptions = spy.mock.contexts.filter((node) => node.classList?.contains("part-picker-option"));
+        spy.mockRestore();
+        expect(onOptions).toEqual([]);
     });
 });
 

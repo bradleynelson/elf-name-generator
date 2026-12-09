@@ -167,9 +167,9 @@ describe("page flows", () => {
 
     it("explains in every picker, for every lineage, that the options are filtered", () => {
         const note = () => $("partPicker").querySelector(".part-picker-note");
-        // An elf has five pickers: first name prefix and suffix, surname whole, prefix and suffix (two tabs, one second
-        // component). A dwarf has a published first name and a clan; a wild dwarf only the first name.
-        const PICKERS = { "wild-dwarf": 1, "shield-dwarf": 2, "gold-dwarf": 2, duergar: 2 };
+        // Elf: first name prefix and suffix, surname whole, prefix and suffix. Dwarf: first name and clan (wild: first
+        // name only). Orc: first name, and a second name whose picker has tabs Surname and Epithet.
+        const PICKERS = { "wild-dwarf": 1, "shield-dwarf": 2, "gold-dwarf": 2, duergar: 2, orc: 3 };
         const lineages = Object.values(SPECIES).flatMap((species) =>
             species.lineages.filter((l) => !l.retired).map((l) => l.value)
         );
@@ -273,6 +273,15 @@ describe("page flows", () => {
         // the history is newest first: the second entry is the name shown before this one
         document.querySelectorAll("#historyList .name-list-name")[1].click();
         expect(document.querySelectorAll(".name-part.is-locked")).toHaveLength(0);
+    });
+
+    it("clears the locks when Wild Magic is turned on or off, so no Wild Magic part stays locked with it off", () => {
+        for (let turn = 0; turn < 2; turn++) {
+            document.querySelector('[data-key="t0"] .name-part-lock').click();
+            expect(document.querySelectorAll(".name-part.is-locked")).toHaveLength(1);
+            $("expandedToggle").click();
+            expect(document.querySelectorAll(".name-part.is-locked")).toHaveLength(0);
+        }
     });
 
     it("takes the settings from an earlier name shown again, and the next roll follows them", () => {
@@ -554,17 +563,80 @@ describe("dwarves", () => {
         expect(said()).toBe("");
     });
 
-    it("adds and takes away a name phrase with its + / - button", () => {
+    it("adds and takes away a name phrase after the clan with the + / - at the end", () => {
         choose("pickerSpecies", "dwarf");
-        const step = () => document.querySelector('[data-control="phrase"]');
-        for (let i = 0; i < 20 && step()?.getAttribute("aria-label") !== "Add a name phrase"; i++) roll();
+        const step = () => document.querySelector('[data-control="optional"]');
+        for (let i = 0; i < 20 && step()?.getAttribute("aria-label") !== "Add a name phrase after the clan"; i++)
+            roll();
+        // inside the last word, as a compound name's - is, so the two wrap together and sit at the same height
+        const group = () => step().closest(".name-word-group");
+        expect(step().parentElement.lastElementChild).toBe(step());
+        expect(step().parentElement.classList.contains("name-word-parts")).toBe(true);
+        expect(step().closest(".name-word")).toBe($("nameDials").lastElementChild);
+        // it adds a whole word, so it shows as an empty slot, as every + that adds a word does
+        expect(step().classList.contains("is-slot")).toBe(true);
         const plain = $("nameText").textContent;
         step().click();
         expect($("nameText").textContent).not.toBe(plain);
-        expect(step().getAttribute("aria-label")).toBe("Remove the name phrase");
+        expect(step().getAttribute("aria-label")).toBe("Remove the name phrase after the clan");
+        expect(step().classList.contains("is-slot")).toBe(false);
+        // the phrase's words and its - wrap as one: the clan stays out, every phrase word is in
+        const words = [...$("nameDials").querySelectorAll(".name-word")];
+        const clanWord = textButton("clan").closest(".name-word");
+        expect(group().contains(clanWord)).toBe(false);
+        expect(words.slice(words.indexOf(clanWord) + 1).every((w) => group().contains(w))).toBe(true);
+        expect(words.indexOf(clanWord)).toBeLessThan(words.length - 1);
+        expect(group()).toBe($("nameDials").lastElementChild);
         step().click();
         expect($("nameText").textContent).toBe(plain);
         expect(sent("name_structure_changed").map((e) => e.structure_control)).toEqual(["name_phrase", "name_phrase"]);
+    });
+
+    it("adds an epithet with the + just in front of the clan, and takes it away there", () => {
+        choose("pickerSpecies", "dwarf");
+        choose("pickerLineage", "shield-dwarf");
+        const step = () => document.querySelector('[data-control="optional_before_family"]');
+        for (let i = 0; i < 20 && step()?.getAttribute("aria-label") !== "Add a name phrase before the clan"; i++)
+            roll();
+        // inside the clan's word, in front of it, so the two wrap together on a narrow screen
+        const clan = () => textButton("clan").closest(".name-part");
+        expect(step().nextElementSibling).toBe(clan());
+        // it adds a whole word, so it shows as an empty slot, as a compound name's + does
+        expect(step().classList.contains("is-slot")).toBe(true);
+        step().click();
+        expect(textButton("qualifier")).toBeTruthy();
+        expect(step().getAttribute("aria-label")).toBe("Remove the name phrase before the clan");
+        expect(step().nextElementSibling).toBe(clan());
+        expect(step().classList.contains("is-slot")).toBe(false);
+        expect(document.querySelector('[data-control="optional"]')).toBeNull();
+        // a phrase in front of the clan is not the tail of the name: nothing is held together
+        expect(document.querySelector(".name-word-group")).toBeNull();
+        expect(sent("name_structure_changed").at(-1)).toMatchObject({
+            structure_control: "name_phrase_before_clan",
+            structure_value: "on"
+        });
+    });
+
+    it("switches a name phrase after the clan to another form in its picker's tabs", () => {
+        choose("pickerSpecies", "dwarf");
+        choose("pickerLineage", "shield-dwarf");
+        const step = () => document.querySelector('[data-control="optional"]');
+        const phrase = () => textButton("place");
+        for (let i = 0; i < 60 && !phrase(); i++) {
+            roll();
+            if (step()?.getAttribute("aria-label") === "Add a name phrase after the clan") step().click();
+        }
+        phrase().click();
+        const tabs = [...document.querySelectorAll("#partPickerTabs [data-kind]")];
+        expect(tabs.map((t) => t.textContent)).toEqual(["Parent", "Ancestor", "Place"]);
+        tabs.find((t) => t.dataset.kind === "parentage").click();
+        document.querySelector(".part-picker-option").click();
+        expect(textButton("place")).toBeNull();
+        expect($("nameText").textContent).toMatch(new RegExp(`, (son|daul) of ${textOf("parent")}`));
+        expect(sent("part_kind_changed").at(-1)).toMatchObject({
+            component_position: "name_phrase",
+            part_kind: "parentage"
+        });
     });
 
     it("saves a dwarf name as dwarven and shows it again with the dwarf pickers", () => {
@@ -580,6 +652,68 @@ describe("dwarves", () => {
         expect($("pickerSpecies").value).toBe("dwarf");
         expect($("pickerLineage").value).toBe("duergar");
         expect(visible("pickerSex")).toEqual(["feminine", "masculine"]);
+    });
+});
+
+describe("orcs", () => {
+    beforeEach(startPage);
+    const choose = (id, value) => {
+        $(id).value = value;
+        $(id).dispatchEvent(new Event("change"));
+    };
+    const lineageWords = () => $("pickerLineage").closest(".name-picker-group");
+
+    it("offers every gender and no lineage choice, ending the sentence after the species", () => {
+        expect(lineageWords().hidden).toBe(false);
+        choose("pickerSpecies", "orc");
+        expect(lineageWords().hidden).toBe(true);
+        expect([...$("pickerSex").options].filter((o) => !o.hidden).map((o) => o.value)).toEqual([
+            "neutral",
+            "feminine",
+            "masculine"
+        ]);
+        expect(sent("species_changed").at(-1)).toMatchObject({ species: "orc", lineage: "orc" });
+        choose("pickerSpecies", "elf");
+        expect(lineageWords().hidden).toBe(false);
+    });
+
+    it("explains repeats for female orcs, whose published names are few", () => {
+        choose("pickerSpecies", "orc");
+        choose("pickerSex", "feminine");
+        expect($("smallPoolNote").textContent).toBe(
+            "Female orcs have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety."
+        );
+        choose("pickerSex", "masculine");
+        expect($("smallPoolNote").hidden).toBe(true);
+    });
+
+    it("adds a surname or epithet with the + at the end and switches between them in the picker's tabs", () => {
+        choose("pickerSpecies", "orc");
+        const step = () => document.querySelector('[data-control="optional"]');
+        for (let i = 0; i < 20 && step()?.getAttribute("aria-label") !== "Add a surname or epithet"; i++) roll();
+        expect(step().classList.contains("is-slot")).toBe(true);
+        step().click();
+        expect(step().getAttribute("aria-label")).toBe("Remove the surname or epithet");
+        // the - sits inside the second name's word, so the two wrap together
+        const secondWord = (textButton("surname") || textButton("epithet")).closest(".name-word");
+        expect(secondWord.contains(step())).toBe(true);
+        const second = () => textButton("surname") || textButton("epithet");
+        const kind = second().closest(".name-part").dataset.key;
+        second().click();
+        const tabs = [...document.querySelectorAll("#partPickerTabs [data-kind]")];
+        expect(tabs.map((t) => t.textContent)).toEqual(["Surname", "Epithet"]);
+        tabs.find((t) => t.dataset.kind !== kind).click();
+        document.querySelector(".part-picker-option").click();
+        expect(textButton(kind)).toBeNull();
+        expect(sent("part_kind_changed").at(-1)).toMatchObject({
+            part_kind: kind === "surname" ? "epithet" : "surname"
+        });
+        expect(sent("name_structure_changed").at(-1)).toMatchObject({ structure_control: "second_name" });
+    });
+
+    it("says why no orc name shows a meaning", () => {
+        choose("pickerSpecies", "orc");
+        expect($("nameSources").querySelector(".panel-note").textContent).toMatch(/don’t always have a meaning/);
     });
 });
 
@@ -647,7 +781,7 @@ describe("messages on the name card", () => {
         failNext("generate");
         roll();
         expect(box().classList).toContain("is-error");
-        expect(box().textContent).toMatch(/Couldn't make a name/);
+        expect(box().textContent).toMatch(/Couldn’t make a name/);
         expect(box().textContent).not.toMatch(/lock/i);
     });
 
@@ -657,7 +791,7 @@ describe("messages on the name card", () => {
         vi.resetModules();
         await import("../js/app.js");
         await vi.waitFor(() => expect($("nameLoading").hidden).toBe(true));
-        expect(box().textContent).toMatch(/Couldn't make a name/);
+        expect(box().textContent).toMatch(/Couldn’t make a name/);
         for (const id of ["copyButton", "saveButton"]) {
             $(id).click();
             expect(box().textContent).toMatch(/No name yet/);
@@ -699,7 +833,7 @@ describe("messages on the name card", () => {
         );
         other.click();
         expect(box().classList).toContain("is-error");
-        expect(box().textContent).toMatch(/choice isn't available/);
+        expect(box().textContent).toMatch(/choice isn’t available/);
     });
 
     it("explains a name-shape change that is not available, under the buttons, and reports it as a generator error", () => {
@@ -710,7 +844,7 @@ describe("messages on the name card", () => {
         document.querySelector(addGiven).click();
         expect($("nameText").textContent).toBe(name);
         expect(box().classList).toContain("is-error");
-        expect(box().textContent).toMatch(/change isn't available/);
+        expect(box().textContent).toMatch(/change isn’t available/);
         expect(reported).toHaveLength(1);
         expect(reported[0][1]).toBe("generator");
     });
@@ -733,7 +867,7 @@ describe("messages on the name card", () => {
         });
         $("saveButton").click();
         expect(box().classList).toContain("is-error");
-        expect(box().textContent).toMatch(/wasn't saved/);
+        expect(box().textContent).toMatch(/wasn’t saved/);
         expect($("saveButton").getAttribute("aria-pressed")).toBe("false");
     });
 });
@@ -1014,7 +1148,25 @@ describe("usage events", () => {
         ]);
     });
 
-    it("records the structure buttons with their new state, and a surname switch with the kind chosen", () => {
+    it("records a derived orc name chosen in the picker as derived", () => {
+        const choose = (id, value) => {
+            $(id).value = value;
+            $(id).dispatchEvent(new Event("change"));
+        };
+        choose("pickerSex", "feminine");
+        choose("pickerSpecies", "orc");
+        $("expandedToggle").click();
+        const isDerived = () => $("nameSources").textContent.includes("the female form of the published male name");
+        for (let i = 0; i < 200 && !isDerived(); i++) roll();
+        document.querySelector('[data-key="given"] .name-part-text').click();
+        const other = [...document.querySelectorAll('.part-picker-option:not([aria-current="true"])')].find((o) =>
+            o.textContent.includes("female form of")
+        );
+        other.click();
+        expect(sent("component_selected").map((e) => e.component_origin)).toEqual(["derived"]);
+    });
+
+    it("records the structure buttons with their new state, and a surname's kind switch with the kind chosen", () => {
         for (let i = 0; i < 80 && !document.querySelector('[data-control="given"][aria-label^="Add"]'); i++) roll();
         events.length = 0;
         const press = () => document.querySelector('[data-control="given"]').click();
@@ -1036,8 +1188,12 @@ describe("usage events", () => {
         surname.click();
         document.querySelector(`#partPickerTabs [data-kind]:not([data-kind="${kindNow}"])`).click();
         document.querySelector(".part-picker-option").click();
-        expect(sent("surname_kind_changed")).toEqual([
-            { ...context, surname_kind: kindNow === "published" ? "constructed" : "published" }
+        expect(sent("part_kind_changed")).toEqual([
+            {
+                ...context,
+                component_position: "family_name",
+                part_kind: kindNow === "published" ? "constructed" : "published"
+            }
         ]);
         expect(sent("component_selected")).toEqual([]);
     });
@@ -1255,7 +1411,7 @@ describe("starting with names stored in the browser", () => {
 
 describe("an unexpected error in a click", () => {
     const box = () => $("cardMessage").querySelector(".message-box");
-    const KEPT = "That didn't work, so we kept your last name.";
+    const KEPT = "That didn’t work, so we kept your last name.";
     const surnamePart = () => textButton("family") || textButton("n0");
     const lockFirstPart = () => document.querySelector('[data-key="t0"] .name-part-lock').click();
     const isFirstPartLocked = () =>
@@ -1268,7 +1424,7 @@ describe("an unexpected error in a click", () => {
         "drawing the card": { fails: "renderResult", act: roll },
         "building the name-shape controls": { fails: "getStructureControls", act: roll },
         "offering the other kind of surname": {
-            fails: "getSurnameSwitchOptions",
+            fails: "getPartTabs",
             prepare: () => {
                 for (let i = 0; i < 80 && !surnamePart(); i++) roll();
             },

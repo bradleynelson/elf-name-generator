@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Faerûn Name Generator | Elf and Dwarf Names from the Forgotten Realms</title>
+        <title>Faerûn Name Generator | Elf, Dwarf and Orc Names from the Forgotten Realms</title>
         <meta
             name="description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -19,7 +19,7 @@
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Faerûn Name Generator" />
         <meta property="og:url" content="https://espruar.com/" />
-        <meta property="og:title" content="Faerûn Name Generator: Elf and Dwarf Names" />
+        <meta property="og:title" content="Faerûn Name Generator: Elf, Dwarf and Orc Names" />
         <meta
             property="og:description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -33,34 +33,40 @@
         />
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="preload" href="fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin />
-        <link rel="stylesheet" href="style.css?v=4.4.1" />
+        <link rel="preload" href="fonts/dalelands-uncial.otf" as="font" type="font/otf" crossorigin />
+        <link rel="preload" href="fonts/espruar.otf" as="font" type="font/otf" crossorigin />
+        <link rel="stylesheet" href="style.css?v=4.5.0" />
         <!-- fetch modules in parallel rather than one import at a time -->
-        <link rel="modulepreload" href="js/app.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/analytics.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/favorites.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/ui.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/dom.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/messages.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/nameLists.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/nameListsView.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/random.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/spelling.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/nameTables.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/species.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/speciesData.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.4.1" />
-        <link rel="modulepreload" href="js/core/generators.js?v=4.4.1" />
-        <link rel="preload" href="data/elfNames.json?v=4.4.1" as="fetch" crossorigin />
-        <link rel="preload" href="data/dwarfNames.json?v=4.4.1" as="fetch" crossorigin />
+        <link rel="modulepreload" href="js/app.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/analytics.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/favorites.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/ui.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/dom.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/messages.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/nameLists.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/nameListsView.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/random.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/builtNames.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/spelling.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/nameTables.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/species.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/speciesData.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/OrcNameGenerator.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/orcLineages.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.5.0" />
+        <link rel="modulepreload" href="js/core/generators.js?v=4.5.0" />
+        <link rel="preload" href="data/elfNames.json?v=4.5.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/dwarfNames.json?v=4.5.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/orcNames.json?v=4.5.0" as="fetch" crossorigin />
         <script type="application/ld+json">
             {
                 "@context": "https://schema.org",
@@ -729,11 +735,11 @@
                                 >Forgotten Realms Wiki</a
                             >
                             ranks sources in order of reliability: TSR and Wizards of the Coast publications about the
-                            Realms; Ed Greenwood's writings and answers; general D&amp;D publications; publications from
+                            Realms; Ed Greenwood’s writings and answers; general D&amp;D publications; publications from
                             other D&amp;D settings; licensed games and comics; and online posts by other Realms authors.
                         </p>
                         <p>
-                            As the creator of the Forgotten Realms, Ed Greenwood's writings and statements
+                            As the creator of the Forgotten Realms, Ed Greenwood’s writings and statements
                             <a
                                 href="https://x.com/TheEdVerse/status/1039192358343065600"
                                 target="_blank"
@@ -744,7 +750,7 @@
                             accordingly.
                         </p>
                         <p>
-                            Setting-neutral D&amp;D publications, such as the <cite>Player's Handbook</cite> and
+                            Setting-neutral D&amp;D publications, such as the <cite>Player’s Handbook</cite> and
                             <cite>Races of the Wild</cite>, supplement Forgotten Realms naming conventions where
                             compatible. Forgotten Realms lore always takes precedence.
                         </p>
@@ -758,13 +764,13 @@
                         </p>
                         <p>
                             Elves are given childhood names at birth and choose their adult names some time after their
-                            hundredth birthday (<cite>Player's Handbook</cite>, 5e). This generator creates only adult
-                            names, but childhood names are generally shorter. Although an elf's childhood name does not
+                            hundredth birthday (<cite>Player’s Handbook</cite>, 5e). This generator creates only adult
+                            names, but childhood names are generally shorter. Although an elf’s childhood name does not
                             have to carry over into adulthood, the prefixes generated here could often serve as
                             childhood names.
                         </p>
                         <p>
-                            Every elf has a family name, often translated into Common (<cite>Player's Handbook</cite>,
+                            Every elf has a family name, often translated into Common (<cite>Player’s Handbook</cite>,
                             5e).
                         </p>
                         <p>
@@ -792,16 +798,16 @@
                             </p>
                             <p>
                                 First names are built from the elven name tables in
-                                <cite>Races of the Wild</cite> (3.5e), first published as "By Any Other Name" (<cite
+                                <cite>Races of the Wild</cite> (3.5e), first published as “By Any Other Name” (<cite
                                     >Dragon</cite
                                 >
                                 #251): a prefix and one or more suffixes, each with its own meaning. When two components
-                                don't join smoothly, a letter is added, as that article suggests. Together with the
+                                don’t join smoothly, a letter is added, as that article suggests. Together with the
                                 family names, that allows over a quadrillion theoretically possible combinations.
                             </p>
                             <p>
                                 This generator uses published family names (with their translation when a book gives
-                                one, such as Galanodel, "Moonwhisper"), builds new ones from the same tables, or
+                                one, such as Galanodel, “Moonwhisper”), builds new ones from the same tables, or
                                 combines Common words found in published family names. In published sources, moon elves
                                 use Common family names more frequently than sun elves, and the generator reflects that
                                 distinction.
@@ -815,21 +821,21 @@
                                 traditions.
                             </p>
                             <p>
-                                Drow names are constructed using the tables in "By Any Other Name: The Drow" (<cite
+                                Drow names are constructed using the tables in “By Any Other Name: The Drow” (<cite
                                     >Dragon</cite
                                 >
                                 #267), combining a prefix with one or more suffixes, each carrying its own meaning.
                                 Traditional drow naming conventions distinguish between masculine and feminine name
                                 elements, reflecting the rigid gender hierarchy of Lolthite society. Feminine elements
                                 carry associations of status and authority: a drow man who used one would be considered
-                                "a rogue or troublemaker."
+                                “a rogue or troublemaker.”
                             </p>
                             <p>
                                 While noble families proudly bear their house surnames, commoners generally cannot use a
                                 noble house name unless they hold a titled position within that house (<cite
                                     >The Drow of the Underdark</cite
                                 >, 2e). This generator uses published house names or constructs new ones from the tables
-                                in <cite>Dragon</cite> #267. By tradition, no house name begins with the same "L" sound
+                                in <cite>Dragon</cite> #267. By tradition, no house name begins with the same “L” sound
                                 as Lolth, and no drow bears her name or its variants, except a revealed avatar of the
                                 goddess (<cite>The Drow of the Underdark</cite>, 2e).
                             </p>
@@ -849,10 +855,10 @@
                         <details>
                             <summary>The Lore Gem (Selu’kiira)</summary>
                             <p>
-                                The "Roll Name" button is inspired by the <i>selu’kiira</i>, an elven High Lore Gem.
+                                The “Roll Name” button is inspired by the <i>selu’kiira</i>, an elven High Lore Gem.
                                 Made from rainbow tourmaline, these magical crystals preserve centuries of knowledge and
                                 memories, changing colors as they absorb more knowledge until they finally turn
-                                brilliant red after accumulating more than 3,000 years' worth (<cite
+                                brilliant red after accumulating more than 3,000 years’ worth (<cite
                                     >Cormanthyr: Empire of the Elves</cite
                                 >
                                 (1998), p. 153).
@@ -870,25 +876,25 @@
                         </p>
                         <p>
                             Unlike elves, who traditionally bear unique names, dwarves pass their names down through
-                            generations. A dwarf's first name is traditionally bestowed by a clan elder and belongs to
-                            the clan rather than the individual (<cite>Player's Handbook</cite>, 5e). As such, this
+                            generations. A dwarf’s first name is traditionally bestowed by a clan elder and belongs to
+                            the clan rather than the individual (<cite>Player’s Handbook</cite>, 5e). As such, this
                             generator uses published first names by default, each shown with the book it comes from.
                             Only three published dwarf names are given for both men and women, and the
                             <cite>Races of Stone</cite> tables mark every name male or female by its suffix, so dwarf
                             names here are female or male, with no unisex option.
                         </p>
                         <p>
-                            Among dwarves it is more common to use one's clan name, as in Dorn Bladebite. A dwarf who is
+                            Among dwarves it is more common to use one’s clan name, as in Dorn Bladebite. A dwarf who is
                             clanless or outlawed, or who wants to hide their clan, may use a kingdom name instead, as in
                             Dorn of the Deep Realm (<cite>Dwarves Deep</cite>, 2e). Wild dwarves have no clans.
                         </p>
                         <p>
                             To tell apart dwarves who share a name, shield and gold dwarves add phrases: a personal
-                            qualifier such as "the Younger" or "Hammerhand"; their ancestry, as "son of" or "daul of"
-                            (daughter of) a notable ancestor, or "blood of" for the most famous heroes and rulers; and
+                            qualifier such as “the Younger” or “Hammerhand”; their ancestry, as “son of” or “daul of”
+                            (daughter of) a notable ancestor, or “blood of” for the most famous heroes and rulers; and
                             the kingdom or hold they come from. These can be strung together (<cite>Dwarves Deep</cite>,
                             2e). About one name in ten gets such a phrase here, and the + button beside a name adds one.
-                            Places come from published Realms sources, such as "of Gauntlgrym".
+                            Places come from published Realms sources, such as “of Gauntlgrym”.
                         </p>
                         <p>
                             With Wild Magic Mode on, first names may also be constructed using the dwarven name tables
@@ -910,7 +916,7 @@
                             </p>
                             <p>
                                 Shield dwarf names take the phrases described above, up to one per name. That limit is
-                                this generator's choice, not a rule the sources state.
+                                this generator’s choice, not a rule the sources state.
                             </p>
                         </details>
                         <details>
@@ -929,10 +935,10 @@
                             </p>
                             <p>
                                 Gold dwarves live in the Great Rift, the Deep Realm and the Deep Lands beneath the
-                                Shaar, so "of the Deep Realm" suits them well. To reflect their longer names, this
+                                Shaar, so “of the Deep Realm” suits them well. To reflect their longer names, this
                                 generator lets a gold dwarf name carry up to two of the phrases described above. That
-                                limit is this generator's choice, not a rule the sources state:
-                                <cite>Dwarves Deep</cite>'s own example of a full gold name carries four.
+                                limit is this generator’s choice, not a rule the sources state:
+                                <cite>Dwarves Deep</cite>’s own example of a full gold name carries four.
                             </p>
                         </details>
                         <details>
@@ -940,7 +946,7 @@
                             <p>
                                 Wild dwarves inhabit the jungles of Faerûn. Unlike other dwarves, they do not organize
                                 themselves into clans, instead considering themselves one extended family,
-                                <i>dur Authalar</i>, meaning "the People" (<cite>Dwarves Deep</cite>, 2e).
+                                <i>dur Authalar</i>, meaning “the People” (<cite>Dwarves Deep</cite>, 2e).
                             </p>
                             <p>
                                 Only 52 wild dwarf names are documented (26 male and 26 female), so this generator draws
@@ -964,7 +970,7 @@
                                 each with its own meaning.
                             </p>
                             <p>
-                                Duergar may identify themselves by paternal ancestry using "Than," meaning "child of,"
+                                Duergar may identify themselves by paternal ancestry using “Than,” meaning “child of,”
                                 as in Sturgor Than Udubyr (<cite>Dragon</cite> #281). They also favor surnames that
                                 reflect their professions and craftsmanship (<cite>Underdark</cite>, 3e); this generator
                                 uses published duergar clan names only.
@@ -983,6 +989,38 @@
                                 letter-for-letter transcription, not a translation.
                             </p>
                         </details>
+                    </details>
+                    <details>
+                        <summary>Orcs</summary>
+                        <p>
+                            Orcs use proper names only when necessary, otherwise addressing one another with a native
+                            expression meaning “Hey, you!” (<cite>Forgotten Realms Campaign Setting</cite>, 2e). Orc
+                            names do not always carry meanings in the Orc language (<cite>Volo’s Guide to Monsters</cite
+                            >, 5e). This generator uses published first names by default, each shown with its source.
+                            Published naming conventions do not distinguish between mountain orcs, gray orcs, and orogs.
+                        </p>
+                        <p>
+                            Noteworthy orcs often earn epithets from their tribemates, such as “the Brutal” or “Skull
+                            Cleaver” (<cite>Volo’s Guide to Monsters</cite>, 5e). Surnames such as Dummik and Turnskull
+                            are also documented (<cite>Forgotten Realms Campaign Setting</cite>, 3e). A surname or
+                            epithet can be added using the + button.
+                        </p>
+                        <p>
+                            Many published orc names have no specified gender and are available here as unisex names.
+                            Fewer than 100 published female names are documented, so female names may repeat more
+                            frequently.
+                        </p>
+                        <p>
+                            With Wild Magic Mode on, first names may also be constructed from the beginnings and endings
+                            of published names. Feminine variants follow documented examples such as Freg and Fregwa,
+                            Gryth and Grythora, and Brullok and Brullix (<cite>Sons of Gruumsh</cite>, 3.5e). If a
+                            constructed name matches that of a published character, it is flagged so you know.
+                        </p>
+                        <p>
+                            Orcs seldom write, but when they do, they use Dethek, the dwarven runes (<cite
+                                >Sword Coast Adventurer’s Guide</cite
+                            >, 5e). Names are displayed as letter-for-letter transcriptions, not translations.
+                        </p>
                     </details>
                 </section>
             </main>
@@ -1006,7 +1044,7 @@
             <p>
                 Code © 2025 Bradley Nelson, released under the
                 <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT License</a>.
-                The MIT License covers this site's code only; names and naming data drawn from Wizards of the Coast
+                The MIT License covers this site’s code only; names and naming data drawn from Wizards of the Coast
                 publications remain their property.
             </p>
             <p>
@@ -1024,7 +1062,7 @@
                 ·
                 <button type="button" class="privacy-link">Privacy and cookies</button>
             </p>
-            <p class="site-version">v4.4.1 - Last Updated 12-01-26</p>
+            <p class="site-version">v4.5.0 - Last Updated 12-09-26</p>
         </footer>
 
         <div class="visually-hidden" id="announcer" role="status" aria-live="polite"></div>
@@ -1052,7 +1090,7 @@
                 names, and the settings chosen) and anonymous error reports that help us fix problems.
             </p>
             <p>
-                <strong>What we don't collect:</strong> directly identifying information, the names you generate or any
+                <strong>What we don’t collect:</strong> directly identifying information, the names you generate or any
                 part of them, or your saved names. Saved names and history stay on your device.
             </p>
             <p>
@@ -1093,9 +1131,9 @@
                 reload.className = "name-card-loading-reload";
                 reload.textContent = "Reload";
                 reload.onclick = () => location.reload();
-                const title = "The page didn't load.";
+                const title = "The page didn’t load.";
                 const note =
-                    "Check your connection, then reload. If that doesn't help, press Ctrl+F5 (Cmd+Shift+R on a Mac) to skip an old saved copy.";
+                    "Check your connection, then reload. If that doesn’t help, press Ctrl+F5 (Cmd+Shift+R on a Mac) to skip an old saved copy.";
                 panel.dataset.step = "stalled";
                 document.getElementById("nameLoadingTitle").textContent = title;
                 document.getElementById("nameLoadingNote").replaceChildren(note + " ", reload);
@@ -1104,6 +1142,6 @@
                 document.getElementById("announcer").replaceChildren(said);
             }, 10000);
         </script>
-        <script type="module" src="js/app.js?v=4.4.1"></script>
+        <script type="module" src="js/app.js?v=4.5.0"></script>
     </body>
 </html>

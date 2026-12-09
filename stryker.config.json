@@ -4,7 +4,7 @@
     "vitest": {
         "configFile": "vitest.config.js"
     },
-    "mutate": ["js/core/**/*.js"],
+    "mutate": ["js/core/**/*.js", "js/sourcesPanel.js"],
     "thresholds": {
         "high": 100,
         "low": 90,

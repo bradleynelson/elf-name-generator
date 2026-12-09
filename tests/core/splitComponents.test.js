@@ -25,6 +25,7 @@ describe("joinsCleanly", () => {
     it("counts accented and y vowels as vowels", () => {
         expect(joinsCleanly("ár", "yn", new Set())).toBe(true);
         expect(joinsCleanly("ar", "ün", new Set())).toBe(true);
+        expect(joinsCleanly("kå", "dåh", new Set())).toBe(true);
     });
 });
 
@@ -234,6 +235,32 @@ describe("cutPublishedNames", () => {
             openings: [],
             endings: [],
             joins: []
+        });
+    });
+
+    it("cuts no name with a hyphen, so no part or join holds one", () => {
+        expect(cutGiven(given("Seld-stonlelyn"), given("Orrun-pe"), given("Acora-"))).toEqual({
+            openings: [],
+            endings: [],
+            joins: []
+        });
+    });
+
+    it("counts å as a vowel", () => {
+        expect(cutGiven(given("Crakådåh"))).toEqual({
+            openings: [
+                { text: "cra", from: ["Crakådåh"] },
+                { text: "crakå", from: ["Crakådåh"] }
+            ],
+            endings: [
+                { text: "dåh", from: ["Crakådåh"] },
+                { text: "kådåh", from: ["Crakådåh"] }
+            ],
+            joins: [
+                { text: "d", from: ["Crakådåh"] },
+                { text: "k", from: ["Crakådåh"] },
+                { text: "r", from: ["Crakådåh"] }
+            ]
         });
     });
 

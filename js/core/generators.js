@@ -1,10 +1,12 @@
 // The one place that knows which generator serves which lineage; generators never import each other.
-import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.4.1";
-import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.4.1";
-import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.4.1";
-import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.4.1";
-import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.4.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.4.1";
+import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.5.0";
+import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.5.0";
+import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.5.0";
+import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.5.0";
+import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.5.0";
+import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.5.0";
+import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.5.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.5.0";
 
 /**
  * What every lineage's generator offers the app. A part, structure or surname change keeps every other part in its
@@ -20,11 +22,21 @@ import { NAME_TYPE } from "./speciesData.js?v=4.4.1";
  * @property {function(NameResult, Set<string>, Object): { control: string, on: boolean }[]} getStructureControls -
  *   the controls whose change builds with every part kept
  * @property {function(NameResult, string, Object): (NameResult|null)} generateStructureChange
- * @property {function(NameResult, Set<string>, Object): { kind: string, options: Part[] }} [getSurnameSwitchOptions] -
- *   the other kind of surname ("published" or "constructed"); no options when the switch would drop a locked part.
- *   Only generators with a second kind of surname have it and `generateSurnameChange`
- * @property {function(NameResult, Part, Object): (NameResult|null)} [generateSurnameChange] - to a published surname,
- *   or one built from a chosen prefix; the first name is kept
+ * @property {function(NameResult, string, Set<string>, Object): PartTab[]} [getPartTabs] - a part's kinds as the
+ *   picker's tabs, in order; empty when the part has one kind. Only generators with a part of several kinds have it
+ *   and `generateKindChange`
+ * @property {function(NameResult, string, Part, Object): (NameResult|null)} [generateKindChange] - the part changed
+ *   to a choice from another of its tabs; every other part is kept
+ */
+
+/**
+ * One kind of a part, as a tab of its picker.
+ * @typedef {Object} PartTab
+ * @property {string} kind - stable; sent as an analytics value
+ * @property {string} label - what the tab says
+ * @property {Part[]} options - the current tab's are optionsFor's; another tab's offers nothing when switching to
+ *   it would drop a locked part
+ * @property {boolean} [isCurrent] - the part's own kind
  */
 
 // Chosen: drow read what their sources tie to drow; the surface lineages read everything else (a name printed as both
@@ -68,7 +80,15 @@ export const RULE_SETS = [
     dwarf(DWARF_LINEAGES.GOLD, ownOrAny(DWARF_LINEAGES.GOLD), [NAME_TYPE.GIVEN]),
     // No table; new wild names come only from split components of their own names
     dwarf(DWARF_LINEAGES.WILD, tiedTo(DWARF_LINEAGES.WILD), []),
-    dwarf(DWARF_LINEAGES.DUERGAR, tiedTo(DWARF_LINEAGES.DUERGAR), [NAME_TYPE.GIVEN])
+    dwarf(DWARF_LINEAGES.DUERGAR, tiedTo(DWARF_LINEAGES.DUERGAR), [NAME_TYPE.GIVEN]),
+    {
+        species: "orc",
+        lineages: ["orc"],
+        reads: () => true,
+        tables: [],
+        Generator: OrcNameGenerator,
+        rules: ORC_LINEAGE_RULES.orc
+    }
 ];
 
 /**

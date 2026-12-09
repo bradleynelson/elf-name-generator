@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { generateComponentChange, generateJoined } from "../../js/core/joiningLetters.js";
+import {
+    canJoin,
+    EVERY_CLUSTER,
+    generateComponentChange,
+    generateEditedName,
+    generateJoined,
+    selectJoinable
+} from "../../js/core/joiningLetters.js";
+import { seededRandom } from "../helpers/random.js";
 import { structurePart } from "../../js/core/nameStructure.js";
 
 // Clusters are the consonant runs found inside published names; a single consonant always joins.
@@ -95,6 +103,26 @@ describe("generateJoined", () => {
     });
 });
 
+describe("EVERY_CLUSTER (a lineage without joining rules)", () => {
+    const plain = { ...rules([], []), clusters: EVERY_CLUSTER };
+
+    it("joins any two components as they meet, with no letter", () => {
+        const built = generateJoined([component("g0", "dor"), component("g1", "tak")], plain, inListOrder, anySpelling);
+        expect(texts(built)).toEqual(["dor", "tak"]);
+    });
+
+    it("leaves every option drawable", () => {
+        const options = [component("g1", "tak"), component("g1", "str")];
+        const random = seededRandom(2);
+        const drawn = new Set(
+            Array.from({ length: 100 }, () =>
+                selectJoinable(options, { before: component("g0", "dorn") }, plain, random)
+            )
+        );
+        expect(drawn).toEqual(new Set(options));
+    });
+});
+
 describe("generateComponentChange", () => {
     const joint = (text) => ({ key: "gj1", role: "joining letter", text, section: "given", kind: "joint" });
     const change = (current, choice, clusters = []) =>
@@ -155,5 +183,120 @@ describe("generateComponentChange", () => {
 
     it("is null when no letter fits", () => {
         expect(change("a", "ffa")).toBeNull();
+    });
+});
+
+describe("generateEditedName", () => {
+    const edit = (choice, spelling) =>
+        generateEditedName(
+            [component("g0", "dor"), component("g1", "ral")],
+            "g1",
+            component("g1", choice),
+            rules([], []),
+            spelling
+        );
+
+    it("is the edited name's parts when its spelling is within the limits, whatever its length", () => {
+        expect(edit("ak", { maxLetters: 6 }).map((p) => p.text)).toEqual(["dor", "ak"]);
+        expect(edit("akanu", { maxSyllables: 4, longSyllables: 2, longKeep: 0 }).map((p) => p.text)).toEqual([
+            "dor",
+            "akanu"
+        ]);
+    });
+
+    it("is null when the edit breaks a limit or has an apostrophe", () => {
+        expect(edit("akkaa", { maxLetters: 6 })).toBeNull();
+        expect(edit("a'k", {})).toBeNull();
+    });
+});
+
+describe("selectJoinable", () => {
+    const options = ["ak", "zgo", "rak"].map((text) => component("g1", text));
+    const drawn = (list, neighbours, joinRules, seed = 1) => {
+        const random = seededRandom(seed);
+        return new Set(Array.from({ length: 200 }, () => selectJoinable(list, neighbours, joinRules, random)?.text));
+    };
+
+    it("draws only options that meet the component before them cleanly, or through a letter that fits", () => {
+        // "dor" + "zgo" meets at "rzg", found in no name, and no letter mends it; "rak" needs the letter "a"
+        expect(drawn(options, { before: component("g0", "dor") }, rules([], []))).toEqual(new Set(["ak"]));
+        expect(drawn(options, { before: component("g0", "dor") }, rules(["a"], []))).toEqual(new Set(["ak", "rak"]));
+    });
+
+    it("checks the component after an option too, and draws any option with no neighbour", () => {
+        const openings = ["bo", "dor"].map((text) => component("g0", text));
+        expect(drawn(openings, { after: component("g1", "rak") }, rules([], []))).toEqual(new Set(["bo"]));
+        expect(drawn(options, {}, rules([], []))).toEqual(new Set(["ak", "zgo", "rak"]));
+    });
+
+    it("finds the one option that joins among many that do not, and gives null when none does", () => {
+        const many = [...Array.from({ length: 300 }, (_, i) => component("g1", `zg${i}`)), component("g1", "ak")];
+        expect(drawn(many, { before: component("g0", "dor") }, rules([], []))).toEqual(new Set(["ak"]));
+        expect(
+            selectJoinable(many.slice(0, -1), { before: component("g0", "dor") }, rules([], []), seededRandom(1))
+        ).toBeNull();
+    });
+
+    it("answers each neighbour and rule set for itself when the same long list is asked again", () => {
+        const many = [...Array.from({ length: 300 }, (_, i) => component("g1", `zg${i}`)), component("g1", "rak")];
+        const plain = rules([], []);
+        expect(drawn(many, { before: component("g0", "dor") }, plain)).toEqual(new Set([undefined]));
+        expect(drawn(many, { before: component("g0", "bo") }, plain)).toEqual(new Set(["rak"]));
+        expect(drawn(many, { before: component("g0", "dor") }, rules(["a"], []))).toEqual(new Set(["rak"]));
+        expect(drawn(many, { before: component("g0", "dor") }, plain)).toEqual(new Set([undefined]));
+    });
+
+    // a draw of 0 always takes the first option, which joins nothing here, so every answer comes from checking them all
+    it("answers each component after the option for itself, and an option with nothing before it", () => {
+        const many = [
+            ...Array.from({ length: 300 }, () => component("g0", "orz")),
+            ...["bor", "bo"].map((t) => component("g0", t))
+        ];
+        const plain = rules([], []);
+        const first = (after) => selectJoinable(many, { after: component("g1", after) }, plain, () => 0)?.text;
+        // "bor" + "rak" meets at "rr", found in no name; "bo" + "rak" at one consonant
+        expect(first("rak")).toBe("bo");
+        expect(first("ak")).toBe("bor");
+        expect(first("rak")).toBe("bo");
+    });
+
+    it("remembers which options join, so a roll asking again does not check every option again", () => {
+        const checked = { count: 0 };
+        // no consonant run joins; each check is counted
+        const counting = {
+            ...rules([], []),
+            clusters: {
+                has: () => {
+                    checked.count++;
+                    return false;
+                }
+            }
+        };
+        const many = [...Array.from({ length: 300 }, () => component("g1", "zgo")), component("g1", "ak")];
+        const checksFor = () => {
+            checked.count = 0;
+            expect(selectJoinable(many, { before: component("g0", "dor") }, counting, () => 0).text).toBe("ak");
+            return checked.count;
+        };
+        const asked = checksFor();
+        expect(asked).toBeGreaterThan(many.length);
+        expect(checksFor()).toBeLessThan(many.length);
+    });
+
+    it("draws each joinable option about equally often", () => {
+        const list = ["ak", "zga", "ek", "zge", "ik", "zgi"].map((text) => component("g1", text));
+        const random = seededRandom(5);
+        const counts = { ak: 0, ek: 0, ik: 0 };
+        for (let i = 0; i < 3000; i++)
+            counts[selectJoinable(list, { before: component("g0", "dor") }, rules([], []), random).text]++;
+        for (const count of Object.values(counts)) expect(count).toBeGreaterThan(900);
+    });
+});
+
+describe("canJoin", () => {
+    it("joins cleanly, through one of the rules' letters, or not at all", () => {
+        expect(canJoin("dor", "kral", rules([], ["rkr"]))).toBe(true);
+        expect(canJoin("dor", "tak", rules(["a"], []))).toBe(true);
+        expect(canJoin("dor", "tak", rules([], []))).toBe(false);
     });
 });
