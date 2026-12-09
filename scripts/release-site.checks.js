@@ -332,7 +332,7 @@ test("mutation testing runs monthly or by hand in production only, read-only, an
     const scripts = JSON.parse(readFileSync(path.join(repositoryRoot, "package.json"), "utf8")).scripts;
     assert.equal(scripts["test:mutation"], "node scripts/mutation-run.js && node scripts/mutation-summary.js");
     const config = JSON.parse(readFileSync(path.join(repositoryRoot, "stryker.config.json"), "utf8"));
-    assert.deepEqual(config.mutate, ["js/core/**/*.js"]);
+    assert.deepEqual(config.mutate, ["js/core/**/*.js", "js/sourcesPanel.js"]);
     // Stryker's own floor would judge the first pass, before its timeouts are rerun; the missed ceiling judges instead
     assert.equal(config.thresholds.break, null);
 });

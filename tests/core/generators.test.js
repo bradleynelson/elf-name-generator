@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ElfNameGenerator } from "../../js/core/ElfNameGenerator.js";
 import { ELF_LINEAGE_RULES } from "../../js/core/elfLineages.js";
 import { RULE_SETS, createGeneratorFor } from "../../js/core/generators.js";
-import { ELF_SUBRACES, SUBRACES } from "../../js/core/species.js";
-import { readSpeciesData } from "../helpers/nameData.js";
+import { ELF_SUBRACES, SPECIES, SUBRACES } from "../../js/core/species.js";
+import { createCheckedGeneratorFor, readSpeciesData } from "../helpers/nameData.js";
+import { seededRandom } from "../helpers/random.js";
 
-const generatorFor = createGeneratorFor(readSpeciesData());
+const generatorFor = createCheckedGeneratorFor(readSpeciesData());
 const readsOf = (lineage) => RULE_SETS.find((ruleSet) => ruleSet.lineages.includes(lineage)).reads;
 // an entry as loadSpeciesData gives it: the app's lineages its sources tie it to, and whether one ties it to none
 const tied = (lineages, generic = false) => ({ lineages, generic });
@@ -82,9 +83,11 @@ describe("which data each rule set reads", () => {
             entry("Sturgor", ["duergar"]),
             entry("Bruenor", [], true)
         ];
+        const orcs = [entry("Obould", []), entry("Thrull", [], true)];
         const data = {
             elf: { names: share, tables: share, words: share, sources: [] },
-            dwarf: { names: dwarves, tables: dwarves, words: dwarves, sources: [] }
+            dwarf: { names: dwarves, tables: dwarves, words: dwarves, sources: [] },
+            orc: { names: orcs, tables: orcs, words: orcs, sources: [] }
         };
         const keptFor = createGeneratorFor(
             data,
@@ -99,8 +102,27 @@ describe("which data each rule set reads", () => {
             expect(texts("gold-dwarf", field)).toEqual(["Bruenor"]);
             expect(texts("wild-dwarf", field)).toEqual(["Ulda"]);
             expect(texts("duergar", field)).toEqual(["Sturgor"]);
+            // one lineage, so orcs read everything
+            expect(texts("orc", field)).toEqual(["Obould", "Thrull"]);
         }
         // the rest of the data reaches every generator as it is
         expect(keptFor("drow").data.sources).toBe(data.elf.sources);
+    });
+});
+
+describe("a rule's credit", () => {
+    // a joining letter or a derived name credits the book its rule is from under the title the data gives that book,
+    // so the credit never disagrees with the book list beside it
+    it.each(Object.keys(SPECIES))("names the book of a %s rule as the data titles it", (species) => {
+        const titles = new Set(readSpeciesData()[species].sources.map((source) => source.title));
+        const random = seededRandom(5);
+        const credits = SPECIES[species].lineages.flatMap(({ value }) =>
+            ["feminine", "masculine"].flatMap((style) =>
+                Array.from({ length: 150 }, () => generatorFor(value).generate({ style, expanded: true, random }))
+            )
+        );
+        const bases = new Set(credits.flatMap((result) => result.parts.map((part) => part.basis).filter(Boolean)));
+        expect(bases.size).toBeGreaterThan(0);
+        expect([...bases].filter((basis) => !titles.has(basis))).toEqual([]);
     });
 });

@@ -7,14 +7,14 @@ import {
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.4.1";
-import { getLineage } from "./core/species.js?v=4.4.1";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.4.1";
-import { $, button, element } from "./dom.js?v=4.4.1";
+} from "./core/nameStructure.js?v=4.5.0";
+import { getLineage } from "./core/species.js?v=4.5.0";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.5.0";
+import { $, button, element } from "./dom.js?v=4.5.0";
 
 /** A book's title as credited: Ed Greenwood's own sources say so. */
 export const formatSourceTitle = ({ title, authority }) =>
-    authority === "creator" && !title.includes("Ed Greenwood") ? `${title} (Ed Greenwood's own)` : title;
+    authority === "creator" && !title.includes("Ed Greenwood") ? `${title} (Ed Greenwood’s own)` : title;
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
@@ -33,13 +33,14 @@ function renderRow(row) {
     if (row.asIn) text.append(" as in ", ...renderList(row.asIn, (name) => name, NAME_LIST));
     if (row.note) text.append(`. ${row.note}`);
     value.append(text);
-    if (row.sources?.length) value.append(renderSourceLine(row.sources, row.meaningFrom, row.sample));
-    if (row.from) value.append(element("p", "name-sources-from", row.from));
-    if (row.ruleFrom) {
+    // a rule's book joins the source line, as a meaning's does; a part with no books (a joining letter) gives it a line
+    if (row.sources?.length) value.append(renderSourceLine(row));
+    else if (row.ruleFrom) {
         const line = element("p", "name-sources-from", "rule from ");
         line.append(element("cite", null, row.ruleFrom));
         value.append(line);
     }
+    if (row.from) value.append(element("p", "name-sources-from", row.from));
     node.append(element("span", "name-sources-label", row.label), value);
     return node;
 }
@@ -51,13 +52,14 @@ function renderCutFrom(text, { names, sample }) {
     text.append(` cut from ${totals}; examples: `, ...renderList(names, (name) => name, EXAMPLE_LIST));
 }
 
-function renderSourceLine(sources, meaningFrom, sample) {
+function renderSourceLine({ sources, meaningFrom, ruleFrom, sample }) {
     const line = element("p", "name-sources-from");
     const books = element("span", "name-sources-books");
     if (sample) books.append("in the examples: ");
     books.append(...renderList(sources, (source) => element("cite", null, formatSourceTitle(source)), SOURCE_LIST));
     line.append(books);
     if (meaningFrom) line.append(" · meaning from ", element("cite", null, meaningFrom));
+    if (ruleFrom) line.append(" · rule from ", element("cite", null, ruleFrom));
     return line;
 }
 
@@ -123,7 +125,13 @@ const ROWS_BY_METHOD = {
         const meaningFrom = part.meaningSource !== part.sources[0]?.title ? part.meaningSource : undefined;
         return { label, text, note: part.note, sources: part.sources, meaningFrom };
     },
-    [METHOD.COMPOSED]: formatComposedRows
+    [METHOD.COMPOSED]: formatComposedRows,
+    [METHOD.DERIVED]: (part, label) => ({
+        label,
+        text: `${part.text}, the female form of the published male name ${part.from} (${part.rule})`,
+        sources: part.sources,
+        ruleFrom: part.basis
+    })
 };
 
 /** A part's row (one per word for a composed family name), or null for an apostrophe or a space. */

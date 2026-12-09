@@ -5,4 +5,5 @@ import { join } from "node:path";
 const readProjectFile = (path) => readFileSync(join(process.cwd(), path), "utf-8");
 
 export const readPage = () => readProjectFile("index.html");
+export const readStylesheet = () => readProjectFile("style.css");
 export const readJson = (path) => JSON.parse(readProjectFile(path));

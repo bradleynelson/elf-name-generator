@@ -10,10 +10,9 @@ import {
     METHOD,
     NAME_STRUCTURE_CONTROL,
     SECTION,
-    STRUCTURE_CONTROLS,
     surnameStart
-} from "./core/nameStructure.js?v=4.4.1";
-import { getLineage } from "./core/species.js?v=4.4.1";
+} from "./core/nameStructure.js?v=4.5.0";
+import { getLineage } from "./core/species.js?v=4.5.0";
 import {
     $,
     button,
@@ -23,9 +22,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.4.1";
-import { announce } from "./messages.js?v=4.4.1";
-import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.4.1";
+} from "./dom.js?v=4.5.0";
+import { announce } from "./messages.js?v=4.5.0";
+import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.5.0";
 
 // Ed Greenwood's own sources read "from", not "published in"
 const isFromCreator = (sources) => sources?.[0]?.authority === "creator";
@@ -49,37 +48,24 @@ function displayTexts(parts) {
 // "Infested, plague" -> "Infested": the first gloss of each part
 const firstGloss = (meaning) => meaning.split(", ")[0];
 
-// `whole` is shown over the word, `byPart` over each component
+// `whole` is shown over the word (a built house's phrase), `byPart` over each component or name, centered on its letters
 function wordMeaning(parts) {
     const phrase = parts.find((p) => p.wordMeaning);
     if (phrase) return { whole: { text: phrase.wordMeaning } };
-    const translated = parts.find((p) => p.meaningSource);
-    if (translated) return { whole: { text: translated.meaning } };
-    if (parts.some((p) => p.method === METHOD.PUBLISHED && p.form !== "common")) {
-        return { whole: { text: "Meaning unknown", unknown: true } };
-    }
-    const composed = parts.find((p) => p.method === METHOD.COMPOSED);
-    if (composed) return { whole: { text: composed.words.map((w) => w.text.toLowerCase()).join("-"), gloss: true } };
-    const components = parts.filter(isSlotComponent);
-    if (!components.length) return {};
-    if (components.every((p) => p.method === METHOD.SPLIT)) {
-        return { whole: { text: "Meaning unknown", unknown: true, split: true } };
-    }
-    const segment = (p) =>
-        p.method === METHOD.SPLIT ? { text: "Unknown", unknown: true, split: true } : { text: firstGloss(p.meaning) };
-    return { byPart: new Map(components.map((p) => [p, segment(p)])) };
+    const named = parts.filter((p) => p.kind !== KIND.JOINT);
+    return named.length ? { byPart: new Map(named.map((p) => [p, knownMeaningOf(p)])) } : {};
 }
 
-const knownMeaningsOf = ({ whole, byPart }) => ({
-    whole: whole?.unknown ? undefined : whole,
-    byPart: byPart && new Map([...byPart].map(([part, segment]) => [part, segment.unknown ? null : segment]))
-});
+function knownMeaningOf(part) {
+    if (part.meaningSource) return { text: part.meaning };
+    return isSlotComponent(part) && part.method !== METHOD.SPLIT ? { text: firstGloss(part.meaning) } : null;
+}
 
 /**
  * @param {Object} result - generator result
  * @param {Set<string>} locked - keys of locked parts
  * @param {{ onToggleLock: Function, onChoose: Function, structure?: { controls: Object[], onChange: Function } }} handlers
- *   - onChoose opens the picker for a part; `structure` gives the controls the generator offers now ({ control, on })
+ *   - onChoose opens the picker for a part; `structure` gives the controls the generator offers now (getStructureControls)
  *   and the function called with the one pressed, shown as + / - beside the words they change
  */
 export function renderResult(result, locked, handlers) {
@@ -104,25 +90,42 @@ function renderNameText(result) {
 function renderWords(result, locked, handlers) {
     const texts = displayTexts(result.parts);
     const { controls = [], onChange } = handlers.structure || {};
-    const steps = new Map(controls.map(({ control, on }) => [control, on]));
-    const stepFor = (control) => (steps.has(control) ? [renderStep(control, steps.get(control), onChange)] : []);
-    const { COMPOUND_NAME, PHRASE } = NAME_STRUCTURE_CONTROL;
-    const isCompoundMissing = steps.get(COMPOUND_NAME) === false;
-    // a species whose published names carry no meanings (dwarves) captions only the meanings that are known
-    const showsUnknownMeanings = getLineage(result.subrace)?.species?.captionsUnknownMeanings !== false;
+    const steps = new Map(controls.map((spec) => [spec.control, spec]));
+    const stepFor = (control) => (steps.has(control) ? [renderStep(steps.get(control), onChange)] : []);
+    const { COMPOUND_NAME, OPTIONAL_PART, OPTIONAL_PART_BEFORE_FAMILY } = NAME_STRUCTURE_CONTROL;
+    const isCompoundMissing = steps.get(COMPOUND_NAME)?.on === false;
+    const words = groupWords(result.parts);
     let givenWords = 0;
-    $("nameDials").replaceChildren(
-        ...groupWords(result.parts).flatMap((indexes) => {
-            const isSurname = isSurnamePart(result.parts[indexes[0]]);
-            const control = controlOfWord(isSurname, isSurname ? null : givenWords++);
-            const ownStep = control === COMPOUND_NAME && isCompoundMissing ? [] : stepFor(control);
-            const shown = indexes.map((i) => ({ part: result.parts[i], text: texts[i] }));
-            const word = renderWord(shown, ownStep, { locked, handlers, showsUnknownMeanings });
-            return isSurname && isCompoundMissing ? [...stepFor(COMPOUND_NAME), word] : [word];
-        }),
-        // the name phrase's + / - follows the whole name, since a phrase is added at its end or around the clan
-        ...stepFor(PHRASE)
-    );
+    const elements = words.flatMap((indexes, index) => {
+        const isSurname = isSurnamePart(result.parts[indexes[0]]);
+        const control = controlOfWord(isSurname, isSurname ? null : givenWords++);
+        // an optional part's + / - closes the last word, since the part is added at the end of the name
+        const after = [
+            ...(control === COMPOUND_NAME && isCompoundMissing ? [] : stepFor(control)),
+            ...(index === words.length - 1 ? stepFor(OPTIONAL_PART) : [])
+        ];
+        // an optional part before the surname is added, and then taken away, in front of it, wrapping with it
+        const before = isSurname ? stepFor(OPTIONAL_PART_BEFORE_FAMILY) : [];
+        const shown = indexes.map((i) => ({ part: result.parts[i], text: texts[i] }));
+        const word = renderWord(shown, { before, after }, { locked, handlers });
+        return isSurname && isCompoundMissing ? [...stepFor(COMPOUND_NAME), word] : [word];
+    });
+    const tailStart = words.findLastIndex(isNamedWord(result.parts)) + 1;
+    $("nameDials").replaceChildren(...groupTail(elements, tailStart));
+}
+
+// a first name's or surname's word; the words after the last of them are a phrase ("of Citadel Adbar")
+const isNamedWord = (parts) => (indexes) =>
+    isSurnamePart(parts[indexes[0]]) || parts[indexes[0]].section === SECTION.GIVEN;
+
+/** The word elements, with the words from `tailStart` on (a phrase), if any, held together so they wrap as one. */
+function groupTail(elements, tailStart) {
+    const wordAt = elements.filter((e) => e.classList.contains("name-word"));
+    if (tailStart >= wordAt.length) return elements;
+    const start = elements.indexOf(wordAt[tailStart]);
+    const group = element("span", "name-word-group");
+    group.append(...elements.slice(start));
+    return [...elements.slice(0, start), group];
 }
 
 function controlOfWord(isSurname, givenWordIndex) {
@@ -130,16 +133,16 @@ function controlOfWord(isSurname, givenWordIndex) {
     return givenWordIndex === 0 ? NAME_STRUCTURE_CONTROL.FIRST_NAME : NAME_STRUCTURE_CONTROL.COMPOUND_NAME;
 }
 
-/** One word: its meaning above, then its parts with their own meanings, then the + / - it carries. */
-function renderWord(shown, ownStep, { locked, handlers, showsUnknownMeanings }) {
-    const meanings = wordMeaning(shown.map(({ part }) => part));
-    const { whole, byPart } = showsUnknownMeanings ? meanings : knownMeaningsOf(meanings);
+/** One word: its meaning above, then its parts with their own meanings, between the + / - buttons it carries. */
+function renderWord(shown, steps, { locked, handlers }) {
+    const { whole, byPart } = wordMeaning(shown.map(({ part }) => part));
     const row = element("span", `name-word-parts${byPart ? " has-part-meanings" : ""}`);
+    row.append(...steps.before);
     shown.forEach(({ part, text }) => {
         const meaning = byPart && renderMeaning("name-part-meaning", byPart.get(part));
         row.append(renderPart(part, text, locked.has(part.key), handlers, meaning));
     });
-    row.append(...ownStep);
+    row.append(...steps.after);
     const word = element("span", "name-word");
     word.append(renderMeaning("name-word-meaning", byPart ? null : whole), row);
     return word;
@@ -147,10 +150,7 @@ function renderWord(shown, ownStep, { locked, handlers, showsUnknownMeanings }) 
 
 function renderMeaning(className, segment) {
     const caption = element("span", className);
-    if (segment) {
-        const style = segment.split ? "name-word-unknown" : segment.gloss ? "name-word-gloss" : null;
-        caption.append(element("span", style, segment.text));
-    }
+    if (segment) caption.textContent = segment.text;
     return caption;
 }
 
@@ -187,12 +187,20 @@ function renderPart(part, text, isLocked, { onToggleLock, onChoose }, meaning) {
     return wrapper;
 }
 
+// the controls that add a whole word, whose + shows as an empty slot where the word would go; a + beside a word adds
+// a component to that word
+const ADDS_A_WORD = new Set([
+    NAME_STRUCTURE_CONTROL.COMPOUND_NAME,
+    NAME_STRUCTURE_CONTROL.OPTIONAL_PART_BEFORE_FAMILY,
+    NAME_STRUCTURE_CONTROL.OPTIONAL_PART
+]);
+
 /** A + (the change is off now) or - (it is on) button for a structure control. */
-function renderStep(control, isOn, onChange) {
+function renderStep({ control, on, addLabel, removeLabel }, onChange) {
     const step = iconButton(
-        `name-structure-step${control === NAME_STRUCTURE_CONTROL.COMPOUND_NAME && !isOn ? " is-slot" : ""}`,
-        isOn ? "minus" : "plus",
-        isOn ? STRUCTURE_CONTROLS[control].removeLabel : STRUCTURE_CONTROLS[control].addLabel,
+        `name-structure-step${ADDS_A_WORD.has(control) && !on ? " is-slot" : ""}`,
+        on ? "minus" : "plus",
+        on ? removeLabel : addLabel,
         () => onChange(control)
     );
     step.dataset.control = control;
@@ -221,6 +229,8 @@ export function renderPickers({ speciesName, lineages, styles, subrace, style, e
     const lineagePicker = $("pickerLineage");
     const shown = [...lineagePicker.options].map((option) => option.value);
     if (shown.join() !== lineages.map((lineage) => lineage.value).join()) renderOptions(lineagePicker, lineages);
+    // one lineage is no choice: the sentence ends after the species
+    lineagePicker.closest(".name-picker-group").hidden = lineages.length < 2;
     renderSexChoices(styles);
     $("pickerSpecies").value = speciesName;
     lineagePicker.value = subrace;
@@ -355,65 +365,92 @@ export function goToSection(headingId) {
 }
 
 /**
- * Opens the sorted options for one part, with the current one marked. A surname has two lists (published and
- * constructed) switched by toggle buttons (aria-pressed rather than an ARIA tab widget, so no arrow-key handling).
- * @param {{ kind?: string, label?: string, options: Object[], onPick: Function, selected?: boolean }[]} tabs - parts
- *   from the generator; the tab marked `selected` is the part's current kind and is shown first
+ * Opens the sorted options for one part, with the current one marked. A part of several kinds has a list per kind,
+ * switched by toggle buttons (aria-pressed rather than an ARIA tab widget, so no arrow-key handling).
+ * @param {{ kind?: string, label?: string, options: Object[], onPick: Function, isCurrent?: boolean }[]} tabs - parts
+ *   from the generator; the tab marked `isCurrent` is the part's current kind and is shown first
  * @param {Part} currentPart - marked in its own tab by isSamePart, since two entries can share a spelling
  */
 export function openPartPicker(tabs, currentPart) {
     const dialog = $("partPicker");
-    const describe = (option) =>
-        option.meaning ||
-        (option.from && `from ${option.from.slice(0, 3).join(", ")}`) ||
-        (option.sources?.length ? formatSourceTitle(option.sources[0]) : "");
     const showTab = (tab) => {
         // the title names what the list holds (a whole family name, or a prefix), so it follows the tab
         $("partPickerTitle").textContent = `Choose the ${formatPartLabel(tab.options[0])}`;
         $("partPickerTabs")
             .querySelectorAll(".part-picker-tab")
             .forEach((node) => node.setAttribute("aria-pressed", String(node.dataset.kind === tab.kind)));
-        const items = [...tab.options]
-            .sort((a, b) => a.text.localeCompare(b.text))
-            .map((option) => {
-                const item = element("li");
-                const pick = button("part-picker-option", undefined, undefined, () => {
-                    dialog.close();
-                    tab.onPick(option);
-                });
-                pick.append(
-                    element("span", "part-picker-text", option.text),
-                    element("span", "part-picker-detail", describe(option))
-                );
-                if (tab.selected && isSamePart(option, currentPart)) pick.setAttribute("aria-current", "true");
-                item.append(pick);
-                return item;
-            });
+        shownOptions = [...tab.options].sort((a, b) => byText(a.text, b.text));
+        onPickShown = tab.onPick;
+        const items = shownOptions.map((option, index) => {
+            const item = element("li");
+            const pick = element("button", "part-picker-option");
+            pick.type = "button";
+            pick.dataset.index = String(index);
+            pick.append(
+                element("span", "part-picker-text", option.text),
+                element("span", "part-picker-detail", describePickerOption(option))
+            );
+            if (tab.isCurrent && isSamePart(option, currentPart)) pick.setAttribute("aria-current", "true");
+            item.append(pick);
+            return item;
+        });
         $("partPickerList").replaceChildren(...items);
-        dialog.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
     };
+    // a closed dialog has no layout to scroll, so the first reveal waits for showModal
+    const revealCurrent = () => dialog.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
     const tabBar = $("partPickerTabs");
     tabBar.hidden = tabs.length < 2;
     tabBar.replaceChildren(
         ...(tabs.length < 2
             ? []
             : tabs.map((tab) => {
-                  const node = button("part-picker-tab", tab.label, undefined, () => showTab(tab));
+                  const node = button("part-picker-tab", tab.label, undefined, () => {
+                      showTab(tab);
+                      revealCurrent();
+                  });
                   node.dataset.kind = tab.kind;
                   return node;
               }))
     );
-    showTab(tabs.find((tab) => tab.selected) || tabs[0]);
+    listenForPicks(dialog);
+    showTab(tabs.find((tab) => tab.isCurrent) || tabs[0]);
     dialog.showModal();
-    dialog.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
+    revealCurrent();
+}
+
+const byText = new Intl.Collator("en").compare;
+// the list shown and what picking from it does; one click listener on the list reads these, not one per option
+let shownOptions = [];
+let onPickShown = () => {};
+const listening = new WeakSet();
+
+function listenForPicks(dialog) {
+    const list = $("partPickerList");
+    if (listening.has(list)) return;
+    listening.add(list);
+    list.addEventListener("click", (event) => {
+        const pick = event.target.closest(".part-picker-option");
+        if (!pick) return;
+        dialog.close();
+        onPickShown(shownOptions[Number(pick.dataset.index)]);
+    });
+}
+
+function describePickerOption(option) {
+    return (
+        option.meaning ||
+        (option.method === METHOD.DERIVED && `female form of ${option.from}`) ||
+        (option.from && `from ${option.from.slice(0, 3).join(", ")}`) ||
+        (option.sources?.length ? formatSourceTitle(option.sources[0]) : "")
+    );
 }
 
 const LOADING_WORDS = {
     loading: { title: "Loading the name lists" },
-    retrying: { title: "The name lists didn't load. Retrying", note: "Your saved names and history are safe." },
+    retrying: { title: "The name lists didn’t load. Retrying", note: "Your saved names and history are safe." },
     failed: {
-        title: "The name lists still won't load.",
-        note: "Check your connection, then reload. If that doesn't help, press Ctrl+F5 (Cmd+Shift+R on a Mac) to skip an old saved copy."
+        title: "The name lists still won’t load.",
+        note: "Check your connection, then reload. If that doesn’t help, press Ctrl+F5 (Cmd+Shift+R on a Mac) to skip an old saved copy."
     },
     broken: {
         title: "The name card stopped working.",

@@ -1,8 +1,8 @@
 // What makes each elf lineage's names differ, as data the elf generators read in place of knowing the lineage.
 // Which records a lineage gets is its rule set's `reads` in generators.js, not repeated here.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.4.1";
-import { DROW, SEX } from "./species.js?v=4.4.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.4.1";
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.5.0";
+import { DROW, SEX } from "./species.js?v=4.5.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.5.0";
 
 /**
  * @typedef {Object} ElfLineageRules
@@ -16,7 +16,7 @@ import { NAME_TYPE } from "./speciesData.js?v=4.4.1";
  *   second the long one for the structure controls
  * @property {number} compoundShape - the index of the shape the compound-name control adds or removes
  * @property {Object<string, SlotRules>} slots - how a prefix and a suffix slot read the first-name table
- * @property {import("./spelling.js?v=4.4.1").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
+ * @property {import("./spelling.js?v=4.5.0").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
  *   chance by sex
  * @property {boolean} [judgesWholeName] - true: a name is long when any of its words is (one keep chance per name);
  *   left out, each word is judged by its part after an apostrophe
@@ -36,8 +36,9 @@ import { NAME_TYPE } from "./speciesData.js?v=4.4.1";
  *   female one
  */
 
-// Chosen: a roll keeps a four-syllable word with this chance so they stay uncommon (applied per word).
-const SURFACE_LONG_KEEP = 0.3;
+// Inferred: with this chance a roll keeps a long word (10 letters or 4 syllables, Chosen), so long built words are
+// about as common as long published ones, 11% (tuned on 6,000 rolls, 2026-12-03; applied per word)
+const SURFACE_LONG_KEEP = 0.1;
 // Sourced: the elven name tables of Races of the Wild (3.5e, pp30-31), a reprint of "By Any Other Name" (Dragon #251)
 /** @type {Omit<ElfLineageRules, "lineage">} */
 const SURFACE = {
@@ -56,13 +57,15 @@ const SURFACE = {
     compoundShape: 2,
     // Sourced: the tables give "alternate spellings" and print paired meanings male first ("Lord/Lady")
     slots: { prefix: {}, suffix: { sexed: true, drawsSpelling: true, splitsPairedMeaning: true } },
-    // Inferred: published personal names have 4-11 letters and 2-4 syllables, about 10% with four.
+    // Inferred: published first names run from 3 to 13 letters and 1 to 5 syllables (1,722 names, measured
+    // 2026-12-03), about 7% with four or more; a built name may be anything they are
     spelling: {
-        minLetters: 4,
-        maxLetters: 11,
-        minSyllables: 2,
-        maxSyllables: 4,
+        minLetters: 3,
+        maxLetters: 13,
+        minSyllables: 1,
+        maxSyllables: 5,
         longSyllables: 4,
+        longLetters: 10,
         longKeep: { [SEX.FEMALE]: SURFACE_LONG_KEEP, [SEX.MALE]: SURFACE_LONG_KEEP, [SEX.NEUTRAL]: SURFACE_LONG_KEEP }
     },
     // Sourced (Dragon #251): a join that sounds wrong may "add an a, e, i, l, r, s, sh, or an apostrophe". Chosen: only

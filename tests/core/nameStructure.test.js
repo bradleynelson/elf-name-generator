@@ -6,7 +6,6 @@ import {
     GIVEN_SLOT,
     KIND,
     METHOD,
-    NAME_STRUCTURE_CONTROL,
     SECTION,
     SECTION_ANALYTICS,
     STRUCTURE_CONTROLS,
@@ -233,8 +232,8 @@ describe("part builders", () => {
         });
     });
 
-    it("names the three ways a part is made with the values saved names store", () => {
-        expect(METHOD).toEqual({ PUBLISHED: "published", SPLIT: "split", COMPOSED: "composed" });
+    it("names the ways a part is made with the values saved names store", () => {
+        expect(METHOD).toEqual({ PUBLISHED: "published", SPLIT: "split", COMPOSED: "composed", DERIVED: "derived" });
     });
 
     it("names sections and kinds with the values saved names store", () => {
@@ -243,15 +242,15 @@ describe("part builders", () => {
     });
 });
 
+function expectWords({ analytics, addLabel, removeLabel }) {
+    expect(analytics).toMatch(/^[a-z_]+$/);
+    expect(addLabel).toMatch(/^Add /);
+    expect(removeLabel).toMatch(/^Remove /);
+}
+
 describe("structure controls and sections", () => {
-    it("describe every control once: its analytics value and the words of its + and - buttons", () => {
-        for (const control of Object.values(NAME_STRUCTURE_CONTROL)) {
-            const { analytics, addLabel, removeLabel } = STRUCTURE_CONTROLS[control];
-            expect(analytics).toMatch(/^[a-z_]+$/);
-            expect(addLabel).toMatch(/^Add /);
-            expect(removeLabel).toMatch(/^Remove /);
-        }
-        expect(Object.keys(STRUCTURE_CONTROLS)).toHaveLength(Object.keys(NAME_STRUCTURE_CONTROL).length);
+    it("word every shape control: its analytics value and the words of its + and - buttons", () => {
+        for (const words of Object.values(STRUCTURE_CONTROLS)) expectWords(words);
     });
 
     it("give every section a distinct analytics value", () => {
@@ -277,11 +276,17 @@ describe("formatPartLabel", () => {
     });
 
     it("uses any other role as it reads", () => {
-        expect(["prefix", "suffix", "first name", "parent's name"].map((role) => formatPartLabel({ role }))).toEqual([
+        expect(["prefix", "suffix", "first name"].map((role) => formatPartLabel({ role }))).toEqual([
             "prefix",
             "suffix",
-            "first name",
-            "parent's name"
+            "first name"
+        ]);
+    });
+
+    it("shows the stored plain-apostrophe dwarf roles with typographic apostrophes", () => {
+        expect(["parent's name", "ancestor's name"].map((role) => formatPartLabel({ role }))).toEqual([
+            "parent’s name",
+            "ancestor’s name"
         ]);
     });
 });

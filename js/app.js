@@ -1,16 +1,9 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.4.1";
-import { createGeneratorFor } from "./core/generators.js?v=4.4.1";
-import {
-    getLocks,
-    isEveryPartLocked,
-    KIND,
-    METHOD,
-    SECTION,
-    SECTION_ANALYTICS,
-    STRUCTURE_CONTROLS
-} from "./core/nameStructure.js?v=4.4.1";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.5.0";
+import { createGeneratorFor } from "./core/generators.js?v=4.5.0";
+import { capitalize, getLocks, isEveryPartLocked, METHOD, SECTION_ANALYTICS } from "./core/nameStructure.js?v=4.5.0";
 import {
     formatNameWithKind,
+    formatPluralKind,
     getLineage,
     getOfferedLineages,
     getSpeciesName,
@@ -18,10 +11,10 @@ import {
     getStylesFor,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.4.1";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.4.1";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.4.1";
-import { announce, renderMessage } from "./messages.js?v=4.4.1";
+} from "./core/species.js?v=4.5.0";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.5.0";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.5.0";
+import { announce, renderMessage } from "./messages.js?v=4.5.0";
 import {
     copyToClipboard,
     renderListMessage,
@@ -32,7 +25,7 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.4.1";
+} from "./nameLists.js?v=4.5.0";
 import {
     focusPart,
     focusStructure,
@@ -51,7 +44,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.4.1";
+} from "./ui.js?v=4.5.0";
 
 const LIST_SIZE = 10;
 // after a failed try, the name lists are tried again after each wait (or when the connection returns), then it gives up
@@ -64,8 +57,8 @@ const WAITING_FOR_LISTS = {
 const LISTS_FAILED = { ...WAITING_FOR_LISTS, text: "Lists failed to load; please refresh to try again." };
 // the name lists loaded, but the first roll failed, so there is nothing yet to copy or save
 const NO_NAME = { kind: "warning", title: "No name yet.", text: "Press Roll Name to make one." };
-const KEPT_LAST_NAME = { kind: "error", title: "That didn't work, so we kept your last name." };
-const ROLLED_NEW_NAME = { kind: "error", title: "That didn't work, so we rolled a new name." };
+const KEPT_LAST_NAME = { kind: "error", title: "That didn’t work, so we kept your last name." };
+const ROLLED_NEW_NAME = { kind: "error", title: "That didn’t work, so we rolled a new name." };
 // The settings live in state; the controls show them and are never read back.
 const state = {
     generatorFor: null,
@@ -101,9 +94,8 @@ const renderNoNameMessage = () => renderCardMessage(isReady() ? NO_NAME : notRea
 function formatSmallPoolNote() {
     const { subrace, style, expanded } = state.settings;
     if (expanded || !isReady() || !state.generatorFor(subrace).hasSmallPool?.(style)) return "";
-    const { label, species } = getLineage(subrace);
-    const name = label[0].toUpperCase() + label.slice(1);
-    return `${name} ${species.plural} have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety.`;
+    const who = formatPluralKind({ sex: SEX_BY_STYLE[style], subrace });
+    return `${capitalize(who)} have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety.`;
 }
 
 // The note is plain text, so screen readers hear it only when a choice brings it up, through the one announcer
@@ -150,8 +142,12 @@ const formatComponentUsage = (part) => ({
     component_type: part.kind
 });
 
-const SURNAME_KINDS = ["published", "constructed"]; // the order of the picker's tabs
-const ORIGINS = { [METHOD.SPLIT]: "split", [METHOD.PUBLISHED]: "published", [METHOD.COMPOSED]: "common_words" };
+const ORIGINS = {
+    [METHOD.SPLIT]: "split",
+    [METHOD.PUBLISHED]: "published",
+    [METHOD.COMPOSED]: "common_words",
+    [METHOD.DERIVED]: "derived"
+};
 const originOf = (part) => ORIGINS[part.method] || "table";
 
 // Wraps what a click or key press runs: an unexpected error is reported and the card put right (recoverCard).
@@ -240,12 +236,12 @@ function attempt(action) {
     }
 }
 
-const unavailable = (what) => ({ kind: "error", title: `That ${what} isn't available for this name.` });
+const unavailable = (what) => ({ kind: "error", title: `That ${what} isn’t available for this name.` });
 
 // only locks can make a roll fail by design; with none, it is an unexpected failure, so the locks are not blamed
 function renderRollFailure(explain) {
     if (!state.locked.size)
-        return explain({ kind: "error", title: "Couldn't make a name.", text: "Try rolling again." });
+        return explain({ kind: "error", title: "Couldn’t make a name.", text: "Try rolling again." });
     explain({
         kind: "error",
         title: "No name fits the locked parts.",
@@ -310,40 +306,38 @@ function handlePartChoice(key) {
     const current = state.result;
     const part = current.parts.find((p) => p.key === key);
     const generator = state.generatorFor(current.subrace);
-    const choices = attempt(() => generator.optionsFor(current, key));
-    const isSurname = part.section === SECTION.FAMILY;
-    const isWholeSurname = isSurname && part.kind === KIND.WHOLE;
-    const other = isSurname ? generator.getSurnameSwitchOptions?.(current, state.locked, options()) : null;
-    const own = {
-        kind: isWholeSurname ? "published" : "constructed",
-        options: choices || [],
-        selected: true,
-        onPick: guarded((choice) => {
-            const result = attempt(() => generator.generatePartChange(current, key, choice));
-            if (result === current) return;
-            if (!result) return renderCardMessage(unavailable("choice"));
-            setResult(result, { remember: false, focus: { key, control: "text" } });
-            track("component_selected", usage({ ...formatComponentUsage(part), component_origin: originOf(choice) }));
-        })
-    };
-    const switchTo = other && {
-        kind: other.kind,
-        options: other.options,
-        onPick: guarded((choice) => {
-            const result = attempt(() => generator.generateSurnameChange(current, choice, options()));
-            if (!result) return renderCardMessage(unavailable("surname"));
-            setResult(result, { remember: false, focus: { key: choice.key, control: "text" } });
-            track("surname_kind_changed", usage({ surname_kind: other.kind }));
-        })
-    };
-    const tabs = [own, switchTo]
-        .filter((tab) => tab?.options.length)
-        .sort((a, b) => SURNAME_KINDS.indexOf(a.kind) - SURNAME_KINDS.indexOf(b.kind))
-        .map((tab) => ({ ...tab, label: tab.kind === "published" ? "Published" : "Constructed" }));
+    const tabs = getPartTabs(generator, current, key)
+        .filter((tab) => tab.options.length)
+        .map((tab) => ({
+            ...tab,
+            onPick: guarded((tab.isCurrent ? choosePart : chooseKind)(generator, current, part, tab))
+        }));
     if (!tabs.length) return;
     track("component_picker_opened", usage(formatComponentUsage(part)));
     openPartPicker(tabs, part);
 }
+
+// a part with one kind has one tab, its options
+function getPartTabs(generator, current, key) {
+    const tabs = generator.getPartTabs?.(current, key, state.locked, options()) ?? [];
+    if (tabs.length) return tabs;
+    return [{ options: attempt(() => generator.optionsFor(current, key)) || [], isCurrent: true }];
+}
+
+const choosePart = (generator, current, part) => (choice) => {
+    const result = attempt(() => generator.generatePartChange(current, part.key, choice));
+    if (result === current) return;
+    if (!result) return renderCardMessage(unavailable("choice"));
+    setResult(result, { remember: false, focus: { key: part.key, control: "text" } });
+    track("component_selected", usage({ ...formatComponentUsage(part), component_origin: originOf(choice) }));
+};
+
+const chooseKind = (generator, current, part, tab) => (choice) => {
+    const result = attempt(() => generator.generateKindChange(current, part.key, choice, options()));
+    if (!result) return renderCardMessage(unavailable("choice"));
+    setResult(result, { remember: false, focus: { key: choice.key, control: "text" } });
+    track("part_kind_changed", usage({ component_position: SECTION_ANALYTICS[part.section], part_kind: tab.kind }));
+};
 
 // only a roll joins the history
 function handleStructureChange(control) {
@@ -352,12 +346,9 @@ function handleStructureChange(control) {
         generator.generateStructureChange(state.result, control, { ...options(), locked: state.locked })
     );
     if (!changed) return renderCardMessage(unavailable("change"));
-    const wasOn = state.controls.find((c) => c.control === control)?.on;
+    const { on: wasOn, analytics } = state.controls.find((c) => c.control === control);
     setResult(changed, { remember: false });
-    track(
-        "name_structure_changed",
-        usage({ structure_control: STRUCTURE_CONTROLS[control].analytics, structure_value: wasOn ? "off" : "on" })
-    );
+    track("name_structure_changed", usage({ structure_control: analytics, structure_value: wasOn ? "off" : "on" }));
     focusStructure(control);
 }
 

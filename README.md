@@ -1,6 +1,6 @@
 # Faerûn Name Generator
 
-Elf and dwarf names for Dungeons & Dragons, built from official and licensed Forgotten Realms material and the naming
+Elf, dwarf and orc names for Dungeons & Dragons, built from official and licensed Forgotten Realms material and the naming
 systems published for them, with the meaning and sources of every component shown.
 
 **Live site:** [espruar.com](https://espruar.com)
@@ -9,14 +9,14 @@ systems published for them, with the meaning and sources of every component show
 
 ## Using the generator
 
-Choose a gender (unisex, female or male) and a species and its lineage (elf: sun, moon, wood or drow; dwarf: shield, gold, wild or duergar), then press
+Choose a gender (unisex, female or male) and a species and its lineage (elf: sun, moon, wood or drow; dwarf: shield, gold, wild or duergar; orcs have one lineage), then press
 **Roll Name** or the spacebar.
 
 - **Meanings above the name:** each word shows what its components mean. A family name published with a translation
   (such as Galanodel, "Moonwhisper") shows that translation.
 - **Choose a component:** tap any component of a name to see every option that fits, with its meaning or source.
 - **Lock a component:** lock it to keep it while the rest of the name changes.
-- **Expanded Variety:** the wand mixes in components taken from published Forgotten Realms names. Their meanings are
+- **Wild Magic:** the wand mixes in components taken from published Forgotten Realms names. Their meanings are
   unknown and marked as such.
 - **Roll 10 More, History and Saved names:** history and saved names are kept only in your browser.
 - **Name meanings and sources:** the breakdown under each name lists every component with its meaning or the
@@ -24,7 +24,7 @@ Choose a gender (unisex, female or male) and a species and its lineage (elf: sun
   and the books of those names. Creator credits are marked as Ed Greenwood's own.
 
 Each name is also shown in its people's script: elf names in Espruar, the elven alphabet (drow names in the High Drowic
-font), and dwarf names in Dethek, the dwarven runes.
+font), and dwarf and orc names in Dethek, the dwarven runes, which also write the Orc language.
 
 ## How names are built
 
@@ -40,7 +40,7 @@ _The Drow of the Underdark_ (2e) are respected: no names resembling drow deities
 houses beginning with the "L" sound of Lolth (the published houses keep their printed spellings, and ten begin with L).
 
 **Dwarves.** A dwarf's first name belongs to the clan (_Player's Handbook_, 5e), so first names are published
-Forgotten Realms dwarf names by default. With Expanded Variety on, new ones are built from the dwarven name tables in
+Forgotten Realms dwarf names by default. With Wild Magic on, new ones are built from the dwarven name tables in
 _Races of Stone_ (3.5e), first published in _Dragon_ #261, or for duergar from the tables in _Dragon_ #281, each
 component with its meaning. Dwarf names are female or male, with no unisex option. Shield and gold dwarves take
 published clan names, favoring those the sources tie to their lineage, and sometimes a phrase such as "son of," "daul
@@ -48,7 +48,15 @@ of" or "of Gauntlgrym" (_Dwarves Deep_, 2e); a gold dwarf may carry two. Wild dw
 published names and components cut from them. Duergar take published duergar clan names and may use "Than," "child
 of" (_Dragon_ #281).
 
-**Sources.** About 3,500 published elf names and 3,150 dwarf names from about 840 books and magazines:
+**Orcs.** Orcs use proper names only when they need to (_Forgotten Realms Campaign Setting_, 2e), so first names are
+published orc names by default, female, male or (for unisex) printed with no sex. About half carry a second name: a
+published surname (_Forgotten Realms Campaign Setting_, 3e) or an epithet given by tribe mates (_Volo's Guide to
+Monsters_, 5e), added or removed with the + button and switched in its picker. Orc names have no published meanings.
+With Wild Magic on, new first names join the start and end of published orc names, no longer than published
+ones, and female names may be made from published male names by the endings of the pairs in _Sons of Gruumsh_ (3.5e).
+There are no orc lineages; orogs are among the orcs.
+
+**Sources.** About 3,700 published elf names, 3,200 dwarf names and 590 orc names from about 980 books and magazines:
 official and licensed
 Forgotten Realms material and setting-neutral core rulebooks. Fan products and community-written content (such as Dungeon Masters
 Guild titles) are not used. A small number of names come from Ed Greenwood, who created the Forgotten Realms: his
@@ -57,14 +65,13 @@ the page.
 
 **How many names.** Counting every name shape, every component that fits each slot and every family name, the elf name
 tables alone allow over a quadrillion theoretically possible combinations (about 1.8 quadrillion for unisex names).
-With Expanded Variety on, that rises past 300 quintillion for unisex names and past 15 sextillion for female or male
+With Wild Magic on, that rises past 300 quintillion for unisex names and past 15 sextillion for female or male
 names. The count multiplies slot choices, so a few spellings repeat.
 
 ## Species
 
-Version 4 is a ground-up rebuild. Elves and dwarves are available. Other species (gnomes, halflings and
-orcs) are not available while each is reviewed against published sources; they will return as they meet the same
-standard.
+Version 4 is a ground-up rebuild. Elves, dwarves and orcs are available. Other species (gnomes and halflings) are
+not available while each is reviewed against published sources; they will return as they meet the same standard.
 
 ---
 

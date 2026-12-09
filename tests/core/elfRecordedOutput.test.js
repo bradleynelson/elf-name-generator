@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { changeSurnameKind, otherSurnameKind } from "../helpers/results.js";
 import { createGeneratorFor } from "../../js/core/generators.js";
 import { getLocks, KIND } from "../../js/core/nameStructure.js";
 import { SPECIES } from "../../js/core/species.js";
@@ -37,6 +38,9 @@ const attempt = (build) => {
     }
 };
 
+// the words each control carries are checked on their own (structureControlsAgree.test.js)
+const recordedControl = ({ control, on }) => ({ control, on });
+
 // A roll (styles cycled, Wild Magic every other one), each part's picker list and an edit, re-rolls with about
 // half the parts locked, every structure change offered and up to two surname switches.
 function recordRoll(lineage, index) {
@@ -57,16 +61,16 @@ function recordRoll(lineage, index) {
     row.locked = attempt(() => generator.generate({ ...settings, locks }));
     row.reshaped = attempt(() => generator.generate({ ...settings, locks, reshape: true }));
     const changeOptions = { locked, expanded: settings.expanded, random };
-    row.controls = generator.getStructureControls(roll, locked, changeOptions);
+    row.controls = generator.getStructureControls(roll, locked, changeOptions).map(recordedControl);
     row.changes = row.controls.map(({ control }) =>
         canonical(generator.generateStructureChange(roll, control, changeOptions))
     );
-    const surnames = generator.getSurnameSwitchOptions(roll, locked, changeOptions);
+    const surnames = otherSurnameKind(generator, roll, locked, changeOptions);
     row.surnameKind = surnames.kind;
     row.surnameOptions = surnames.options.map(option);
     row.surnameChanges = surnames.options
         .slice(0, 2)
-        .map((choice) => canonical(generator.generateSurnameChange(roll, choice, changeOptions)));
+        .map((choice) => canonical(changeSurnameKind(generator, roll, choice, changeOptions)));
     const fingerprint = createHash("sha1").update(JSON.stringify(row)).digest("hex").slice(0, 16);
     return [roll.name, fingerprint];
 }
@@ -97,10 +101,10 @@ function recordSaved(saved) {
                 return generator.generate({ reshape: true, locks, random });
             })
         ),
-        controls: attempt(() => generator.getStructureControls(result, none, { random })),
+        controls: attempt(() => generator.getStructureControls(result, none, { random }).map(recordedControl)),
         surnames: attempt(() => {
-            const { kind, options } = generator.getSurnameSwitchOptions(result, none, { random });
-            const changed = options[0] && generator.generateSurnameChange(result, options[0], { random });
+            const { kind, options } = otherSurnameKind(generator, result, none, { random });
+            const changed = options[0] && changeSurnameKind(generator, result, options[0], { random });
             return { kind, options: options.map(option), changed };
         })
     };

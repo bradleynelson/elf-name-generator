@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { changeSurnameKind, otherSurnameKind } from "../helpers/results.js";
 import { ElfNameGenerator } from "../../js/core/ElfNameGenerator.js";
 import { ELF_LINEAGE_RULES } from "../../js/core/elfLineages.js";
 import { fixedRandom, seededRandom, sample } from "../helpers/random.js";
-import { isSamePart } from "../../js/core/nameStructure.js";
+import { getLocks, isSamePart } from "../../js/core/nameStructure.js";
 import { SPECIES } from "../../js/core/species.js";
 import { readTable } from "../../js/core/nameTables.js";
 import {
@@ -224,7 +225,7 @@ describe("ElfNameGenerator with the published tables", () => {
 
     it("keeps locked table parts in their places and re-rolls the rest", () => {
         const gen = elfGenerator(data);
-        const first = sample(gen, 50).find((r) => part(r, "family"));
+        const first = sample(gen, 50).find((r) => part(r, "family") && part(r, "t1"));
         const locks = { shape: first.shape, t0: part(first, "t0"), family: part(first, "family") };
         const next = sample(gen, 20, { locks });
         next.forEach((r) => {
@@ -251,7 +252,7 @@ describe("ElfNameGenerator with the published tables", () => {
             const options = gen.optionsFor(result, key);
             const shared = new Set(suffixes.filter(isShared).flatMap((s) => s.male));
             expect(options.map((o) => o.text)).toContain(part(result, key).text);
-            const locks = { ...Object.fromEntries(result.parts.map((p) => [p.key, p])), shape: result.shape };
+            const locks = getLocks(result, new Set(result.parts.map((p) => p.key)));
             options.forEach((option) => {
                 expect(shared.has(option.text)).toBe(true);
                 const chosen = gen.generate({
@@ -351,7 +352,9 @@ describe("ElfNameGenerator structure controls", () => {
         const shorter = gen.generateStructureChange(before, "given", { locked: new Set(["t1"]), random: random() });
         expect(shorter.shape.join()).toBe(SHORT);
         expect(textsOf(shorter, "t")).toEqual(textsOf(before, "t").slice(0, 2));
-        expect(gen.generateStructureChange(before, "given", { locked: new Set(["t2"]) })).toBeNull();
+        expect(
+            gen.generateStructureChange(before, "given", { locked: new Set(["t2"]), random: seededRandom(1) })
+        ).toBeNull();
     });
 
     it("adds and removes a compound name, keeping the first name and surname", () => {
@@ -369,9 +372,13 @@ describe("ElfNameGenerator structure controls", () => {
         const long = pick(shaped(LONG));
         const compound = gen.generateStructureChange(long, "compound", { random: random() });
         expect(textsOf(compound, "t").slice(0, 2)).toEqual(textsOf(long, "t").slice(0, 2));
-        expect(gen.generateStructureChange(long, "compound", { locked: new Set(["t2"]) })).toBeNull();
+        expect(
+            gen.generateStructureChange(long, "compound", { locked: new Set(["t2"]), random: seededRandom(1) })
+        ).toBeNull();
         // a locked slot of the compound name keeps it from being removed
-        expect(gen.generateStructureChange(compound, "compound", { locked: new Set(["t4"]) })).toBeNull();
+        expect(
+            gen.generateStructureChange(compound, "compound", { locked: new Set(["t4"]), random: seededRandom(1) })
+        ).toBeNull();
     });
 
     it("lengthens and shortens a table-built surname without touching the first name", () => {
@@ -402,7 +409,7 @@ describe("ElfNameGenerator structure controls", () => {
         expect(gen.generateStructureChange(pick(shaped(SHORT)), "height", { random: random() })).toBeNull();
     });
 
-    it("keeps every change it offers within the length rules (11 letters a word, apart from published surnames)", () => {
+    it("keeps every change it offers within the length rules (13 letters a word, apart from published surnames)", () => {
         sample(gen, 150).forEach((r) => {
             controls(r).forEach(({ control }) => {
                 const changed = gen.generateStructureChange(r, control, { random: random() });
@@ -411,8 +418,8 @@ describe("ElfNameGenerator structure controls", () => {
                     .slice(0, changed.familyShape ? undefined : -1) // a published surname has no length rule
                     .forEach((name) => {
                         const word = name.split("'").at(-1); // the length rules apply after an apostrophe
-                        expect(word.length).toBeGreaterThanOrEqual(4);
-                        expect(word.length).toBeLessThanOrEqual(11);
+                        expect(word.length).toBeGreaterThanOrEqual(3);
+                        expect(word.length).toBeLessThanOrEqual(13);
                     });
                 const letters = (text) => text.replace(/[ ']/g, "").toLowerCase();
                 expect(letters(changed.name)).toBe(letters(changed.parts.map((p) => p.text).join("")));
@@ -487,17 +494,18 @@ describe("ElfNameGenerator part changes (the picker)", () => {
                     { text: "al", meaning: "Sea" },
                     { text: "ah", meaning: "Wind" }
                 ],
-                suffixes: [{ male: ["ranela"], female: ["ranela"], meaning: "Woman" }],
+                // "ah" + "a" + "ranelaro" would have six syllables, one more than any published name
+                suffixes: [{ male: ["ranelaro"], female: ["ranelaro"], meaning: "Woman" }],
                 joinClusters: ["lr", "hl", "hlr"]
             })
         );
         const before = roll(gen);
-        expect(before.name).toBe("Alranela Starym");
+        expect(before.name).toBe("Alranelaro Starym");
         const ah = option(gen, before, "t0", "ah");
         expect(ah).toBeDefined();
         const changed = gen.generatePartChange(before, "t0", ah);
-        expect(changed.name).toBe("Ahlranela Starym");
-        expect(changed.parts.map((p) => p.text)).toEqual(["ah", "l", "ranela", "Starym"]);
+        expect(changed.name).toBe("Ahlranelaro Starym");
+        expect(changed.parts.map((p) => p.text)).toEqual(["ah", "l", "ranelaro", "Starym"]);
     });
 
     it("keeps the other parts, the shape and a joining letter that still fits", () => {
@@ -512,9 +520,10 @@ describe("ElfNameGenerator part changes (the picker)", () => {
             })
         );
         const before = roll(gen, 0.5);
-        expect(before.name).toBe("Ahera Starym");
+        const letter = before.parts[1].text;
+        expect(before.parts.map((p) => p.text)).toEqual(["ah", letter, "ra", "Starym"]);
         const changed = gen.generatePartChange(before, "t1", option(gen, before, "t1", "ri"));
-        expect(changed.name).toBe("Aheri Starym");
+        expect(changed.name).toBe(`Ah${letter}ri Starym`);
         expect(changed.shape).toEqual(before.shape);
         expect(part(changed, "t0")).toEqual(part(before, "t0"));
         expect(part(changed, "family")).toEqual(part(before, "family"));
@@ -561,7 +570,7 @@ describe("ElfNameGenerator part changes (the picker)", () => {
             fixture({
                 prefixes: [
                     { text: "al", meaning: "Sea" },
-                    { text: "a", meaning: "Star" }
+                    { text: "alalalalalala", meaning: "Star" }
                 ],
                 familyNames: [family("Starym"), family("Amakiir")]
             })
@@ -569,8 +578,8 @@ describe("ElfNameGenerator part changes (the picker)", () => {
         const before = roll(gen);
         const amakiir = option(gen, before, "family", "Amakiir");
         expect(gen.generatePartChange(before, "family", amakiir).name).toBe("Alra Amakiir");
-        const short = { ...part(before, "t0"), text: "a", meaning: "Star" };
-        expect(gen.generatePartChange(before, "t0", short)).toBeNull();
+        const long = { ...part(before, "t0"), text: "alalalalalala", meaning: "Star" };
+        expect(gen.generatePartChange(before, "t0", long)).toBeNull();
         expect(optionsFor(gen, before, "t0").map((o) => o.text)).toEqual(["al"]);
     });
 });
@@ -583,11 +592,11 @@ describe("ElfNameGenerator surname switch", () => {
 
     it("switches a constructed surname to a chosen published one, keeping the first name", () => {
         const before = constructed();
-        const { kind, options } = gen.getSurnameSwitchOptions(before);
+        const { kind, options } = otherSurnameKind(gen, before);
         expect(kind).toBe("published");
         expect(options.length).toBeGreaterThan(20);
         const choice = options[3];
-        const after = gen.generateSurnameChange(before, choice);
+        const after = changeSurnameKind(gen, before, choice);
         expect(firstName(after)).toBe(firstName(before));
         expect(after.name.endsWith(choice.text.charAt(0).toUpperCase() + choice.text.slice(1))).toBe(true);
         expect(after.familyShape).toBeUndefined();
@@ -596,11 +605,11 @@ describe("ElfNameGenerator surname switch", () => {
 
     it("builds a constructed surname from a chosen prefix, keeping the first name, so its parts can be picked and locked", () => {
         const before = published();
-        const { kind, options } = gen.getSurnameSwitchOptions(before);
+        const { kind, options } = otherSurnameKind(gen, before);
         expect(kind).toBe("constructed");
         expect(options.length).toBeGreaterThan(20);
         const choice = options[5];
-        const after = gen.generateSurnameChange(before, choice);
+        const after = changeSurnameKind(gen, before, choice);
         expect(firstName(after)).toBe(firstName(before));
         expect(part(after, "n0").text).toBe(choice.text);
         expect(after.familyShape).toBeDefined();
@@ -608,15 +617,13 @@ describe("ElfNameGenerator surname switch", () => {
     });
 
     it("offers no switch when it would drop a locked part", () => {
-        expect(gen.getSurnameSwitchOptions(constructed(), new Set(["n1"])).options).toEqual([]);
-        expect(gen.getSurnameSwitchOptions(published(), new Set(["family"])).options).toEqual([]);
+        expect(otherSurnameKind(gen, constructed(), new Set(["n1"])).options).toEqual([]);
+        expect(otherSurnameKind(gen, published(), new Set(["family"])).options).toEqual([]);
     });
 
     it("lists only prefixes that can build a surname", () => {
         const before = published();
-        gen.getSurnameSwitchOptions(before).options.forEach((o) =>
-            expect(gen.generateSurnameChange(before, o)).not.toBeNull()
-        );
+        otherSurnameKind(gen, before).options.forEach((o) => expect(changeSurnameKind(gen, before, o)).not.toBeNull());
     });
 });
 
@@ -639,7 +646,7 @@ describe("ElfNameGenerator long names", () => {
             .slice(0, 60)
             .flatMap((t0, i) => roll(30, 100 + i, { shape: unlocked[0].shape, t0 }));
         expect(locked.length).toBe(1800);
-        // about 10% of published names have four syllables (Inferred); without the keep-30% preference the three-component
+        // about 7% of published names have four syllables (Inferred); without the long-word preference the three-component
         // shape would give roughly 40% (measured on this sample), so the upper bound shows the preference is applied
         expect(longShare(unlocked)).toBeGreaterThan(0.05);
         expect(longShare(unlocked)).toBeLessThan(0.3);
@@ -676,6 +683,7 @@ describe("ElfNameGenerator rule guards", () => {
             const odd = { ...result, parts: [...result.parts, { key: "at1", role: "suffix", text: "ra" }] };
             expect(small.optionsFor(odd, "at1")).toEqual([]);
             expect(small.optionsFor(result, "t9")).toEqual([]);
+            expect(small.getPartTabs(result, "t9")).toEqual([]);
         });
 
         it("offers prefixes for a prefix slot and the gender's suffix forms for a suffix slot, surnames included", () => {
@@ -748,8 +756,8 @@ describe("ElfNameGenerator rule guards", () => {
             });
             const published = sample(gen, 300).filter((r) => !r.familyShape && r.parts.at(-1).key === "family");
             published.slice(0, 20).forEach((r, i) => {
-                const { options } = gen.getSurnameSwitchOptions(r);
-                const changed = gen.generateSurnameChange(r, options[i], { random: seededRandom(i) });
+                const { options } = otherSurnameKind(gen, r);
+                const changed = changeSurnameKind(gen, r, options[i], { random: seededRandom(i) });
                 changed.parts.forEach((p) => expect(p.method).not.toBe("split"));
             });
         });
@@ -757,7 +765,10 @@ describe("ElfNameGenerator rule guards", () => {
         it("lengthen a table surname to exactly the long shape, whatever the draws", () => {
             // the + is offered only when the longer surname builds (some would be a published family name, or join
             // badly whatever the suffix), so only those are pressed
-            const offersLonger = (r) => gen.getStructureControls(r).some((c) => c.control === "surname");
+            const offersLonger = (r) =>
+                gen
+                    .getStructureControls(r, new Set(), { random: seededRandom(1) })
+                    .some((c) => c.control === "surname");
             const shorts = tableSurnamed(sample(gen, 400)).filter(offersLonger).slice(0, 30);
             expect(shorts.length).toBe(30);
             shorts.forEach((r, i) => {
@@ -795,9 +806,9 @@ describe("ElfNameGenerator rule guards", () => {
 
         it("offer the published surnames unless a surname component is locked", () => {
             const before = tableSurnamed(sample(gen, 300))[0];
-            const open = gen.getSurnameSwitchOptions(before, new Set(["t0", "t1"]));
+            const open = otherSurnameKind(gen, before, new Set(["t0", "t1"]));
             expect(open.options.length).toBe(familyNames.length);
-            expect(gen.getSurnameSwitchOptions(before, new Set(["n0"])).options).toEqual([]);
+            expect(otherSurnameKind(gen, before, new Set(["n0"])).options).toEqual([]);
         });
 
         it("mix a split component into a slot when the draw falls well under the share, and not when well above it", () => {
@@ -826,11 +837,10 @@ describe("ElfNameGenerator rule guards", () => {
             twoPart(sample(elfGenerator(tiny()), 20)).forEach((r) => expect(r).not.toHaveProperty("published"));
         });
 
-        // Inferred: published names have 2-4 syllables (vowel groups).
+        // Inferred: published names have 1-5 syllables (vowel groups).
         it.each([
             ["no vowel", "bld", "nr", "bldnr"],
-            ["one vowel group", "bal", "dn", "ldn"],
-            ["five vowel groups", "ilanu", "rimo", "ur"]
+            ["six vowel groups", "ilanu", "rimora", "ur"]
         ])("are refused when a word has %s", (_, prefix, suffix, cluster) => {
             const refused = elfGenerator(
                 tiny({
@@ -856,9 +866,9 @@ describe("ElfNameGenerator rule guards", () => {
         );
 
         it("refuses a four-syllable word when the draw is at or above the keep share, and keeps it below", () => {
-            // the keep share is 0.3 (Chosen): a draw of exactly 0.3 is not "under" it
-            expect(syllables(firstWord(fourSyllables.generate({ random: () => 0.29 })))).toBe(4);
-            expect(() => fourSyllables.generate({ random: () => 0.3 })).toThrow(/unlocking/);
+            // the keep share is 0.1 (elfLineages.js): a draw of exactly 0.1 is not "under" it
+            expect(syllables(firstWord(fourSyllables.generate({ random: () => 0.09 })))).toBe(4);
+            expect(() => fourSyllables.generate({ random: () => 0.1 })).toThrow(/unlocking/);
         });
 
         it("applies only to four syllables: shorter words are kept whatever the draw", () => {
@@ -866,8 +876,8 @@ describe("ElfNameGenerator rule guards", () => {
         });
 
         it("thins out four-syllable first names and table surnames on every roll", () => {
-            // Half the endings make three syllables and half four (longer shapes are too long): kept at 0.3, four syllables are
-            // about 23%, 50% without the preference. Many entries keep the five-name memory from evening out the odds.
+            // Half the endings make three syllables and half four (longer shapes are too long): 50% four syllables without
+            // the preference, far fewer with it. Many entries keep the five-name memory from evening out the odds.
             const gen = elfGenerator(
                 tiny({
                     prefixes: ["bal", "dor", "fen", "gal", "hin", "mar"].map((text) => ({ text, meaning: "" })),
@@ -901,7 +911,7 @@ describe("ElfNameGenerator with no published family names or approved words", ()
         const gen = sunElfGenerator(bare);
         const results = sample(gen, 100);
         results.forEach((r) => expect(r.familyShape).toBeDefined());
-        expect(gen.getSurnameSwitchOptions(results[0])).toEqual({ kind: "published", options: [] });
+        expect(otherSurnameKind(gen, results[0])).toEqual({ kind: "published", label: "Published", options: [] });
         expect(gen.optionsFor(results[0], "family")).toEqual([]);
     });
 
@@ -1030,9 +1040,13 @@ describe("ElfNameGenerator rules checked with fixed draws", () => {
     });
 
     describe("first names", () => {
-        it("refuses a word under four letters and keeps one of exactly eleven", () => {
-            expect(() => withRows("a", "ra").generate({ random: () => 0.1 })).toThrow(/unlocking/);
-            expect(firstWord(withRows("bel", "ranthiel").generate({ random: () => 0.1 }))).toBe("Belranthiel");
+        // the range of published elf first names (lineages.test.js holds it to the data)
+        it("refuses a word under three letters or over thirteen, and keeps one of exactly three or thirteen", () => {
+            expect(() => withRows("a", "r").generate({ random: () => 0.1 })).toThrow(/unlocking/);
+            expect(() => withRows("bel", "ranthielasa").generate({ random: () => 0.1 })).toThrow(/unlocking/);
+            expect(firstWord(withRows("a", "ra").generate({ random: () => 0.05 }))).toBe("Ara");
+            // a long word, kept on a draw under the keep share
+            expect(firstWord(withRows("bel", "ranthielas").generate({ random: () => 0.05 }))).toBe("Belranthielas");
         });
 
         it("uses each of Dragon #251's joining letters where it is one that joins cleanly", () => {
@@ -1132,8 +1146,12 @@ describe("ElfNameGenerator gives up after exactly 300 attempts", () => {
             const before = names.find((r) => !r.familyShape && r.parts.at(-1).key === "family");
             rolled = {
                 before,
-                choice: gen.getSurnameSwitchOptions(before).options[0],
-                changeable: names.find((r) => gen.getStructureControls(r).some((c) => c.control === "given"))
+                choice: otherSurnameKind(gen, before).options[0],
+                changeable: names.find((r) =>
+                    gen
+                        .getStructureControls(r, new Set(), { random: seededRandom(1) })
+                        .some((c) => c.control === "given")
+                )
             };
         }
         return rolled;
@@ -1154,7 +1172,7 @@ describe("ElfNameGenerator gives up after exactly 300 attempts", () => {
 
     it("when a surname cannot be built", () => {
         const { before, choice } = real();
-        expect(never.generateSurnameChange(before, choice, { random: fixedRandom(0.5) })).toBeNull();
+        expect(changeSurnameKind(never, before, choice, { random: fixedRandom(0.5) })).toBeNull();
     });
 });
 
@@ -1227,6 +1245,60 @@ describe("ElfNameGenerator composed family names and Wild Magic", () => {
 
         it("takes none without it", () => {
             expect(splitFamilyParts({}).length).toBe(0);
+        });
+
+        it("switches to a constructed surname that only a split ending completes, and only with Wild Magic", () => {
+            // "lr" joins cleanly, so the table builds only Alra and Alrara, both published houses: every table-only
+            // surname is refused
+            const houses = [family("Alra"), family("Alrara"), family("Moonwhisper"), family("Sunsong")];
+            const blocked = fixture({ familyNames: houses });
+            const familySplit = { ...cutFamily, joins: [{ text: "lr", from: ["Moonwhisper"] }] };
+            const blockedGen = elfGenerator({ ...blocked, split: { ...blocked.split, family: familySplit } });
+            const named = sample(blockedGen, 100).find((r) => part(r, "family"));
+            const switchWith = (expanded) => ({ expanded, random: seededRandom(1) });
+            expect(otherSurnameKind(blockedGen, named, new Set(), switchWith(false)).options).toEqual([]);
+            const { options } = otherSurnameKind(blockedGen, named, new Set(), switchWith(true));
+            expect(options.map((o) => o.text)).toEqual(["al", "Moon", "Sun"]);
+            const after = changeSurnameKind(blockedGen, named, options[0], switchWith(true));
+            expect(after.parts.some((p) => p.section === "family" && p.method === "split")).toBe(true);
+        });
+
+        it("offers the split openings that can build a surname on the Constructed tab, only with Wild Magic", () => {
+            const named = sample(gen, 100).find((r) => part(r, "family"));
+            const switchWith = (expanded) => ({ expanded, random: seededRandom(1) });
+            const texts = (expanded) =>
+                otherSurnameKind(gen, named, new Set(), switchWith(expanded)).options.map((o) => [
+                    o.text,
+                    o.method === "split" ? "split" : "table"
+                ]);
+            expect(texts(false)).toEqual([["al", "table"]]);
+            expect(texts(true)).toEqual([
+                ["al", "table"],
+                ["Moon", "split"],
+                ["Sun", "split"]
+            ]);
+            const moon = otherSurnameKind(gen, named, new Set(), switchWith(true)).options[1];
+            const after = changeSurnameKind(gen, named, moon, switchWith(true));
+            expect(part(after, "n0")).toEqual(moon);
+        });
+
+        it("builds the surname from the prefix chosen when every draw fails", () => {
+            // as above, with two table prefixes; a draw at 0.9999 always takes the table ending, so the search builds it
+            const houses = ["Alra", "Alrara", "Elra", "Elrara", "Moonwhisper", "Sunsong"].map((h) => family(h));
+            const blocked = fixture({ familyNames: houses, prefixes: [{ text: "el" }, { text: "al" }] });
+            const familySplit = { ...cutFamily, joins: [{ text: "lr", from: ["Moonwhisper"] }] };
+            const blockedGen = elfGenerator({ ...blocked, split: { ...blocked.split, family: familySplit } });
+            const named = sample(blockedGen, 100).find((r) => part(r, "family"));
+            const lastEveryTime = { expanded: true, random: fixedRandom(0.9999) };
+            const { options } = otherSurnameKind(blockedGen, named, new Set(), lastEveryTime);
+            expect(options.map((o) => o.text)).toEqual(["el", "al", "Moon", "Sun"]);
+            const searched = changeSurnameKind(blockedGen, named, options[1], lastEveryTime);
+            expect(searched.parts.filter((p) => p.section === "family").map((p) => p.text)).toEqual([
+                "al",
+                "a",
+                "song"
+            ]);
+            expect(searched.familyShape).toEqual(["prefix", "suffix"]);
         });
     });
 });
