@@ -43,7 +43,7 @@ export const SPECIES = {
         generatorType: "elven",
         form: "elvish",
         sexes: [SEX.NEUTRAL, SEX.FEMALE, SEX.MALE],
-        dataFile: "data/elfNames.json?v=4.5.0",
+        dataFile: "data/elfNames.json?v=4.5.1",
         script: ESPRUAR,
         lineages: [
             // Chosen (2026-11-23): no longer offered, so every name has a lineage; kept so names saved with it still show
@@ -88,7 +88,7 @@ export const SPECIES = {
         sexes: [SEX.FEMALE, SEX.MALE],
         meaningsNote:
             "No book gives the meaning of a dwarf’s first name or clan name. Only names built from the dwarven name tables (Wild Magic Mode) show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.5.0",
+        dataFile: "data/dwarfNames.json?v=4.5.1",
         script: DETHEK,
         lineages: [
             {
@@ -140,7 +140,7 @@ export const SPECIES = {
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.5.0",
+        dataFile: "data/orcNames.json?v=4.5.1",
         script: ORC_DETHEK,
         // Chosen: no Realms source names orc peoples differently, so orogs count as orcs and there is one lineage
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],

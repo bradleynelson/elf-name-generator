@@ -15,6 +15,7 @@ import {
     setWide,
     textOf
 } from "./helpers/page.js";
+import { readStylesheet } from "./helpers/files.js";
 import { drowSavedBy415, savedBy415 } from "./helpers/storedNames.js";
 import { getSpeciesName, SPECIES } from "../js/core/species.js";
 
@@ -664,9 +665,16 @@ describe("orcs", () => {
     const lineageWords = () => $("pickerLineage").closest(".name-picker-group");
 
     it("offers every gender and no lineage choice, ending the sentence after the species", () => {
-        expect(lineageWords().hidden).toBe(false);
+        const sheet = document.createElement("style");
+        sheet.textContent = readStylesheet();
+        document.head.append(sheet);
+        const shown = () => getComputedStyle($("pickerLineage")).visibility !== "hidden";
+        expect(shown()).toBe(true);
         choose("pickerSpecies", "orc");
-        expect(lineageWords().hidden).toBe(true);
+        expect(shown()).toBe(false);
+        // the lineage words keep their space, so the controls before them stay put when the species changes
+        expect(lineageWords().hidden).toBe(false);
+        expect(getComputedStyle(lineageWords()).display).not.toBe("none");
         expect([...$("pickerSex").options].filter((o) => !o.hidden).map((o) => o.value)).toEqual([
             "neutral",
             "feminine",
@@ -674,7 +682,7 @@ describe("orcs", () => {
         ]);
         expect(sent("species_changed").at(-1)).toMatchObject({ species: "orc", lineage: "orc" });
         choose("pickerSpecies", "elf");
-        expect(lineageWords().hidden).toBe(false);
+        expect(shown()).toBe(true);
     });
 
     it("explains repeats for female orcs, whose published names are few", () => {
