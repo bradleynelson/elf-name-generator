@@ -11,8 +11,8 @@ import {
     NAME_STRUCTURE_CONTROL,
     SECTION,
     surnameStart
-} from "./core/nameStructure.js?v=4.5.0";
-import { getLineage } from "./core/species.js?v=4.5.0";
+} from "./core/nameStructure.js?v=4.5.1";
+import { getLineage } from "./core/species.js?v=4.5.1";
 import {
     $,
     button,
@@ -22,9 +22,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.5.0";
-import { announce } from "./messages.js?v=4.5.0";
-import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.5.0";
+} from "./dom.js?v=4.5.1";
+import { announce } from "./messages.js?v=4.5.1";
+import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.5.1";
 
 // Ed Greenwood's own sources read "from", not "published in"
 const isFromCreator = (sources) => sources?.[0]?.authority === "creator";
@@ -230,7 +230,7 @@ export function renderPickers({ speciesName, lineages, styles, subrace, style, e
     const shown = [...lineagePicker.options].map((option) => option.value);
     if (shown.join() !== lineages.map((lineage) => lineage.value).join()) renderOptions(lineagePicker, lineages);
     // one lineage is no choice: the sentence ends after the species
-    lineagePicker.closest(".name-picker-group").hidden = lineages.length < 2;
+    lineagePicker.closest(".name-picker-group").toggleAttribute("data-no-choice", lineages.length < 2);
     renderSexChoices(styles);
     $("pickerSpecies").value = speciesName;
     lineagePicker.value = subrace;

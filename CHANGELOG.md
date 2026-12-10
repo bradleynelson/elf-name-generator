@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.5.1] - 2026-12-10
+
+### Changed
+
+- The site's edges now look like antique brass trim, as on the panels of old fantasy games: the name card has a raised metal band, buttons, menus and panels have a shaded brass edge, dividers are brass bars, and the site title has a polished metal finish, with the About and Etymology & Realmslore headings in flat brass. Light mode has its own lighter brass. Buttons that are on (Wild Magic, a saved name) and kept name parts are marked in amber in dark mode and a vivid orange in light mode, with small words in a deeper orange so they stay easy to read. Clear and Remove fill with shaded red when hovered. Icons are drawn a little bolder, to sit with the bold button words. In high-contrast (forced colours) mode and in print the trim falls back to plain lines and the title to plain text.
+- The image shown when a link to the site is shared now shows the brass trim.
+- Text sizes follow one consistent scale. Small print is easier to read: section descriptions, the line under each saved or history name, the "Written in Espruar…" line under the runes, hints and the footer are all a little larger. Every section title (More Names, History, Saved Names, About Espruar.com, Etymology & Realmslore) is now the same size and a little larger than before, and the Etymology & Realmslore title has the same space above its divider as About's. In light mode the About title's brass is lit as pale as the Etymology & Realmslore title's. In dark mode the About section's descriptions are slightly brighter, so they meet text contrast.
+
+### Fixed
+
+- Switching species no longer moves the menus in the "I want to make a…" sentence. For orcs, which have no lineage choice, the lineage words are hidden but keep their space, so the gender and species menus stay where they were and the next click lands on the same menu.
+
 ## [4.5.0] - 2026-12-09
 
 ### Added
