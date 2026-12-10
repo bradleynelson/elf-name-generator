@@ -54,19 +54,123 @@
         --color-locked: #f4b733;
         /* at least 4.5:1 on surface and raised */
         --color-bronze: #b4926b;
-        /* body text under a bronze title: a step down, still at least 4.5:1 on the page */
-        --color-bronze-deep: color-mix(in srgb, var(--color-bronze) 85%, var(--color-page));
+        /* body text under a bronze title: a step down, still at least 4.5:1 on the page and the frame */
+        --color-bronze-deep: color-mix(in srgb, var(--color-bronze) 87%, var(--color-page));
         /* titles over that body text: brass lifted toward the text color */
         --color-bronze-bright: color-mix(in srgb, var(--color-bronze) 72%, var(--color-text));
         --color-border: color-mix(in srgb, var(--color-bronze) 60%, var(--color-surface));
+        /* raised metal trim lit from the top left: dark rim, bright ridge, shadowed side */
+        --trim: var(--color-bronze);
+        --trim-edge: color-mix(in srgb, var(--trim) 30%, #000);
+        --trim-dark: color-mix(in srgb, var(--trim) 60%, #000);
+        --trim-bright: color-mix(in srgb, var(--trim) 45%, #fff3d6);
+        /* metal lettering is lit from above in these two colors and shaded in the bronzes */
+        --letter-lit: var(--trim-bright);
+        --letter-crown: color-mix(in srgb, var(--letter-lit) 60%, #fff);
+        /* polished lettering: a bright crown, a dark band across the middle where the metal turns, a lit lower edge; the
+           darkest stop keeps large-text contrast on the page */
+        --metal-text: linear-gradient(
+            var(--letter-crown) 5%,
+            var(--letter-lit) 30%,
+            var(--color-bronze) 48%,
+            var(--color-bronze-deep) 54%,
+            var(--color-bronze) 72%,
+            var(--letter-lit) 100%
+        );
+        /* the runes: a light sheen from top to bottom, every stop a text color the page already reads well in */
+        --metal-rune: linear-gradient(var(--letter-lit) 10%, var(--color-bronze) 60%);
+        /* the letters stand off the page: two stacked 1px edges, then a soft cast shadow */
+        --metal-text-depth: drop-shadow(0 1px 0 var(--trim-dark)) drop-shadow(0 1px 0 var(--trim-edge))
+            drop-shadow(0 3px 3px rgb(0 0 0 / 0.55));
+        /* the destructive buttons' red, shaded like the metal: a lit fill and an edge lit top left */
+        --ruby-fill: linear-gradient(
+            color-mix(in srgb, var(--color-ruby) 75%, var(--color-ruby-light)),
+            var(--color-ruby) 55%,
+            color-mix(in srgb, var(--color-ruby) 60%, var(--color-ruby-dark))
+        );
+        --ruby-edge: linear-gradient(
+            160deg,
+            var(--color-ruby-light),
+            var(--color-ruby) 40%,
+            var(--color-ruby-dark) 75%,
+            var(--color-ruby)
+        );
+        /* a control's edge is one shaded piece: a gradient under a transparent border, lit top left; it never ends darker
+           than the plain border, so the control stays as easy to pick out */
+        --control-fill: var(--color-raised);
+        /* hover: the fill takes a little of the metal, the edge brightens, and a soft glow lifts the control */
+        --control-fill-hover: color-mix(in srgb, var(--color-raised) 82%, var(--trim));
+        --hover-glow: 0 0 4px color-mix(in srgb, var(--trim) 40%, transparent);
+        /* the on/kept colour for edges and glow; text stays in --color-locked, which meets text contrast */
+        --color-on: var(--color-locked);
+        /* a control that is on glows softly in the kept gold, hovered or not */
+        --on-glow: 0 0 6px color-mix(in srgb, var(--color-on) 55%, transparent);
+        /* the on colour where it must hold 3:1 against the page: focus ring, switch outline */
+        --color-on-strong: var(--color-locked);
+        /* the on colour for small words (under 24px, or 18.7px bold), which need 4.5:1 */
+        --color-on-text: var(--color-on-strong);
+        /* keyboard focus in the site's amber: a red ring read as an error */
+        --focus-ring: 2px solid var(--color-on-strong);
+        /* a control that is on: its word and icon glow in the on colour */
+        --on-text-glow: 0 0 6px color-mix(in srgb, var(--color-on) 70%, transparent);
+        --step-hover-ink: var(--trim-edge);
+        --step-border: 1.5px;
+        /* the confirm countdown: the line and the quiet border it runs on */
+        --countdown-line: var(--color-on-strong);
+        --countdown-track: var(--color-border);
+        /* words and icons on the metal-edged controls */
+        --control-ink: var(--color-text);
+        --metal-edge: linear-gradient(160deg, var(--trim-bright), var(--trim) 45%, var(--color-border));
+        --metal-edge-bright: linear-gradient(
+            160deg,
+            color-mix(in srgb, var(--trim-bright) 60%, #fff),
+            var(--trim-bright) 40%,
+            var(--trim)
+        );
+        /* a name component's underline: brass with a sheen across its middle */
+        --metal-line: linear-gradient(90deg, var(--trim), var(--trim-bright) 50%, var(--trim));
+        /* a small control filled with metal: the round + / - on hover */
+        --metal-fill: linear-gradient(160deg, var(--trim-bright), var(--trim) 50%, var(--trim-dark));
+        /* the brass headings' lit and dark stops; headings are large text, so every stop holds 3:1 on the page */
+        --heading-lit: var(--letter-lit);
+        --heading-foot: var(--color-bronze);
+        /* the brass headings are flat metal, lit from above with no bevel */
+        --metal-heading: linear-gradient(180deg, var(--heading-lit), var(--color-bronze) 45%, var(--heading-foot));
+        /* small metal pieces (the divider's diamond, the arrows) shade from a lit top to a darker foot */
+        --caret-light: var(--trim-bright);
+        --caret-dark: var(--trim);
+        /* a divider is a 2px brass bar, shaded from a shadowed top to a lit foot; drawn by a pseudo-element so its
+           free ends can be rounded */
+        --groove-height: 2px;
+        /* the panels' metal edge, which the Lore section's text lines up inside */
+        --panel-edge: 3px;
+        --groove: linear-gradient(var(--trim-edge), var(--trim) 45%, var(--trim-bright));
+        --bevel-pressed: inset 1px 1px 2px color-mix(in srgb, var(--trim-edge) 80%, transparent);
         --font-ui: "Lato", system-ui, sans-serif;
         --font-name: "Dalelands Uncial", Georgia, serif;
-        --color-contour: #363332;
+        --font-espruar: "Espruar", var(--font-name);
+        --font-high-drowic: "High Drowic", var(--font-name);
+        --font-dethek: "Dethek", var(--font-name);
+        --weight-regular: 400;
+        --weight-bold: 700;
+        --style-italic: italic;
+        /* the text roles, each a whole font: WCAG large text is 24px, or 18.66px bold */
+        --text-title: var(--weight-regular) clamp(2rem, 9.6vw, 2.6rem) / 1.2 var(--font-name); /* large */
+        --text-title-wide: var(--weight-regular) 3.55rem / 1.2 var(--font-name); /* large */
+        --text-name: clamp(1.8rem, 4.1cqw, 2.8rem) / 1.2 var(--font-name); /* large */
+        --text-script: 1.4rem / 1.2 var(--font-espruar); /* not large */
+        --text-heading: var(--weight-bold) 1.25rem / 1.2 var(--font-ui); /* large */
+        --text-lead: var(--weight-regular) 1.2rem / 1.4 var(--font-ui); /* not large */
+        --text-body: var(--weight-regular) 1rem / 1.6 var(--font-ui); /* not large */
+        --text-small: var(--weight-regular) 0.9rem / 1.45 var(--font-ui); /* not large */
+        /* Small on a pill: a line box of its own height, so the capitals sit in the middle, not low in a tall line */
+        --text-badge: var(--weight-regular) 0.9rem / 1 var(--font-ui); /* not large */
+        /* a touch of the bronze, so the map reads as gilt lines rather than grey */
+        --color-contour: color-mix(in srgb, var(--color-bronze) 22%, #322f2e);
         --contour-opacity: 0.4;
         --radius: 8px;
         --space: 1rem;
         color-scheme: dark;
-        scrollbar-color: color-mix(in srgb, var(--color-bronze) 75%, transparent) transparent;
     }
 
     @media (prefers-color-scheme: light) {
@@ -81,13 +185,94 @@
             --color-ruby: #9a0b16;
             --color-ruby-light: #b80e1c;
             --color-ruby-dark: #60060e;
-            /* 4.5:1 on the darkest parchment */
-            --color-locked: #8a5a00;
-            --color-bronze: #78592f;
+            /* 4.5:1 on the darkest parchment, the footer */
+            --color-locked: #845600;
+            /* on parchment the active colour is orange, not amber: a yellow dark enough to read turns brown, an orange
+               stays vivid; this is the most yellow orange holding 3:1 everywhere, the glow takes the brightest */
+            --color-on: #ff6a00;
+            --color-on-strong: #c85500;
+            /* the orange holds only 3:1, so small words take a deeper shade of it: 4.5:1 on the hover fill */
+            --color-on-text: #9c4200;
+            /* a glow round the orange word blurred it on parchment; the button's own glow stays */
+            --on-text-glow: 0 0 0 transparent;
+            /* the line ran on the tan border at 1.5:1, so the track is paler */
+            --countdown-track: color-mix(in srgb, var(--color-border) 35%, var(--color-raised));
+            /* the + / - turn light on the darker metal fill */
+            --step-hover-ink: #fffaf0;
+            /* the round + / - ring read faint on parchment at 1.5px */
+            --step-border: 2px;
+            /* the near-black body text stood apart from the gold edges; the bronze is as light as small text can go on
+               the hover fill, the darkest ground a control's word sits on (4.5:1) */
+            --control-ink: var(--color-bronze);
+            --color-bronze: #76572d;
             --color-bronze-deep: color-mix(in srgb, var(--color-bronze) 75%, var(--color-text));
             --color-bronze-bright: var(--color-bronze);
-            --color-contour: #78592f;
+            --color-contour: #86652a;
             --contour-opacity: 0.12;
+            /* dark mode's brass, a shade lighter for the paper: no near-white highlight (it melted into the page) and
+               no near-black shadow (it read as an outline) */
+            --trim: #c4a062;
+            --trim-bright: #ead6a6;
+            /* the palest shadow brass holding 3:1 on every parchment and the hover fill, so lettering and arrows use it */
+            --trim-dark: #946f33;
+            --trim-edge: #a8864c;
+            --letter-lit: var(--trim-dark);
+            --letter-crown: var(--letter-lit);
+            /* the palest brass holding 3:1 on the page, the darker of the grounds the headings sit on */
+            --heading-lit: #9f7c40;
+            --heading-foot: var(--color-bronze-deep);
+            --caret-light: var(--trim-dark);
+            --caret-dark: var(--color-bronze);
+            /* the runes' thin strokes faded on parchment: a hairline stroke thickens them */
+            --rune-stroke: 0.4px var(--color-bronze);
+            /* paper keeps metal textures of its own: dark mode's pale-lit shapes melted into it; this edge is gold at the
+               lit corner with one small glint, then shades down toward the words' bronze */
+            --metal-edge: linear-gradient(
+                160deg,
+                var(--trim),
+                color-mix(in srgb, var(--trim) 70%, var(--trim-bright)) 14%,
+                var(--trim-dark) 45%,
+                color-mix(in srgb, var(--color-bronze) 50%, var(--trim-dark)) 80%,
+                var(--trim-dark)
+            );
+            /* hover deepens the edge: brightening it melted it into the page */
+            --metal-edge-bright: linear-gradient(160deg, var(--trim), var(--trim-dark) 55%, var(--trim-edge));
+            /* the + / - hover fill, dark enough for a light symbol */
+            --metal-fill: linear-gradient(
+                160deg,
+                var(--trim),
+                var(--trim-dark) 60%,
+                color-mix(in srgb, var(--color-bronze) 60%, var(--trim-dark))
+            );
+            /* brushed metal: two glints along the line between gold and shadow */
+            --metal-glint: color-mix(in srgb, var(--trim) 45%, var(--trim-bright));
+            --metal-line: linear-gradient(
+                90deg,
+                var(--trim-dark),
+                var(--trim) 18%,
+                var(--metal-glint) 30%,
+                var(--trim) 42%,
+                var(--trim-dark) 55%,
+                var(--trim) 68%,
+                var(--metal-glint) 80%,
+                var(--trim) 90%,
+                var(--trim-dark)
+            );
+            /* the bar is cut in: shadowed upper half, lit lower half, with the brushed glints along it */
+            --groove:
+                linear-gradient(
+                    90deg,
+                    transparent 10%,
+                    rgb(255 244 214 / 0.5) 32%,
+                    transparent 48%,
+                    rgb(255 244 214 / 0.5) 72%,
+                    transparent 90%
+                ),
+                linear-gradient(var(--trim-dark) 50%, var(--trim) 50%);
+            /* the letters stand off the page: a lit lower edge and a short shadow cast down and right, where dark
+               mode's dark edges read as an outline */
+            --metal-text-depth: drop-shadow(0 1px 0 rgb(255 250 235 / 0.7))
+                drop-shadow(1px 2px 1.5px rgb(70 45 15 / 0.45));
             color-scheme: light;
         }
     }
@@ -103,60 +288,197 @@
         margin: 0;
         background: var(--color-page);
         color: var(--color-text);
-        font: 1rem/1.6 var(--font-ui);
+        font: var(--text-body);
     }
 
     h2 {
-        font-size: 1.15rem;
+        font: var(--text-heading);
         margin: 0;
     }
 
-    /* 4.5:1 or more on every background, both themes */
-    a {
-        color: var(--color-bronze);
+    /* the kept amber at text strength (4.5:1 or more everywhere, both themes), with a brighter amber underline so
+       links stand out from the bronze */
+    a,
+    .privacy-link {
+        color: var(--color-locked);
+        text-decoration-color: color-mix(in srgb, var(--color-on) 70%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.15em;
     }
-    a:hover {
+    a:hover,
+    .privacy-link:hover {
         color: var(--color-text);
     }
 
     button,
     select {
         font: inherit;
-        color: var(--color-text);
-        background: var(--color-raised);
-        border: 1px solid var(--color-border);
+        color: var(--control-ink);
+        /* the fill covers the inside; the metal shows only through the transparent border; a state's border color
+           paints over it */
+        background:
+            linear-gradient(var(--control-fill), var(--control-fill)) padding-box,
+            var(--metal-edge) border-box;
+        border: 2px solid transparent;
         border-radius: var(--radius);
-        padding: 0.4rem 0.8rem;
+        /* less the border's extra pixel, so the text stays where it was */
+        padding: calc(0.4rem - 1px) calc(0.8rem - 1px);
         cursor: pointer;
     }
     /* the browser's own arrow leaves a wide, uneven gap; ours is drawn from two gradients in the theme's colour */
     select {
         appearance: none;
-        background-image:
-            linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
-            linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
-        background-position:
-            right 0.95rem center,
-            right 0.65rem center;
-        background-size: 0.3rem 0.3rem;
-        background-repeat: no-repeat;
-        padding-right: 1.6rem;
+        background:
+            linear-gradient(45deg, transparent 50%, var(--caret-light) 50%) right 0.95rem center / 0.3rem 0.3rem
+                no-repeat padding-box,
+            linear-gradient(135deg, var(--caret-dark) 50%, transparent 50%) right 0.65rem center / 0.3rem 0.3rem
+                no-repeat padding-box,
+            linear-gradient(var(--control-fill), var(--control-fill)) padding-box,
+            var(--metal-edge) border-box;
+        padding-right: calc(1.6rem - 1px);
     }
     button:hover,
     select:hover {
-        border-color: var(--color-text-muted);
-        background-color: var(--color-surface);
+        --control-fill: var(--control-fill-hover);
+        --metal-edge: var(--metal-edge-bright);
+        box-shadow: var(--hover-glow);
+    }
+    /* print drops backgrounds and forced colors override them, so the edge falls back to a plain line */
+    @media print {
+        button,
+        select {
+            border-color: var(--color-border);
+        }
+    }
+    @media (forced-colors: active) {
+        button,
+        select {
+            border-color: ButtonText;
+        }
+        /* forced colours drop the gradient arrow, so the browser's own comes back */
+        select {
+            appearance: auto;
+            padding-right: calc(0.8rem - 1px);
+        }
     }
     button:active {
         transform: scale(0.96);
         filter: brightness(0.9);
+        box-shadow: var(--bevel-pressed);
+    }
+    /* the open list takes no colour from the metal edge's layered background, so it gets its own */
+    select option {
+        color: var(--color-text);
+        background-color: var(--color-raised);
     }
     select option:disabled {
         color: var(--color-text-muted);
     }
 
+    /* brass scroll bars: Chromium and Safari take a shaded thumb; Firefox only takes flat colors; forced
+       colors keep the system bar, since they drop the gradients the thumb is drawn with */
+    @media not (forced-colors: active) {
+        ::-webkit-scrollbar {
+            inline-size: 12px;
+            block-size: 12px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(90deg, var(--trim), var(--trim-dark)) padding-box;
+            border: 3px solid transparent;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:horizontal {
+            background: linear-gradient(var(--trim), var(--trim-dark)) padding-box;
+        }
+        /* styling the bar drops the browser's arrows, so each end gets a small brass wedge (a 60 degree conic slice) */
+        /* each arrow is the dropdown arrow's two facets: two half wedges, the lit one left or top */
+        ::-webkit-scrollbar-button:single-button {
+            display: block;
+            block-size: 12px;
+            inline-size: 12px;
+            background-repeat: no-repeat;
+        }
+        ::-webkit-scrollbar-button:single-button:vertical {
+            background-size: 3px 5px;
+            background-position:
+                calc(50% - 1.5px) center,
+                calc(50% + 1.5px) center;
+        }
+        ::-webkit-scrollbar-button:single-button:horizontal {
+            background-size: 5px 3px;
+            background-position:
+                center calc(50% - 1.5px),
+                center calc(50% + 1.5px);
+        }
+        ::-webkit-scrollbar-button:single-button:vertical:decrement {
+            background-image:
+                conic-gradient(from 150deg at 100% 0, var(--caret-light) 60deg, transparent 0),
+                conic-gradient(from 150deg at 0 0, var(--caret-dark) 60deg, transparent 0);
+        }
+        ::-webkit-scrollbar-button:single-button:vertical:increment {
+            background-image:
+                conic-gradient(from -30deg at 100% 100%, var(--caret-light) 60deg, transparent 0),
+                conic-gradient(from -30deg at 0 100%, var(--caret-dark) 60deg, transparent 0);
+        }
+        ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+            background-image:
+                conic-gradient(from 60deg at 0 100%, var(--caret-light) 60deg, transparent 0),
+                conic-gradient(from 60deg at 0 0, var(--caret-dark) 60deg, transparent 0);
+        }
+        ::-webkit-scrollbar-button:single-button:horizontal:increment {
+            background-image:
+                conic-gradient(from 240deg at 100% 100%, var(--caret-light) 60deg, transparent 0),
+                conic-gradient(from 240deg at 100% 0, var(--caret-dark) 60deg, transparent 0);
+        }
+        ::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+        @supports not selector(::-webkit-scrollbar) {
+            :root {
+                scrollbar-color: var(--trim) transparent;
+            }
+        }
+    }
     summary {
         cursor: pointer;
+        list-style: none;
+    }
+    summary::-webkit-details-marker {
+        display: none;
+    }
+    /* the open/close arrow is a small metal wedge in place of the browser's text triangle, turned down when open:
+       the dropdown arrow's shape and two hard facets, lit top when pointing right, lit left once turned down */
+    summary::before {
+        --facet-top: var(--caret-light);
+        --facet-bottom: var(--caret-dark);
+        content: "";
+        display: inline-block;
+        inline-size: 0.35em;
+        block-size: 0.7em;
+        margin-inline-end: 0.45em;
+        background: linear-gradient(var(--facet-top) 50%, var(--facet-bottom) 50%);
+        clip-path: polygon(0 0, 100% 50%, 0 100%);
+        print-color-adjust: exact;
+    }
+    details[open] > summary::before {
+        rotate: 90deg;
+        /* turned, the top facet faces right; swapped so the lit one faces left, as on the dropdowns */
+        --facet-top: var(--caret-dark);
+        --facet-bottom: var(--caret-light);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        summary::before {
+            transition: rotate 150ms ease;
+        }
+    }
+    @media (forced-colors: active) {
+        summary::before {
+            forced-color-adjust: none;
+            background: CanvasText;
+        }
     }
     summary:hover {
         color: var(--color-text);
@@ -167,7 +489,7 @@
     select:focus-visible,
     summary:focus-visible,
     a:focus-visible {
-        outline: 2px solid var(--color-ruby-light);
+        outline: var(--focus-ring);
         outline-offset: 2px;
     }
 
@@ -202,6 +524,99 @@
         border: 1px solid var(--color-border);
         border-radius: calc(var(--radius) * 2);
     }
+    /* the controls' one-piece metal edge, a step heavier: under the name card's trim, over a button's */
+    .panel,
+    .part-picker,
+    .privacy-dialog {
+        background:
+            linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+            var(--metal-edge) border-box;
+        border: var(--panel-edge) solid transparent;
+    }
+    @media print {
+        .panel,
+        .part-picker,
+        .privacy-dialog {
+            border-color: var(--color-border);
+        }
+    }
+    @media (forced-colors: active) {
+        .panel,
+        .part-picker,
+        .privacy-dialog {
+            border-color: CanvasText;
+        }
+    }
+    /* each divider keeps its border as room and lays the brass bar over it; the bar is left out where the page drops
+       or forces colours, and the border shows as a plain line instead */
+    :is(
+        .name-card-divider,
+        .panel-divider,
+        .saved-arrange,
+        .lore details,
+        .privacy-dialog-choice,
+        .about-espruar-summary,
+        .site-footer
+    ) {
+        position: relative;
+    }
+    :is(
+        .name-card-divider,
+        .panel-divider,
+        .lore details,
+        .privacy-dialog-choice,
+        .site-footer,
+        .cookie-banner
+    )::before,
+    :is(.about-espruar-summary, .saved-arrange)::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        block-size: var(--groove-height);
+        background: var(--groove);
+        pointer-events: none;
+    }
+    :is(
+        .name-card-divider,
+        .panel-divider,
+        .lore details,
+        .privacy-dialog-choice,
+        .site-footer,
+        .cookie-banner
+    )::before {
+        inset-block-start: calc(var(--groove-height) * -1);
+    }
+    :is(.about-espruar-summary, .saved-arrange)::after {
+        inset-block-end: calc(var(--groove-height) * -1);
+    }
+    /* free-standing bars get rounded ends; the others run into a frame */
+    .lore details::before,
+    .about-espruar-summary::after {
+        border-radius: calc(var(--groove-height) / 2);
+    }
+    @media print, (forced-colors: active) {
+        :is(
+            .name-card-divider,
+            .panel-divider,
+            .lore details,
+            .privacy-dialog-choice,
+            .site-footer,
+            .cookie-banner
+        )::before,
+        :is(.about-espruar-summary, .saved-arrange)::after {
+            content: none;
+        }
+    }
+    @media print {
+        :root {
+            --divider-line: var(--color-border);
+        }
+    }
+    @media (forced-colors: active) {
+        :root {
+            --divider-line: CanvasText;
+        }
+    }
     .site-title,
     .name-card-script {
         color: var(--color-bronze);
@@ -217,7 +632,10 @@
     .history-undo,
     .saved-chips-clear,
     .message-box-action,
-    .name-card-loading-reload {
+    .name-card-loading-reload,
+    .name-sources-more {
+        /* no edge, so no hover glow */
+        --hover-glow: none;
         background: none;
         border: none;
     }
@@ -228,7 +646,7 @@
     .name-card-loading-reload {
         padding: 0 0.15rem;
         color: var(--color-locked);
-        font-weight: 700;
+        font-weight: var(--weight-bold);
         text-decoration: underline;
         text-underline-offset: 3px;
     }
@@ -263,12 +681,26 @@
         .site-frame {
             max-width: 62rem;
             margin: 0 auto;
-            border-inline: 1px solid color-mix(in srgb, var(--color-bronze) 35%, var(--color-frame));
+            /* brass side bars, each shaded across its width like the dividers; the colour is the fallback */
+            border-inline: var(--groove-height) solid var(--trim);
+            border-image: linear-gradient(
+                    90deg,
+                    var(--trim-dark) 0,
+                    var(--trim) var(--groove-height),
+                    transparent var(--groove-height) calc(100% - var(--groove-height)),
+                    var(--trim-dark) calc(100% - var(--groove-height)),
+                    var(--trim) 100%
+                )
+                0 2;
         }
     }
     @media print, (forced-colors: active) {
         .site-backdrop {
             display: none;
+        }
+        /* the side bars fall back to plain lines */
+        .site-frame {
+            border-image: none;
         }
     }
 
@@ -278,21 +710,36 @@
         padding: calc(var(--space) * 2) var(--space) calc(var(--space) * 1.5);
     }
     .site-title {
-        font-family: var(--font-name);
-        font-weight: 400;
+        font: var(--text-title);
         /* 36px at 375px wide; no overflow down to 320px */
-        font-size: clamp(2rem, 9.6vw, 2.6rem);
         margin: 0;
     }
+    /* metal lettering: a text shadow would paint over a text-clipped background, so the shadow is a filter, on the
+       words only so the Beta badge stays flat */
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+        /* screen first: a leading "not" would negate the whole query and let forced colours through */
+        @media screen and (not (forced-colors: active)) {
+            .site-title {
+                text-shadow: none;
+            }
+            .site-title-text {
+                background: var(--metal-text);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+                filter: var(--metal-text-depth);
+            }
+        }
+    }
     .site-beta {
-        font-family: var(--font-ui);
-        font-size: 0.75rem;
+        font: var(--text-badge);
         /* uppercase in CSS so screen readers say "Beta" */
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        vertical-align: middle;
-        /* a line box of its own height, so the capitals sit in the middle of the pill, not low in an inherited tall line */
-        line-height: 1;
+        /* up and to the right of the title, as on wide screens: the top of the line, then down to the capitals */
+        vertical-align: top;
+        position: relative;
+        inset-block-start: 0.8em;
         padding: 0.41em 0.5rem;
         border-radius: var(--radius);
         background: var(--color-ruby);
@@ -311,18 +758,16 @@
             width: fit-content;
             margin: 0 auto;
             /* the name is about 14em wide, filling the card's 50rem inside */
-            font-size: 3.55rem;
+            font: var(--text-title-wide);
         }
         .site-beta {
             position: absolute;
             inset-inline-start: 100%;
             inset-block-start: 0.35em;
             margin-inline-start: 0.5rem;
-            font-size: 0.9rem;
         }
         .site-intro {
             max-width: 44rem;
-            font-size: 1.05rem;
         }
     }
 
@@ -330,6 +775,10 @@
     button[aria-disabled="true"] {
         opacity: 0.55;
         border-style: dashed;
+        /* the dashes need a color of their own, and no metal under them to fill the gaps */
+        border-color: var(--color-border);
+        --metal-edge: none;
+        --metal-edge-bright: none;
         cursor: not-allowed;
     }
 
@@ -337,21 +786,31 @@
     /* under the name card, folded away until opened; two columns where there is room, one on a phone */
     .about-espruar {
         padding-inline: calc(var(--space) * 0.25);
-        font-size: 0.85rem;
-        line-height: 1.45;
+        font: var(--text-small);
         color: var(--color-bronze);
     }
     .about-espruar-summary {
         padding-block-end: 0.3rem;
-        border-block-end: 1px solid color-mix(in srgb, var(--color-bronze) 45%, transparent);
+        border-block-end: var(--groove-height) solid var(--divider-line, transparent);
     }
     .about-espruar-details[open] > .about-espruar-summary {
         margin-block-end: 0.5rem;
     }
     .about-espruar-title {
         display: inline;
-        font-size: 1rem;
+        font: var(--text-heading);
         color: var(--color-bronze-bright);
+    }
+    /* flat metal lettering, guarded as the title's is */
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+        @media screen and (not (forced-colors: active)) {
+            .about-espruar-title {
+                background: var(--metal-heading);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
+        }
     }
     /* lightens with the caret and underline */
     .about-espruar-summary:hover .about-espruar-title {
@@ -363,7 +822,7 @@
         margin: 0;
     }
     .about-espruar-term {
-        font-weight: 700;
+        font-weight: var(--weight-bold);
         color: var(--color-bronze-bright);
     }
     .about-espruar-detail {
@@ -390,8 +849,11 @@
         }
         .about-espruar-summary {
             margin-block-end: 0.5rem;
-            list-style: none;
             pointer-events: none;
+        }
+        /* always open here, so no arrow */
+        .about-espruar-summary::before {
+            content: none;
         }
         .about-espruar-list {
             grid-template-columns: 1fr;
@@ -405,9 +867,15 @@
         /* from the inner ring to the content */
         --name-card-gutter: calc(var(--space) - var(--name-card-ring));
         position: relative;
+        /* the outline is the band's own colour: a dark rim read as a black border around the card */
+        border-color: var(--trim);
+        /* offset insets paint only two sides, lit top and left, shadowed bottom and right; the blur keeps the curves smooth */
         box-shadow:
-            inset 0 0 0 calc(var(--name-card-ring) - 1px) var(--color-surface),
-            inset 0 0 0 var(--name-card-ring) color-mix(in srgb, var(--color-bronze) 30%, transparent);
+            0 2px 4px rgb(0 0 0 / 0.4),
+            /* lit in the panels' gentler highlight, so the band is the same metal as their edges, only heavier */ inset
+                3px 3px 3px -1px color-mix(in srgb, var(--trim) 55%, var(--trim-bright)),
+            inset -3px -3px 3px -1px var(--trim-dark),
+            inset 0 0 0 var(--name-card-ring) var(--trim);
         padding: calc(var(--space) * 1.5) var(--space);
         text-align: center;
         /* the name is sized in cqw */
@@ -427,12 +895,16 @@
         justify-content: center;
         align-items: center;
         gap: 0.5rem;
-        font-size: 1.2rem;
+        font: var(--text-lead);
     }
     .name-picker-group {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
+    }
+    /* keeps its space, so the controls before it stay put when the species changes */
+    .name-picker-group[data-no-choice] {
+        visibility: hidden;
     }
     /* fixed widths, each fitting its longest option, stop the sentence shifting when a choice changes */
     .name-picker-species {
@@ -450,7 +922,7 @@
         padding-inline-start: 0.75rem;
         border-inline-start: 3px solid var(--color-locked);
         color: color-mix(in srgb, var(--color-locked) 40%, var(--color-text));
-        font-size: 0.85rem;
+        font: var(--text-small);
         text-align: start;
     }
     .expanded {
@@ -465,37 +937,39 @@
         height: 2rem;
         color: var(--color-bronze);
     }
-    .expanded-info[aria-expanded="true"] {
-        color: var(--color-locked);
-    }
     .expanded-toggle {
         --icon-size: 1.1rem;
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        font-size: 0.9rem;
-        background: none;
+        font: var(--text-small);
     }
     .expanded-hint {
         margin: 0.25rem 0 0;
-        font-size: 0.8rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .name-card-divider {
         position: relative;
         overflow: visible;
         border: none;
-        border-block-start: 1px solid color-mix(in srgb, var(--color-bronze) 45%, transparent);
+        border-block-start: var(--groove-height) solid var(--divider-line, transparent);
         margin: 0 calc(var(--name-card-gutter) * -1) var(--space);
+    }
+    /* the line stops at the trim's inner edge; 1px further and the bar runs into the band with no gap */
+    .name-card-divider::before {
+        inset-inline: -1px;
     }
     .name-card-divider::after {
         content: "";
         position: absolute;
         left: 50%;
-        top: -7px;
+        /* centred on the 2px bar: half the 13px square above its middle */
+        top: -7.5px;
         width: 7px;
         height: 7px;
-        background: var(--color-bronze) padding-box;
+        /* lit from the top: turned 45 degrees, the 135deg gradient runs from the top corner to the bottom one */
+        background: linear-gradient(135deg, var(--caret-light), var(--caret-dark)) padding-box;
         /* turned 45 degrees, the top and left borders face the band above the line, the others the card below */
         border: 3px solid var(--color-surface);
         border-block-start-color: var(--color-controls);
@@ -504,8 +978,8 @@
     }
     .name-card-instructions {
         margin: 0 0 calc(var(--space) * 1.75);
-        font-size: 0.9rem;
-        font-style: italic;
+        font: var(--text-small);
+        font-style: var(--style-italic);
         color: var(--color-text-muted);
     }
     .name-card-dials {
@@ -513,11 +987,9 @@
         flex-wrap: wrap;
         justify-content: center;
         align-items: flex-start;
-        font-family: var(--font-name);
+        font: var(--text-name);
         /* Widest name over 4,000 rolls: about 21.4em. 4.1cqw keeps names on one line down to a 36rem card; below that the
        words stack (container query below). */
-        font-size: clamp(1.8rem, 4.1cqw, 2.8rem);
-        line-height: 1.2;
         --name-word-gap: 0.35em;
         column-gap: var(--name-word-gap);
         --caption-line: calc(0.9rem * 1.3 + 0.15rem);
@@ -555,9 +1027,7 @@
     .name-part-meaning {
         min-height: 1.3em;
         margin-block-end: 0.15rem;
-        font-family: var(--font-ui);
-        font-size: 0.9rem;
-        line-height: 1.3;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .name-part-meaning {
@@ -600,15 +1070,23 @@
         margin-block: 0.55em 0;
         margin-inline: 0.15em 0;
         padding: 0;
-        background: none;
-        border: 1px solid var(--color-border);
+        --hover-glow: none;
+        /* a shaded brass ring with no bevel: the metal edge under a transparent border, the card's own colour inside */
+        background:
+            linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+            var(--metal-edge) border-box;
+        /* 1.5px, a touch lighter than the metal edges (the owner's choice; a standard-density screen draws 1px) */
+        border: var(--step-border) solid transparent;
         border-radius: 50%;
         color: var(--color-text-muted);
     }
+    /* an empty slot keeps its plain dashes: the metal would fill the gaps */
     .name-structure-step.is-slot {
         align-self: flex-end;
         margin: 0 0.1em 0.2em;
+        background: none;
         border-style: dashed;
+        border-color: var(--color-border);
     }
     /* a slot inside a word's row (it wraps with that word) gets the word gap on that side too, as between words */
     .name-word-parts > .name-structure-step.is-slot:first-child {
@@ -624,25 +1102,38 @@
         column-gap: var(--name-word-gap);
     }
     .name-card-script {
-        font-family: "Espruar", var(--font-name);
-        font-size: 1.4rem;
+        font: var(--text-script);
         margin: 0.5rem 0 0;
     }
     .name-card-script[data-script="high-drowic"] {
-        font-family: "High Drowic", var(--font-name);
+        font-family: var(--font-high-drowic);
     }
     .name-card-script[data-script="dethek"] {
-        font-family: "Dethek", var(--font-name);
+        font-family: var(--font-dethek);
+    }
+    /* metal lettering, guarded as the title's is */
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+        @media screen and (not (forced-colors: active)) {
+            .name-card-script {
+                -webkit-text-stroke: var(--rune-stroke, 0);
+                background: var(--metal-rune);
+                /* a text shadow would paint over the clipped letters */
+                text-shadow: none;
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
+        }
     }
     .name-card-script-label {
         color: var(--color-text-muted);
-        font-size: 0.75rem;
+        font: var(--text-small);
         margin: 0;
     }
     .name-card-note {
         color: var(--color-text-muted);
-        font-size: 0.875rem;
-        font-style: italic;
+        font: var(--text-small);
+        font-style: var(--style-italic);
         margin: 0.5rem 0 0;
     }
     .name-card-actions {
@@ -662,7 +1153,7 @@
         grid-column: 2;
         grid-row: 2;
         margin: -0.25rem 0 0;
-        font-size: 0.8rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     /* no spacebar on touch screens */
@@ -674,7 +1165,7 @@
     .name-card-sources {
         text-align: start;
         margin-block-start: var(--space);
-        font-size: 0.9rem;
+        font: var(--text-small);
     }
     .name-card-sources summary {
         padding: 0.35rem 0;
@@ -700,7 +1191,7 @@
     }
     .name-sources-label {
         color: var(--color-text-muted);
-        font-weight: 700;
+        font-weight: var(--weight-bold);
     }
     .name-sources-text,
     .name-sources-from {
@@ -708,17 +1199,15 @@
     }
     .name-sources-from {
         margin-block-start: 0.1rem;
-        font-size: 0.8rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .name-sources-books {
-        font-style: italic;
+        font-style: var(--style-italic);
     }
     .name-sources-more {
         margin-inline-start: 0.3em;
         padding: 0;
-        background: none;
-        border: 0;
         font: inherit;
         font-style: normal;
         color: inherit;
@@ -739,6 +1228,13 @@
         padding: 0 0.04em;
         margin: 0 0.04em;
         border-block-end: 2px solid var(--color-border);
+        border-image: var(--metal-line) 0 0 2 0;
+    }
+    /* forced colours keep a border image, so the plain line comes back */
+    @media print, (forced-colors: active) {
+        .name-part-text {
+            border-image: none;
+        }
     }
     .name-part-lock {
         --icon-size: 1rem;
@@ -762,17 +1258,20 @@
         align-self: flex-start;
         opacity: 0.85;
     }
+    /* the kept gold and the hover line need the plain border back, so the metal steps aside */
     .name-part.is-locked .name-part-text {
-        color: var(--color-locked);
-        border-block-end-color: var(--color-locked);
+        color: var(--color-on-strong);
+        border-block-end-color: var(--color-on-strong);
+        border-image: none;
     }
     .name-part.is-locked .name-part-lock {
-        color: var(--color-locked);
+        color: var(--color-on-strong);
     }
     /* after the locked state, which it overrides */
     .name-part-text:hover,
     .name-part:hover .name-part-text {
         border-block-end-color: var(--color-text-muted);
+        border-image: none;
     }
     .name-part:hover .name-part-text,
     .name-part:hover .name-part-lock {
@@ -786,17 +1285,48 @@
     /* one hover for the icon, panel-header and cookie buttons: border and text brighten instead of filling, so the countdown line stays readable */
     .icon-button:hover,
     .saved-chip:hover,
-    :where(.panel-header, .cookie-banner) button:hover {
+    .expanded-toggle:hover,
+    .part-picker-tab:hover,
+    :where(.panel-header button, .cookie-banner > button):hover {
         --hover-bright: color-mix(in srgb, var(--color-bronze) 60%, var(--color-text));
+        --control-fill: var(--control-fill-hover);
+        --metal-edge: var(--metal-edge-bright);
         color: var(--hover-bright);
-        background: var(--color-surface);
+        /* the borderless and plain-line buttons take the same hover fill as the metal ones */
+        background-color: var(--control-fill-hover);
+    }
+    /* a plain line brightens with the word */
+    .saved-chip:hover,
+    .part-picker-tab:hover {
         border-color: var(--hover-bright);
     }
     /* the plus and minus keep the bronze fill: on these small round buttons it reads better than a brighter border */
     .name-structure-step:hover {
-        color: var(--color-surface);
-        background: var(--color-bronze);
-        border-color: var(--color-bronze);
+        color: var(--step-hover-ink);
+        /* border-box: positioned on the inside, the gradient repeats into the outline, top showing the bottom */
+        background: var(--metal-fill) border-box;
+    }
+    /* hovered, an empty slot fills like the others; dashes over the metal looked broken */
+    .name-structure-step.is-slot:hover {
+        border-style: solid;
+        border-color: transparent;
+    }
+    /* pressing shrinks the button; the sunken shadow and dimming would muddy the small bronze fill */
+    .name-structure-step:active {
+        box-shadow: none;
+        filter: none;
+    }
+    /* print drops the metal ring and forced colors replace it, so the ring falls back to a plain line */
+    @media print {
+        .name-structure-step {
+            border-color: var(--color-border);
+        }
+    }
+    @media (forced-colors: active) {
+        .name-structure-step,
+        .name-structure-step.is-slot:hover {
+            border-color: ButtonText;
+        }
     }
 
     .name-part-lock[data-nudged] {
@@ -884,7 +1414,7 @@
     }
     .name-card-loading-title {
         margin: 0;
-        font-weight: 700;
+        font-weight: var(--weight-bold);
     }
     .name-card-loading:is([data-step="loading"], [data-step="retrying"]) .name-card-loading-title::after {
         content: "";
@@ -910,7 +1440,7 @@
     .name-card-loading-note {
         max-width: 28rem;
         margin: 0.25rem auto 0;
-        font-size: 0.9rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .name-card-loading:is([data-step="failed"], [data-step="broken"], [data-step="stalled"]) .name-card-loader {
@@ -956,7 +1486,7 @@
         border: 1px solid var(--message-color);
         border-radius: var(--radius);
         background: color-mix(in srgb, var(--message-color) 12%, transparent);
-        font-size: 0.9rem;
+        font: var(--text-small);
         text-align: start;
     }
     .message-box.is-error {
@@ -1013,8 +1543,8 @@
         opacity: 0;
         visibility: hidden;
         white-space: nowrap;
-        font-size: 0.85rem;
-        font-weight: 700;
+        font: var(--text-small);
+        font-weight: var(--weight-bold);
         pointer-events: none;
     }
     [data-word]:is([data-confirming], [data-labeled], :focus-visible) .button-word {
@@ -1032,34 +1562,39 @@
             transition: var(--button-word-rise);
         }
     }
+    /* the words, its own label (Copy All) as well as the risen one, take the text shade; the icon keeps the vivid one */
     [data-word][data-confirming] {
-        color: var(--color-locked);
-        border-color: var(--color-locked);
+        color: var(--color-on-text);
+        border-color: var(--color-on);
     }
-    /* the countdown: a bright stretch of the border makes one lap at an even speed while the word stays, starting at
-   the top-right corner going down (the line is mirrored and runs backwards) */
+    [data-word][data-confirming] svg {
+        color: var(--color-on-strong);
+    }
+    /* the countdown: a bright stretch of the 2px border laps it once at an even speed while the word stays, from the
+       top-right corner down (mirrored, run backwards); at 1px it was barely visible */
     [data-word] .button-countdown {
+        --line: 2px;
         display: none;
         position: absolute;
-        inset: -1px;
-        width: calc(100% + 2px);
-        height: calc(100% + 2px);
+        inset: calc(var(--line) * -1);
+        width: calc(100% + var(--line) * 2);
+        height: calc(100% + var(--line) * 2);
         overflow: visible;
         pointer-events: none;
         transform: scaleX(-1);
         fill: none;
-        stroke: var(--color-locked);
-        stroke-width: 1px;
+        stroke: var(--countdown-line);
+        stroke-width: var(--line);
     }
     [data-word][data-confirming] .button-countdown {
         display: block;
     }
     .button-countdown rect {
-        x: 0.5px;
-        y: 0.5px;
-        width: calc(100% - 1px);
-        height: calc(100% - 1px);
-        rx: calc(var(--radius) - 0.5px);
+        x: calc(var(--line) / 2);
+        y: calc(var(--line) / 2);
+        width: calc(100% - var(--line));
+        height: calc(100% - var(--line));
+        rx: calc(var(--radius) - var(--line) / 2);
         stroke-dasharray: 24 200;
         animation: confirm-countdown var(--confirm-ms) linear;
     }
@@ -1120,17 +1655,33 @@
     .part-picker-tab[aria-pressed="true"],
     .name-card-save[aria-pressed="true"],
     .name-list-save[aria-pressed="true"] {
-        color: var(--color-locked);
-        border-color: var(--color-locked);
+        color: var(--color-on-text);
+        border-color: var(--color-on-strong);
+        box-shadow: var(--on-glow);
+        text-shadow: var(--on-text-glow);
+    }
+    /* the icon keeps the vivid orange (icons need 3:1) and glows with the word */
+    :is(.expanded-toggle, .name-card-save, .name-list-save)[aria-pressed="true"] svg {
+        color: var(--color-on-strong);
+        filter: drop-shadow(var(--on-text-glow));
+    }
+    .expanded-info[aria-expanded="true"] {
+        color: var(--color-on-text);
+    }
+    .expanded-info[aria-expanded="true"] svg {
+        color: var(--color-on-strong);
     }
     .name-card-save[aria-pressed="true"],
     .name-list-save[aria-pressed="true"] {
         --icon-fill: currentColor;
     }
+    .expanded-toggle[aria-pressed="true"] {
+        font-weight: var(--weight-bold);
+    }
     /* the line needs a quiet border to run on */
     @media (prefers-reduced-motion: no-preference) and (not (forced-colors: active)) {
         [data-word][data-confirming] {
-            border-color: var(--color-border);
+            border-color: var(--countdown-track);
         }
     }
 
@@ -1175,6 +1726,8 @@
         --gem: #500205;
         --gem-light: #f50c26;
         --gem-dark: #170202;
+        /* the shadow the raised stone casts; browned on parchment, where black read as a black lower border */
+        --gem-cast: 10 4 2;
         --gem-text: #fff6f2;
         --gem-highlight: #ece4df;
         --gem-glass:
@@ -1219,8 +1772,10 @@
         pointer-events: none;
         border-radius: var(--radius);
         box-shadow:
-            0 calc(var(--gem-lift) * 2px) calc(var(--gem-lift) * 3px) rgb(10 4 2 / calc(var(--gem-lift) * 0.55)),
-            0 calc(var(--gem-lift) * 5px) calc(var(--gem-lift) * 10px) rgb(10 4 2 / calc(var(--gem-lift) * 0.35));
+            0 calc(var(--gem-lift) * 2px) calc(var(--gem-lift) * 3px)
+                rgb(var(--gem-cast) / calc(var(--gem-lift) * 0.55)),
+            0 calc(var(--gem-lift) * 5px) calc(var(--gem-lift) * 10px)
+                rgb(var(--gem-cast) / calc(var(--gem-lift) * 0.35));
     }
     .generate::before {
         content: "";
@@ -1231,11 +1786,16 @@
         border-radius: calc(var(--radius) + 4px);
         background: linear-gradient(
             180deg,
-            color-mix(in srgb, var(--color-bronze), white 25%),
-            var(--color-bronze) 45%,
-            color-mix(in srgb, var(--color-bronze), black 35%)
+            color-mix(in srgb, var(--trim), white 25%),
+            var(--trim) 45%,
+            var(--trim-dark)
         );
-        box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+        box-shadow: 0 1px 3px rgb(var(--gem-cast) / 0.35);
+    }
+    @media (prefers-color-scheme: light) {
+        .generate {
+            --gem-cast: 110 75 30;
+        }
     }
     /* behind the setting, so the pulse breaks out from under the bronze */
     .generate::after {
@@ -1737,7 +2297,7 @@
     .generate-button-text {
         position: relative;
         display: block;
-        font-weight: 700;
+        font-weight: var(--weight-bold);
         letter-spacing: 0.06em;
         -webkit-text-stroke: 0.35px var(--gem-dark);
         paint-order: stroke fill;
@@ -1807,12 +2367,15 @@
     }
     .part-picker-tab {
         flex: 1;
-        font-size: 0.9rem;
+        font: var(--text-small);
         background: none;
+        /* a plain line, so no hover glow */
+        --hover-glow: none;
+        border: 1px solid var(--color-border);
     }
     .part-picker-note {
         margin: 0.2rem 0 0;
-        font-size: 0.8rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .part-picker-list {
@@ -1841,21 +2404,23 @@
         background: var(--color-raised);
     }
     .part-picker-option[aria-current="true"] .part-picker-text {
-        color: var(--color-locked);
+        color: var(--color-on-text);
     }
     .part-picker-text {
+        font: var(--text-lead);
         font-family: var(--font-name);
-        font-size: 1.2rem;
     }
     .part-picker-detail {
-        font-size: 0.8rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
         text-align: end;
     }
 
     /* --- Panels --- */
+    /* the name card's shadow, lighter: the same material, one step lower */
     .panel {
         padding: var(--space);
+        box-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
     }
     /* room above for a header button's word, so it clears the panel's top border */
     .panel-header {
@@ -1874,21 +2439,20 @@
         gap: 0.4rem;
     }
     .panel-count {
-        font-size: 0.85rem;
-        font-weight: 400;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .panel-count[data-fill="near"] {
-        font-weight: 700;
+        font-weight: var(--weight-bold);
         color: var(--color-locked);
     }
     .panel-count[data-fill="full"] {
-        font-weight: 700;
+        font-weight: var(--weight-bold);
         color: color-mix(in srgb, var(--color-ruby-light) 70%, var(--color-text));
     }
     .panel-divider {
         margin: 0.75rem calc(var(--space) * -1) 0;
-        border-block-start: 1px solid var(--color-border);
+        border-block-start: var(--groove-height) solid var(--divider-line, transparent);
     }
     /* nothing listed and nothing said: no line over an empty list */
     .panel:has(.name-list:empty):not(:has(.message-slot > *)) .panel-divider {
@@ -1896,7 +2460,7 @@
     }
     .panel-note {
         margin: 0.25rem 0 0;
-        font-size: 0.85rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .name-list {
@@ -1959,12 +2523,11 @@
         padding-block-end: 0;
     }
     .name-list-kind.is-note {
-        font-style: italic;
+        font-style: var(--style-italic);
     }
     .name-list-kind {
         padding: 0 0.3rem 0.2rem;
-        font-size: 0.75rem;
-        line-height: 1.2;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     /* a message about one saved name sits on its own line under it */
@@ -1972,7 +2535,7 @@
         flex-basis: 100%;
         margin-block-end: 0.25rem;
         padding: 0.35rem 0.6rem;
-        font-size: 0.85rem;
+        font: var(--text-small);
     }
     .name-list-tools {
         display: flex;
@@ -1984,24 +2547,29 @@
         width: 2rem;
         height: 2rem;
     }
-    :where(.panel-header, .cookie-banner) button {
+    /* bold, so a word holds its own inside the heavier metal edge */
+    :where(.panel-header button, .cookie-banner > button) {
         color: var(--color-bronze);
+        font-weight: var(--weight-bold);
     }
     /* red, not the white of the button's red hover fill */
     .name-list-remove .button-word {
         color: var(--color-ruby-light);
     }
+    /* a clearing button fills with shaded red on hover, and the confirming Delete is that red throughout */
     .name-list-remove:hover,
     .history-clear:hover,
     .history-delete {
+        --hover-glow: 0 0 4px color-mix(in srgb, var(--color-ruby) 40%, transparent);
         color: var(--color-on-ruby);
-        background: var(--color-ruby);
-        border-color: var(--color-ruby);
+        background:
+            var(--ruby-fill) padding-box,
+            var(--ruby-edge) border-box;
     }
+    /* the shared panel-button hover would turn the word bronze */
     .history-delete:hover {
         color: var(--color-on-ruby);
-        background: var(--color-ruby-dark);
-        border-color: var(--color-ruby-dark);
+        filter: brightness(1.15);
     }
     .history-confirm {
         display: flex;
@@ -2033,7 +2601,7 @@
         }
     }
     .name-list-removed-note {
-        font-size: 0.85rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
         white-space: nowrap;
     }
@@ -2048,8 +2616,11 @@
         inset-inline-end: 0;
     }
     .saved-arrange-toggle[aria-expanded="true"] {
-        color: var(--color-locked);
-        border-color: var(--color-locked);
+        color: var(--color-on-strong);
+        border-color: var(--color-on-strong);
+    }
+    .saved-arrange-toggle[aria-expanded="true"] .button-word {
+        color: var(--color-on-text);
     }
     /* a drawer slides open from nothing to its own height (a 0fr to 1fr row), shut and unreachable while inert */
     .drawer {
@@ -2074,13 +2645,13 @@
         gap: 0.5rem 1rem;
         padding: 0.75rem var(--space);
         background: var(--color-controls);
-        border-block-end: 1px solid var(--color-border);
+        border-block-end: var(--groove-height) solid var(--divider-line, transparent);
     }
     .saved-arrange-field {
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        font-size: 0.85rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
     }
     .saved-species {
@@ -2135,16 +2706,20 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.2rem 0.55rem;
-        font-size: 0.85rem;
+        font: var(--text-small);
         color: var(--color-bronze);
         background: none;
+        /* a plain line, so no hover glow */
+        --hover-glow: none;
+        border: 1px solid var(--color-border);
     }
     .saved-chip-cross {
         width: 0.7rem;
         height: 0.7rem;
     }
     .saved-chips-clear {
-        font-size: 0.85rem;
+        font: var(--text-small);
+        font-weight: var(--weight-bold);
     }
     @media (prefers-reduced-motion: no-preference) {
         .saved-chip-list li[data-entering] {
@@ -2185,36 +2760,48 @@
     }
 
     /* --- Lore --- */
-    /* left edge matches the panel text above (border plus padding) */
+    /* as wide as the cards, inset like the panel text (border plus padding), so each bar ends as far in as it starts */
     .lore {
         width: 100%;
-        max-width: 44rem;
-        justify-self: start;
-        padding: 0 calc(var(--space) + 1px);
+        padding: 0 calc(var(--space) + var(--panel-edge));
     }
+    /* spaced above its divider as the About title is */
     .lore h2 {
+        padding-block-end: 0.55rem;
         color: var(--color-bronze);
     }
+    /* flat metal lettering, guarded as the title's is; as wide as its words, so the sweep runs across them */
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+        @media screen and (not (forced-colors: active)) {
+            .lore h2 {
+                inline-size: fit-content;
+                background: var(--metal-heading);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
+        }
+    }
     .lore details {
-        border-block-start: 1px solid var(--color-border);
+        border-block-start: var(--groove-height) solid var(--divider-line, transparent);
         padding: 0.5rem 0;
     }
     .lore summary {
-        font-weight: 700;
+        font-weight: var(--weight-bold);
     }
     .lore details details {
         margin-inline-start: var(--space);
     }
     .lore details details > summary {
-        font-weight: 400;
+        font-weight: var(--weight-regular);
     }
 
     /* --- Footer --- */
     .site-footer {
         background: var(--color-footer);
-        border-block-start: 1px solid var(--color-border);
+        border-block-start: var(--groove-height) solid var(--divider-line, transparent);
         padding: calc(var(--space) * 1.5) max(var(--space), (100% - 52rem) / 2);
-        font-size: 0.8rem;
+        font: var(--text-small);
         color: var(--color-text-muted);
         text-align: center;
     }
@@ -2236,7 +2823,7 @@
         gap: 0.5rem 1rem;
         padding: var(--space);
         background: var(--color-surface);
-        border-block-start: 1px solid var(--color-border);
+        border-block-start: var(--groove-height) solid var(--divider-line, transparent);
     }
     .cookie-banner p {
         margin: 0;
@@ -2251,7 +2838,7 @@
         margin: var(--space) calc(var(--space) * -1) calc(var(--space) * -1);
         padding: 0.75rem var(--space);
         background: var(--color-controls);
-        border-block-start: 1px solid var(--color-border);
+        border-block-start: var(--groove-height) solid var(--divider-line, transparent);
     }
     /* the cookie choice in the privacy dialog: a native checkbox drawn as a switch, on while analytics is allowed */
     .consent-switch {
@@ -2287,9 +2874,10 @@
         border-radius: 50%;
         transform-origin: left;
     }
+    /* on in the active color's 3:1 shade: the light thumb needs 3:1 on it as well as the switch on the page */
     .consent-switch input:checked {
-        background: var(--color-bronze);
-        border-color: var(--color-bronze);
+        background: var(--color-on-strong);
+        border-color: var(--color-on-strong);
     }
     .consent-switch input:checked::before {
         background: var(--color-surface);
@@ -2302,7 +2890,7 @@
         border-color: var(--color-text);
     }
     .consent-switch input:focus-visible {
-        outline: 2px solid var(--color-ruby-light);
+        outline: var(--focus-ring);
         outline-offset: 2px;
     }
     /* the thumb squishes long and flat, then springs into place with a small overshoot; both ways, two phases of --phase, once the visitor has used the switch */
@@ -2375,13 +2963,12 @@
     .cookie-banner .privacy-link {
         margin-inline-start: 0.25em;
     }
+    /* colour and underline come from the link rule */
     .privacy-link {
         padding: 0;
-        color: var(--color-bronze);
-        text-decoration: underline;
+        text-decoration-line: underline;
     }
     .privacy-link:hover {
-        color: var(--color-text);
         background: none;
     }
     /* dims and softens the page behind a dialog, so the dialog gets the attention */

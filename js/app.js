@@ -1,6 +1,6 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.5.0";
-import { createGeneratorFor } from "./core/generators.js?v=4.5.0";
-import { capitalize, getLocks, isEveryPartLocked, METHOD, SECTION_ANALYTICS } from "./core/nameStructure.js?v=4.5.0";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.5.1";
+import { createGeneratorFor } from "./core/generators.js?v=4.5.1";
+import { capitalize, getLocks, isEveryPartLocked, METHOD, SECTION_ANALYTICS } from "./core/nameStructure.js?v=4.5.1";
 import {
     formatNameWithKind,
     formatPluralKind,
@@ -11,10 +11,10 @@ import {
     getStylesFor,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.5.0";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.5.0";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.5.0";
-import { announce, renderMessage } from "./messages.js?v=4.5.0";
+} from "./core/species.js?v=4.5.1";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.5.1";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.5.1";
+import { announce, renderMessage } from "./messages.js?v=4.5.1";
 import {
     copyToClipboard,
     renderListMessage,
@@ -25,7 +25,7 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.5.0";
+} from "./nameLists.js?v=4.5.1";
 import {
     focusPart,
     focusStructure,
@@ -44,7 +44,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.5.0";
+} from "./ui.js?v=4.5.1";
 
 const LIST_SIZE = 10;
 // after a failed try, the name lists are tried again after each wait (or when the connection returns), then it gives up
