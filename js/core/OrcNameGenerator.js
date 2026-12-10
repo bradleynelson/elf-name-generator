@@ -3,14 +3,14 @@ import {
     generateBuiltName,
     generateFirstNameOfKind,
     getFirstNameTabs
-} from "./builtNames.js?v=4.5.0";
-import { generateEditedName } from "./joiningLetters.js?v=4.5.0";
-import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.5.0";
-import { createPublishedLookup, generateName, getPartOptions, isSmallPool } from "./nameRolls.js?v=4.5.0";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.5.0";
-import { SplitComponents } from "./splitComponents.js?v=4.5.0";
-import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.5.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.5.0";
+} from "./builtNames.js?v=4.5.1";
+import { generateEditedName } from "./joiningLetters.js?v=4.5.1";
+import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.5.1";
+import { createPublishedLookup, generateName, getPartOptions, isSmallPool } from "./nameRolls.js?v=4.5.1";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.5.1";
+import { SplitComponents } from "./splitComponents.js?v=4.5.1";
+import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.5.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.5.1";
 import {
     formatSectionText,
     generateWithPart,
@@ -24,7 +24,7 @@ import {
     slotKey,
     slotPart,
     structurePart
-} from "./nameStructure.js?v=4.5.0";
+} from "./nameStructure.js?v=4.5.1";
 
 const GIVEN_KEY = "given";
 const SLOTS = "g";
@@ -78,7 +78,7 @@ const PART_KEYS = new Set([GIVEN_KEY, ...BUILT_KEYS, ...SECOND_KINDS]);
  * Orc names (a NameGenerator, generators.js): one first name and at most one second name, a surname or an epithet.
  */
 export class OrcNameGenerator {
-    /** @param {import("./orcLineages.js?v=4.5.0").OrcLineageRules} rules */
+    /** @param {import("./orcLineages.js?v=4.5.1").OrcLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         this.given = names.filter((n) => n.type === NAME_TYPE.GIVEN);

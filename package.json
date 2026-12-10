@@ -1,6 +1,6 @@
 {
     "name": "elf-name-generator",
-    "version": "4.5.0",
+    "version": "4.5.1",
     "description": "Faerûn Name Generator - Elven, Dwarven & Orcish Names",
     "type": "module",
     "scripts": {
@@ -33,13 +33,13 @@
         "@eslint/js": "^10.0.1",
         "@stryker-mutator/core": "^10.1.1",
         "@stryker-mutator/vitest-runner": "^10.1.1",
-        "@vitest/coverage-v8": "^5.1.1",
+        "@vitest/coverage-v8": "^5.1.2",
         "@vitest/ui": "^5.0.5",
         "eslint": "^10.14.0",
-        "globals": "^17.14.0",
+        "globals": "^17.15.0",
         "jscpd": "^5.4.3",
         "jsdom": "^31.0.1",
-        "knip": "^6.48.0",
+        "knip": "^6.50.0",
         "prettier": "^3.10.1",
         "vitest": "^5.0.5",
         "yaml": "^2.9.1"
@@ -47,6 +47,9 @@
     "overrides": {
         "typed-rest-client": {
             "qs": "^6.17.1"
+        },
+        "@stryker-mutator/core": {
+            "minimatch": "^11.0.10"
         }
     }
 }
