@@ -1,7 +1,7 @@
 {
     "name": "elf-name-generator",
-    "version": "4.5.1",
-    "description": "Faerûn Name Generator - Elven, Dwarven & Orcish Names",
+    "version": "4.6.0",
+    "description": "Faerûn Name Generator - Elven, Dwarven, Orcish & Dragonborn Names",
     "type": "module",
     "scripts": {
         "build:site": "node scripts/release-site.js build",
@@ -40,7 +40,7 @@
         "jscpd": "^5.4.3",
         "jsdom": "^31.0.1",
         "knip": "^6.50.0",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "vitest": "^5.0.5",
         "yaml": "^2.9.1"
     },

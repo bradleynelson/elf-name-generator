@@ -1,9 +1,9 @@
 // Joining letters, shared by every generator that builds names from components: a roll and a picker edit join by the
 // same rule, so an edit makes only names a roll would make.
-import { isStructurePart, joiningLetter, KIND } from "./nameStructure.js?v=4.5.1";
-import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.5.1";
-import { selectRandom } from "./random.js?v=4.5.1";
-import { joinsCleanly } from "./splitComponents.js?v=4.5.1";
+import { isStructurePart, joiningLetter, KIND } from "./nameStructure.js?v=4.6.0";
+import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.6.0";
+import { selectRandom } from "./random.js?v=4.6.0";
+import { joinsCleanly } from "./splitComponents.js?v=4.6.0";
 
 /**
  * @typedef {Object} JoinRules
@@ -120,7 +120,7 @@ export function generateComponentChange(parts, key, choice, rules, spell) {
 /**
  * A built name's parts with `choice` in the place of the component keyed `key`, joined again (generateComponentChange)
  * and spelled as an edit: within the lineage's limits, every length kept.
- * @param {import("./spelling.js?v=4.5.1").SpellingRules} spelling
+ * @param {import("./spelling.js?v=4.6.0").SpellingRules} spelling
  * @returns {Object[] | null}
  */
 export function generateEditedName(parts, key, choice, rules, spelling) {

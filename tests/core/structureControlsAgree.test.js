@@ -10,8 +10,9 @@ const data = readSpeciesData();
 const CONTROLS = Object.values(NAME_STRUCTURE_CONTROL);
 const SAMPLE = 300;
 const LOCK_SHARES = [0, 0.3, 0.6, 1]; // share of the parts locked, cycled through the sample
-// wild dwarves have no clan and no name phrase, so nothing to add or take away
-const WITHOUT_CONTROLS = new Set(["wild-dwarf"]);
+// wild dwarves have no clan and no name phrase, and dragonborn names always have every part, so nothing to add or take
+// away
+const WITHOUT_CONTROLS = new Set(["wild-dwarf", "tymanther", "bahamut"]);
 
 describe.each(SUBRACES)("%s structure controls", (subrace) => {
     it("shows a + / - button, with its words, exactly when pressing it works", () => {

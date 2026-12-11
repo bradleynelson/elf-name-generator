@@ -7,6 +7,8 @@ import {
     cutFrom,
     cutWithAnUnjoinableEnding,
     cutWithTooLongOpenings,
+    expectPublishedFirstNames,
+    firstNamePoolsByStyle,
     publishedName,
     readLineageData,
     readSpeciesData,
@@ -21,13 +23,7 @@ const SAMPLE = 400;
 const SECOND = NAME_STRUCTURE_CONTROL.OPTIONAL_PART;
 const data = readLineageData(ORC);
 const given = data.names.filter((n) => n.type === "given");
-const textsWhere = (isIn) => new Set(given.filter(isIn).map((n) => n.text));
-const POOLS = {
-    feminine: textsWhere((n) => n.sex === "female" || n.sex === "unisex"),
-    masculine: textsWhere((n) => n.sex === "male" || n.sex === "unisex"),
-    // a unisex request draws the names printed with no sex
-    neutral: textsWhere((n) => !n.sex || n.sex === "unisex")
-};
+const POOLS = firstNamePoolsByStyle(data.names);
 const SURNAMES = new Set(data.names.filter((n) => n.type === "family").map((n) => n.text));
 const EPITHETS = new Set(data.words.filter((w) => w.use === "epithet").map((w) => w.text));
 
@@ -66,13 +62,7 @@ const A_SURNAME = 0.6;
 describe("first names by the requested sex", () => {
     it.each(["feminine", "masculine", "neutral"])(
         "%s: only published names recorded with that sex, by default",
-        (style) => {
-            for (const result of sampleOf({ style })) {
-                const part = firstName(result);
-                expect(part.method, result.name).toBe(METHOD.PUBLISHED);
-                expect(POOLS[style].has(part.text), result.name).toBe(true);
-            }
-        }
+        (style) => expectPublishedFirstNames(sampleOf({ style }), POOLS[style], firstName)
     );
 
     it("offers every published name of the sex in the picker, none filtered by the built-name limits", () => {

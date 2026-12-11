@@ -14,12 +14,13 @@ const SAMPLE = 200;
 const PICKER_SAMPLE = 40; // rolls that also get the (slower) part-picker swap
 const OFFERED_SAMPLE = 12; // offered parts tried per slot, drawn from the picker's list
 const SWITCH_SAMPLE = 4; // rolls whose kind switches are opened under several random sources
-// wild dwarves have no clan and no name phrase, so nothing to add or take away
-const WITHOUT_CONTROLS = new Set(["wild-dwarf"]);
+// wild dwarves have no clan and no name phrase, and dragonborn names always have every part, so nothing to add or take
+// away
+const WITHOUT_CONTROLS = new Set(["wild-dwarf", "tymanther", "bahamut"]);
 
 // the parts a visitor can lock: name components, a whole surname or house; never the joins between them
 const isLockable = (part) =>
-    /^([tnfg]\d+|family|house|given|clan|qualifier|parent|ancestor|place|surname|epithet)$/.test(part.key);
+    /^([tnfgd]\d+|family|house|given|clan|qualifier|parent|ancestor|place|surname|epithet|ux)$/.test(part.key);
 
 /** Rule 1 and 3: the name is its parts, and every part carries what the UI reads. */
 function expectWellFormed(result, label) {
@@ -67,6 +68,8 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
     // elf lineages, so a shared one would let a test's sample depend on which tests ran before it.
     let gen;
     const styles = stylesOf(subrace);
+    // part tabs are optional: a generator offers them only when a part has several kinds
+    const hasPartTabs = Boolean(createCheckedGeneratorFor(data)(subrace).getPartTabs);
     beforeEach(() => {
         gen = createCheckedGeneratorFor(data)(subrace);
     });
@@ -192,53 +195,59 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
     });
 
     // a switch is a part change, not a roll: no length preference or draw decides what the other tab lists
-    it("lists the same options on a kind switch's other tab on every open, and each one switches", () => {
-        const wildMagic = (random) => ({ expanded: true, random });
-        for (let i = 0; i < SWITCH_SAMPLE; i++) {
-            const start = gen.generate({ ...options(i, seededRandom(SEED_BASE + i)), expanded: true });
-            for (const part of start.parts.filter(isLockable)) {
-                const otherTabs = (random) =>
-                    gen.getPartTabs(start, part.key, new Set(), wildMagic(random)).filter((t) => !t.isCurrent);
-                const first = otherTabs(fixedRandom(0));
-                const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${part.key}`;
-                for (const random of [fixedRandom(0.9999), seededRandom(SEED_BASE + i)]) {
-                    expect(otherTabs(random).map(optionTexts), label).toEqual(first.map(optionTexts));
+    it.runIf(hasPartTabs)(
+        "lists the same options on a kind switch's other tab on every open, and each one switches",
+        () => {
+            const wildMagic = (random) => ({ expanded: true, random });
+            for (let i = 0; i < SWITCH_SAMPLE; i++) {
+                const start = gen.generate({ ...options(i, seededRandom(SEED_BASE + i)), expanded: true });
+                for (const part of start.parts.filter(isLockable)) {
+                    const otherTabs = (random) =>
+                        gen.getPartTabs(start, part.key, new Set(), wildMagic(random)).filter((t) => !t.isCurrent);
+                    const first = otherTabs(fixedRandom(0));
+                    const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${part.key}`;
+                    for (const random of [fixedRandom(0.9999), seededRandom(SEED_BASE + i)]) {
+                        expect(otherTabs(random).map(optionTexts), label).toEqual(first.map(optionTexts));
+                    }
+                    const random = seededRandom(SEED_BASE + i);
+                    const refused = first.flatMap((tab) =>
+                        tab.options.filter((o) => !gen.generateKindChange(start, part.key, o, wildMagic(random)))
+                    );
+                    expect(
+                        refused.map((o) => o.text),
+                        `${label}: listed but refused`
+                    ).toEqual([]);
                 }
-                const random = seededRandom(SEED_BASE + i);
-                const refused = first.flatMap((tab) =>
-                    tab.options.filter((o) => !gen.generateKindChange(start, part.key, o, wildMagic(random)))
-                );
-                expect(
-                    refused.map((o) => o.text),
-                    `${label}: listed but refused`
-                ).toEqual([]);
             }
         }
-    });
+    );
 
-    it("draws a switch's constructed name as a roll does, so one opening builds different names", () => {
-        const random = seededRandom(SEED_BASE);
-        const wildMagic = { expanded: true, random };
-        for (let i = 0; i < SWITCH_SAMPLE; i++) {
-            const start = gen.generate({ ...options(i, seededRandom(SEED_BASE + i)), expanded: true });
-            for (const part of start.parts.filter(isLockable)) {
-                const constructed = gen
-                    .getPartTabs(start, part.key, new Set(), wildMagic)
-                    .find((t) => !t.isCurrent && t.kind === "constructed");
-                // a search alone would build the same name from an opening every time
-                const namesFrom = (opening) =>
-                    new Set(
-                        Array.from(
-                            { length: 20 },
-                            () => gen.generateKindChange(start, part.key, opening, wildMagic)?.name
-                        )
-                    ).size;
-                const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${part.key}`;
-                if (constructed)
-                    expect(Math.max(...constructed.options.slice(0, 5).map(namesFrom)), label).toBeGreaterThan(1);
+    it.runIf(hasPartTabs)(
+        "draws a switch's constructed name as a roll does, so one opening builds different names",
+        () => {
+            const random = seededRandom(SEED_BASE);
+            const wildMagic = { expanded: true, random };
+            for (let i = 0; i < SWITCH_SAMPLE; i++) {
+                const start = gen.generate({ ...options(i, seededRandom(SEED_BASE + i)), expanded: true });
+                for (const part of start.parts.filter(isLockable)) {
+                    const constructed = gen
+                        .getPartTabs(start, part.key, new Set(), wildMagic)
+                        .find((t) => !t.isCurrent && t.kind === "constructed");
+                    // a search alone would build the same name from an opening every time
+                    const namesFrom = (opening) =>
+                        new Set(
+                            Array.from(
+                                { length: 20 },
+                                () => gen.generateKindChange(start, part.key, opening, wildMagic)?.name
+                            )
+                        ).size;
+                    const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${part.key}`;
+                    if (constructed)
+                        expect(Math.max(...constructed.options.slice(0, 5).map(namesFrom)), label).toBeGreaterThan(1);
+                }
             }
         }
-    });
+    );
 
     it("offers only parts that a roll keeping the rest accepts in the slot", () => {
         let checked = 0;

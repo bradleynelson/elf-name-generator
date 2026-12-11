@@ -1,8 +1,8 @@
 // The lists of names on the page (More Names, History and Saved Names), each row with its tools.
-import { formatNameKind } from "./core/species.js?v=4.5.1";
-import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.5.1";
-import { renderMessageIn } from "./messages.js?v=4.5.1";
-import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.5.1";
+import { formatNameKind } from "./core/species.js?v=4.6.0";
+import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.6.0";
+import { renderMessageIn } from "./messages.js?v=4.6.0";
+import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.6.0";
 
 // what a row's button does (its data-action) and the handler it calls
 const HANDLER_OF = {

@@ -28,24 +28,10 @@ export default [
     { files: ["js/core/**/*.js"], rules: restrictImports(CORE_IMPORT_PATTERNS) },
     // A lineage description arrives through the constructor, so a generator cannot look up which lineage it serves.
     {
-        files: ["js/core/ElfNameGenerator.js"],
+        files: ["js/core/*NameGenerator.js"],
         rules: restrictImports([
             ...CORE_IMPORT_PATTERNS,
-            importOf("DwarfNameGenerator|OrcNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
-        ])
-    },
-    {
-        files: ["js/core/DwarfNameGenerator.js"],
-        rules: restrictImports([
-            ...CORE_IMPORT_PATTERNS,
-            importOf("ElfNameGenerator|OrcNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
-        ])
-    },
-    {
-        files: ["js/core/OrcNameGenerator.js"],
-        rules: restrictImports([
-            ...CORE_IMPORT_PATTERNS,
-            importOf("ElfNameGenerator|DwarfNameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
+            importOf("\\w+NameGenerator|generators|\\w+Lineages", SPECIES_GENERATOR_IMPORTS)
         ])
     },
     {
@@ -54,7 +40,8 @@ export default [
             "js/core/joiningLetters.js",
             "js/core/spelling.js",
             "js/core/nameTables.js",
-            "js/core/nameRolls.js"
+            "js/core/nameRolls.js",
+            "js/core/PublishedFirstNames.js"
         ],
         rules: restrictImports([
             ...CORE_IMPORT_PATTERNS,
