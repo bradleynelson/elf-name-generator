@@ -1,23 +1,23 @@
-import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.5.1";
-import { createCompleter, generateBuiltName } from "./builtNames.js?v=4.5.1";
-import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.5.1";
+import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.6.0";
+import { createCompleter, generateBuiltName } from "./builtNames.js?v=4.6.0";
+import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.6.0";
 import {
     createPublishedLookup,
     filterPartOptions,
     generateName,
     takesPublishedFamily,
     weightByLineage
-} from "./nameRolls.js?v=4.5.1";
+} from "./nameRolls.js?v=4.6.0";
 import {
     hasTripleLetter,
     isLongWord,
     keepsEveryLength,
     keepsLengthOnRoll,
     validateSpelling
-} from "./spelling.js?v=4.5.1";
-import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.5.1";
-import { SEX, SEX_BY_STYLE } from "./species.js?v=4.5.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.5.1";
+} from "./spelling.js?v=4.6.0";
+import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.6.0";
+import { SEX, SEX_BY_STYLE } from "./species.js?v=4.6.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
 import {
     filterEntriesFor,
     formsFor,
@@ -25,7 +25,7 @@ import {
     mainSpelling,
     readTable,
     tableTextsOf
-} from "./nameTables.js?v=4.5.1";
+} from "./nameTables.js?v=4.6.0";
 import {
     capitalize,
     formatSectionText,
@@ -39,6 +39,7 @@ import {
     KIND,
     METHOD,
     NAME_STRUCTURE_CONTROL,
+    publishedMeanings,
     publishedPart,
     STRUCTURE_CONTROLS,
     SECTION,
@@ -50,7 +51,7 @@ import {
     tablePart,
     wholeSection,
     wordsOf
-} from "./nameStructure.js?v=4.5.1";
+} from "./nameStructure.js?v=4.6.0";
 
 // Sent as analytics values (`part_kind`), so keep them stable.
 const PERSONAL = { section: SECTION.GIVEN, rolePrefix: "", shapeKey: "shape", splitsBySex: true };
@@ -130,7 +131,7 @@ function readNames({ names, tables, words, split, sources }) {
 export class ElfNameGenerator {
     /**
      * @param {Object} data - the lineage's share of the species data (generators.js)
-     * @param {import("./elfLineages.js?v=4.5.1").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.6.0").ElfLineageRules} rules
      */
     constructor(data, rules) {
         Object.assign(this, readNamesOnce(data));
@@ -638,7 +639,7 @@ const publishedFamilyPart = (f) =>
         // "elvish" or "common" (already English, like Morninglight)
         form: f.form,
         // Sourced: a translation published with the name (PHB: Galanodel = Moonwhisper); other names have none
-        ...(f.meaning ? { meaning: f.meaning, meaningSource: f.meaningSource } : {}),
+        ...publishedMeanings(f),
         ...(f.note ? { note: f.note } : {})
     };
 

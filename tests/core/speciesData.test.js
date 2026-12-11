@@ -79,6 +79,26 @@ describe("loadSpeciesData", () => {
         expect(data.names[2].meaningSource).toBe("Player's Handbook");
     });
 
+    it("resolves the source of each further meaning a name carries", () => {
+        const clan = {
+            text: "Kepeshkmolik",
+            type: "family",
+            form: "elvish",
+            meaning: "storm skin",
+            meaningSource: "ed",
+            otherMeanings: [{ meaning: "lightning hide", meaningSource: "frcs" }],
+            sources: ["phb", "ed", "frcs"]
+        };
+        const [loaded] = load({ names: [clan] }).names;
+        expect(loaded.meaningSource).toBe("forum answer by Ed Greenwood");
+        expect(loaded.otherMeanings).toEqual([
+            { meaning: "lightning hide", meaningSource: "Forgotten Realms Campaign Setting" }
+        ]);
+        expect(() => load({ names: [{ ...clan, otherMeanings: [{ meaning: "x", meaningSource: "dmg" }] }] })).toThrow(
+            /dmg/
+        );
+    });
+
     it("refuses an unknown source id or authority", () => {
         expect(() => load({ names: [{ text: "Ilsevel", type: "given", sources: ["dmg"] }] })).toThrow(/dmg/);
         expect(() => load({ tables: [{ type: "given", sources: ["dmg"], prefixes: [], suffixes: [] }] })).toThrow(

@@ -20,21 +20,28 @@ describe("ELF_SUBRACES", () => {
 });
 
 describe("SUBRACES", () => {
-    it("lists every lineage the app offers: the elf subraces, then drow, the dwarf lineages, then orcs", () => {
+    it("lists every lineage the app offers, species in alphabetical order: dragonborn, dwarves, elves (drow last), orcs", () => {
         expect(DROW).toBe("drow");
         expect(SUBRACES).toEqual([
-            ...ELF_SUBRACES,
-            "drow",
+            "tymanther",
+            "bahamut",
             "shield-dwarf",
             "gold-dwarf",
             "wild-dwarf",
             "duergar",
+            ...ELF_SUBRACES,
+            "drow",
             "orc"
         ]);
     });
 });
 
 describe("the species description", () => {
+    it("notes only a lineage that lacks a part its species has: naming conventions belong in Etymology & Realmslore", () => {
+        const noted = Object.values(SPECIES).flatMap((s) => s.lineages.filter((l) => l.note).map((l) => l.value));
+        expect(noted).toEqual(["wild-dwarf"]);
+    });
+
     it("keeps the values stored with saved names and sent in usage events (ANALYTICS.md)", () => {
         expect(SPECIES.elf.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
             ["high-elf", "any", "any"],
@@ -53,8 +60,13 @@ describe("the species description", () => {
         expect(SPECIES.dwarf.analytics).toBe("dwarf");
         expect(SPECIES.orc.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([["orc", "orc", "orc"]]);
         expect(SPECIES.orc.analytics).toBe("orc");
+        expect(SPECIES.dragonborn.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["tymanther", "Tymanther", "tymanther"],
+            ["bahamut", "Bahamut", "bahamut"]
+        ]);
+        expect(SPECIES.dragonborn.analytics).toBe("dragonborn");
         // a saved record's generatorType says its species; "orc" is also what the v3 site stored
-        expect(Object.values(SPECIES).map((s) => s.generatorType)).toEqual(["elven", "dwarven", "orc"]);
+        expect(Object.values(SPECIES).map((s) => s.generatorType)).toEqual(["dragonborn", "dwarven", "elven", "orc"]);
     });
 
     it("words each species as the page does: its name, and its plural for a note about all of them", () => {

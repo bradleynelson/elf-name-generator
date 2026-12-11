@@ -1,6 +1,6 @@
 // The cut items hold every lineage's names, so each generator passes the names of its own pool.
-import { METHOD } from "./nameStructure.js?v=4.5.1";
-import { SEX, UNISEX } from "./species.js?v=4.5.1";
+import { METHOD, slotPart } from "./nameStructure.js?v=4.6.0";
+import { SEX, UNISEX } from "./species.js?v=4.6.0";
 
 export const VOWELS = "aeiouyàáâäåèéêëìíîïòóôöùúûü";
 // Every other letter of the name data; the data check fails on a letter in neither list.
@@ -139,6 +139,16 @@ export class SplitComponents {
     /** Whether componentsFor has any component for the slot and sex. */
     hasComponentsFor(slot, sex) {
         return this._componentsOf(slot, sex).length > 0;
+    }
+
+    /** componentsFor, or none when there is none. */
+    availableFor(slot, sex) {
+        return this.hasComponentsFor(slot, sex) ? this.componentsFor(slot, sex) : [];
+    }
+
+    /** The available components for a slot, as parts under its key in its place (GIVEN_SLOT, for one). */
+    getSlotParts(key, slot, sex, place) {
+        return this.availableFor(slot, sex).map((c) => slotPart(c, key, slot, place));
     }
 
     _componentsOf(slot, sex) {

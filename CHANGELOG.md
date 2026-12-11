@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.6.0] - 2026-12-11
+
+### Added
+
+- Dragonborn names, in two lineages. **Tymanther** dragonborn have their clan name first, as a mark of honor, then a personal name, drawn from 43 published clan names and 133 personal names from the Player's Handbook and later books, each with its source. With Wild Magic on, personal names can also be built from the openings and endings of published names, as for orcs. **Dragonborn of Bahamut** take a new Draconic name when reborn, built from the Draconic word list in _Races of the Dragon_; about four names in five include _ux_ ("platinum"), and every word is shown with its meaning.
+- For dragonborn of Bahamut, the Wild Magic button is switched off, with a note saying why: every Bahamut name is already built from Draconic words, so Wild Magic has nothing to add. Your Wild Magic choice is kept for the other lineages.
+- Dragonborn names are shown in Iokharic, the draconic script, under each name, using Neale Davidson's Iokharic font.
+- An Etymology & Realmslore section on dragonborn names: Tymanther, the dragonborn of Bahamut, and Draconic & Iokharic. It also explains a dragonborn's clan bloodlines, full name (clan, personal name, parent and line), how dragonborn introduce themselves to others, the epithet given to a dragonborn exiled from their clan, and Tymanther's own dialect of Draconic. Erin M. Evans' blog posts are linked where they are cited.
+- Forgotten Realms novelist Erin M. Evans is now a source: her blog adds 13 personal names and two clan names, and the meanings of two clan names. Kepeshkmolik shows both meanings she gave it ("storm skin" and "lightning hide"), each with the post it comes from.
+
+### Changed
+
+- The species menu lists species in alphabetical order (dragonborn, dwarf, elf, orc); the site still starts on sun elves. The species and lineage menus are wider, to fit "dragonborn" and "Tymanther".
+- In Name Meanings and Sources, a name component that is a whole word on its own is no longer shown with a hyphen, and a word from a word list shows its meaning.
+
+### Fixed
+
+- Screen readers now hear the note under the menus (such as "have a small set of published names") when a species change brings it up, as they already did for a gender or lineage change.
+- A species or lineage chosen while the name lists were still loading now shows its note and Wild Magic button correctly once they load.
+
 ## [4.5.1] - 2026-12-10
 
 ### Changed

@@ -303,14 +303,15 @@ describe("isSlotComponent and hasKnownMeaning", () => {
         ]);
     });
 
-    it("knows a table component's meaning, a translation, a phrase's meaning and a Common-form compound", () => {
+    it("knows a table component's meaning, a list word's, a translation, a phrase's meaning and a Common-form compound", () => {
         const known = [
             table,
+            { kind: KIND.WHOLE, meaning: "platinum" },
             { kind: KIND.WHOLE, meaning: "Moonwhisper", meaningSource: "Player's Handbook (5e)" },
             { kind: KIND.SUFFIX, wordMeaning: "Blessed by fell powers" },
             { kind: KIND.WHOLE, method: METHOD.COMPOSED }
         ];
-        expect(known.map(hasKnownMeaning)).toEqual([true, true, true, true]);
+        expect(known.map(hasKnownMeaning)).toEqual([true, true, true, true, true]);
     });
 
     it("knows no meaning for a split component, a published name without a translation, or a joint", () => {

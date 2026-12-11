@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Faerûn Name Generator | Elf, Dwarf and Orc Names from the Forgotten Realms</title>
+        <title>Faerûn Name Generator | Elf, Dwarf, Orc and Dragonborn Names from the Forgotten Realms</title>
         <meta
             name="description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -19,7 +19,7 @@
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Faerûn Name Generator" />
         <meta property="og:url" content="https://espruar.com/" />
-        <meta property="og:title" content="Faerûn Name Generator: Elf, Dwarf and Orc Names" />
+        <meta property="og:title" content="Faerûn Name Generator: Elf, Dwarf, Orc and Dragonborn Names" />
         <meta
             property="og:description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -35,38 +35,43 @@
         <link rel="preload" href="fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="preload" href="fonts/dalelands-uncial.otf" as="font" type="font/otf" crossorigin />
         <link rel="preload" href="fonts/espruar.otf" as="font" type="font/otf" crossorigin />
-        <link rel="stylesheet" href="style.css?v=4.5.1" />
+        <link rel="stylesheet" href="style.css?v=4.6.0" />
         <!-- fetch modules in parallel rather than one import at a time -->
-        <link rel="modulepreload" href="js/app.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/analytics.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/favorites.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/ui.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/dom.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/messages.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/nameLists.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/nameListsView.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/random.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/builtNames.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/spelling.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/nameTables.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/species.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/speciesData.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/OrcNameGenerator.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/orcLineages.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.5.1" />
-        <link rel="modulepreload" href="js/core/generators.js?v=4.5.1" />
-        <link rel="preload" href="data/elfNames.json?v=4.5.1" as="fetch" crossorigin />
-        <link rel="preload" href="data/dwarfNames.json?v=4.5.1" as="fetch" crossorigin />
-        <link rel="preload" href="data/orcNames.json?v=4.5.1" as="fetch" crossorigin />
+        <link rel="modulepreload" href="js/app.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/analytics.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/favorites.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/ui.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/dom.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/messages.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/nameLists.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/nameListsView.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/random.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/builtNames.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/spelling.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/nameTables.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/PublishedFirstNames.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/species.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/speciesData.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/OrcNameGenerator.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/orcLineages.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/DragonbornNameGenerator.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/BahamutNameGenerator.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/dragonbornLineages.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.6.0" />
+        <link rel="modulepreload" href="js/core/generators.js?v=4.6.0" />
+        <link rel="preload" href="data/elfNames.json?v=4.6.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/dwarfNames.json?v=4.6.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/orcNames.json?v=4.6.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/dragonbornNames.json?v=4.6.0" as="fetch" crossorigin />
         <script type="application/ld+json">
             {
                 "@context": "https://schema.org",
@@ -243,7 +248,7 @@
                                 <span>lineage.</span>
                             </span>
                         </form>
-                        <p class="small-pool-note" id="smallPoolNote" hidden></p>
+                        <p class="settings-note" id="settingsNote" hidden></p>
                         <div class="expanded">
                             <button
                                 type="button"
@@ -1030,6 +1035,146 @@
                             >, 5e). Names are displayed as letter-for-letter transcriptions, not translations.
                         </p>
                     </details>
+                    <details>
+                        <summary>Dragonborn</summary>
+                        <p>
+                            Dragonborn have two distinct naming traditions: those of the dragonborn who came to Faerûn
+                            from Abeir (Tymantheran) and those reborn through Bahamut’s blessings.
+                        </p>
+                        <details>
+                            <summary>Tymantheran (Vayemniri)</summary>
+                            <p>
+                                Originally from Abeir, the dragonborn of Tymanther established their nation in Faerûn
+                                following the Spellplague (<cite>Forgotten Realms Campaign Guide</cite>, 4e). They call
+                                themselves <i>Vayemniri</i> (“Ash-Marked Ones”) in Draconic, a name derived from the
+                                ancestral tale of the Crippled Mountain (<cite
+                                    ><a
+                                        href="https://erinmevans.com/lonely-planet-vayemniri-or-more-draconic-for-you/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >Lonely Planet Vayemniri</a
+                                    ></cite
+                                >, 2015).
+                            </p>
+                            <p>
+                                Clan identity is central to their culture; therefore, the clan name is placed first as a
+                                mark of honor (<cite>Player’s Handbook</cite>, 5e). Personal names are provided at
+                                birth. A clan may encompass several distinct bloodlines, whose members share allegiance
+                                but not necessarily ancestry (<cite
+                                    ><a
+                                        href="https://erinmevans.com/on-playing-a-dragonborn-in-the-forgotten-realms-part-1/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >On Playing a Dragonborn in the Forgotten Realms: Part 1</a
+                                    ></cite
+                                >, 2015).
+                            </p>
+                            <p>
+                                A dragonborn’s full name consists of their clan name, personal name, the parent
+                                belonging to their clan, and the ancestor from whom their bloodline descends:
+                            </p>
+                            <p>
+                                <i>Clan name + personal name, son/daughter of parent, of the line of ancestor.</i>
+                            </p>
+                            <p>
+                                The full name is reserved for introductions among dragonborn. When introducing
+                                themselves to other peoples, dragonborn give their personal name alone or, more
+                                formally, their clan name followed by their personal name (<cite
+                                    ><a
+                                        href="https://erinmevans.com/on-playing-a-dragonborn-in-the-forgotten-realms-part-1/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >On Playing a Dragonborn in the Forgotten Realms: Part 1</a
+                                    ></cite
+                                >, 2015). Dragonborn exiled from their clan lose their clan name, which is replaced by
+                                the epithet <i>thrikominaki</i> (“no name”) (<cite
+                                    ><a
+                                        href="https://erinmevans.com/lonely-planet-vayemniri-or-more-draconic-for-you/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >Lonely Planet Vayemniri</a
+                                    ></cite
+                                >, 2015).
+                            </p>
+                            <p>
+                                This generator draws from published personal and clan names, each accompanied by its
+                                source. To create a full name, add a parent and ancestral line of your own.
+                            </p>
+                            <p>
+                                Dragonborn are often defined by their draconic ancestry: chromatic (black, blue, green,
+                                red, white), metallic (brass, bronze, copper, gold, silver), and gem (amethyst, crystal,
+                                emerald, sapphire, topaz) (<cite>Fizban’s Treasury of Dragons</cite>, 5e); however, no
+                                published naming conventions distinguish between them. Personal names of unspecified
+                                gender are available as unisex names.
+                            </p>
+                            <p>
+                                With fewer than 100 documented personal names per gender, names may repeat. Wild Magic
+                                Mode expands the possibilities by combining the beginnings and endings of published
+                                names. Constructed names that match those of published characters are flagged
+                                accordingly.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Dragonborn of Bahamut (Ux Bahamuti)</summary>
+                            <p>
+                                The Dragonborn of Bahamut are members of other races transformed through the Rite of
+                                Rebirth. Most adopt a new Draconic name reflecting their character or identity. Many
+                                append <i>tibur</i> (“born as”), followed by their original race, birth name, or both.
+                                Some retain their birth name followed by <i>ux Bahamuti</i> (“dragonborn”) (<cite
+                                    >Races of the Dragon</cite
+                                >, 3.5e).
+                            </p>
+                            <p>
+                                Names are constructed using the Draconic vocabulary published in
+                                <cite>Races of the Dragon</cite>, with each component accompanied by its meaning and
+                                source. In honor of the Platinum Dragon, many incorporate <i>ux</i> (“platinum”), as in
+                                Benesvelk ux Thurirl and Ux Caex. Words may also be compounded, as in Vythjhank (“steel
+                                hammer”).
+                            </p>
+                            <p>
+                                Based on seven published examples, approximately 80% of generated names incorporate
+                                <i>ux</i>, and one in seven generated words is a compound. These proportions are
+                                informed by published examples rather than prescribed naming conventions.
+                                Gender-specific Draconic words are restricted to their corresponding genders.
+                            </p>
+                            <p>
+                                The generator produces only the adopted Draconic name, omitting references to birth
+                                identity and titles commemorating accomplishments, such as <i>fintir</i> (“slayer of”)
+                                and <i>tiathar</i> (added for a spawn of Tiamat). To retain a birth name instead, choose
+                                a different species to generate a name, then append the <i>ux Bahamuti</i> moniker.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Draconic &amp; Iokharic</summary>
+                            <p>
+                                Draconic is among the oldest languages. Dragons claim that only the languages of
+                                outsiders predate it and that all mortal languages descend from it. While metallic
+                                dragons share similar accents and chromatic dragons have accents distinct to their kind,
+                                their dialects remain mutually intelligible. Draconic has remained largely unchanged for
+                                centuries, if not millennia (<cite>Races of the Dragon</cite>, 3.5e).
+                            </p>
+                            <p>
+                                The dragonborn of Tymanther speak their own dialect of Draconic, which developed during
+                                their history on Abeir. Tymantheran is softer and slightly more nasal than the Classical
+                                Draconic spoken by true dragons, with some syllables elongated. Differences also appear
+                                in vocabulary and spelling, such as the Tymantheran <i>thrik</i> (“no”) and its
+                                Classical Draconic counterpart, <i>thric</i> (<cite
+                                    ><a
+                                        href="https://erinmevans.com/a-draconic-primer/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >A Draconic Primer</a
+                                    ></cite
+                                >, 2013).
+                            </p>
+                            <p>
+                                Draconic is written in Iokharic, the script of dragons (<cite
+                                    >Forgotten Realms Player’s Guide</cite
+                                >, 4e). Each generated name is also displayed in Iokharic through letter-for-letter
+                                transliteration rather than translation.
+                            </p>
+                        </details>
+                    </details>
                 </section>
             </main>
         </div>
@@ -1056,7 +1201,7 @@
                 publications remain their property.
             </p>
             <p>
-                Fonts Dalelands Uncial, Dethek, Espruar and High Drowic by Neale Davidson,
+                Fonts Dalelands Uncial, Dethek, Espruar, High Drowic and Iokharic by Neale Davidson,
                 <a href="https://www.pixelsagas.com" target="_blank" rel="noopener noreferrer">Pixel Sagas</a> (SIL Open
                 Font License). Site icon from his dPoly Gamedings font. Wand and info icons from
                 <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide</a> (ISC License).
@@ -1070,7 +1215,7 @@
                 ·
                 <button type="button" class="privacy-link">Privacy and cookies</button>
             </p>
-            <p class="site-version">v4.5.1 - Last Updated 12-10-26</p>
+            <p class="site-version">v4.6.0 - Last Updated 12-11-26</p>
         </footer>
 
         <div class="visually-hidden" id="announcer" role="status" aria-live="polite"></div>
@@ -1150,6 +1295,6 @@
                 document.getElementById("announcer").replaceChildren(said);
             }, 10000);
         </script>
-        <script type="module" src="js/app.js?v=4.5.1"></script>
+        <script type="module" src="js/app.js?v=4.6.0"></script>
     </body>
 </html>

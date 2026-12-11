@@ -84,10 +84,12 @@ describe("which data each rule set reads", () => {
             entry("Bruenor", [], true)
         ];
         const orcs = [entry("Obould", []), entry("Thrull", [], true)];
+        const dragonborn = [entry("Arjhan", [], true), entry("bensvelk", ["bahamut"])];
         const data = {
             elf: { names: share, tables: share, words: share, sources: [] },
             dwarf: { names: dwarves, tables: dwarves, words: dwarves, sources: [] },
-            orc: { names: orcs, tables: orcs, words: orcs, sources: [] }
+            orc: { names: orcs, tables: orcs, words: orcs, sources: [] },
+            dragonborn: { names: dragonborn, tables: dragonborn, words: dragonborn, sources: [] }
         };
         const keptFor = createGeneratorFor(
             data,
@@ -104,6 +106,9 @@ describe("which data each rule set reads", () => {
             expect(texts("duergar", field)).toEqual(["Sturgor"]);
             // one lineage, so orcs read everything
             expect(texts("orc", field)).toEqual(["Obould", "Thrull"]);
+            // Tymanther reads the names tied to no lineage, Bahamut only what is tied to it (its Draconic words)
+            expect(texts("tymanther", field)).toEqual(["Arjhan"]);
+            expect(texts("bahamut", field)).toEqual(["bensvelk"]);
         }
         // the rest of the data reaches every generator as it is
         expect(keptFor("drow").data.sources).toBe(data.elf.sources);
@@ -111,9 +116,10 @@ describe("which data each rule set reads", () => {
 });
 
 describe("a rule's credit", () => {
-    // a joining letter or a derived name credits the book its rule is from under the title the data gives that book,
-    // so the credit never disagrees with the book list beside it
-    it.each(Object.keys(SPECIES))("names the book of a %s rule as the data titles it", (species) => {
+    // a joining letter or a derived name credits its rule's book by the data's title, so the two never disagree;
+    // dragonborn names credit no rule (no joining letters, nothing derived)
+    const crediting = Object.keys(SPECIES).filter((species) => species !== "dragonborn");
+    it.each(crediting)("names the book of a %s rule as the data titles it", (species) => {
         const titles = new Set(readSpeciesData()[species].sources.map((source) => source.title));
         const random = seededRandom(5);
         const credits = SPECIES[species].lineages.flatMap(({ value }) =>

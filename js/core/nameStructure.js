@@ -1,4 +1,4 @@
-import { selectWeighted } from "./random.js?v=4.5.1";
+import { selectWeighted } from "./random.js?v=4.6.0";
 
 const FIRST_WORD_SLOTS = 2;
 const EXTRA_SUFFIX_SLOT = 2; // the third slot of the long shape, and the space of the two-word shape
@@ -80,6 +80,8 @@ export const METHOD = Object.freeze({
  * @property {string} text
  * @property {{ title: string, authority: string }[]} [sources] - in the order they are shown
  * @property {string} [meaning]
+ * @property {string} [meaningSource] - the title of the source that published a whole name's meaning
+ * @property {{ meaning: string, meaningSource: string }[]} [otherMeanings] - further meanings other sources give it
  * @property {string} [method] - a METHOD: split from a published name, published whole, composed of Common words, or
  *   derived from a published name by a rule
  * @property {{ text: string, names?: string[], sources?: Object[] }[]} [words] - a composed name's words and evidence
@@ -147,6 +149,16 @@ export const publishedPart = (entry, key, role, section) => ({
     kind: KIND.WHOLE
 });
 
+/** A published name's meanings, each with the title of its source; nothing when no source gives one. */
+export const publishedMeanings = (entry) =>
+    entry.meaning
+        ? {
+              meaning: entry.meaning,
+              meaningSource: entry.meaningSource,
+              ...(entry.otherMeanings ? { otherMeanings: entry.otherMeanings } : {})
+          }
+        : {};
+
 export const isSurnamePart = (part) => part.section === SECTION.FAMILY;
 
 // roles keep the short words they were stored with (saved names carry them); a label says the whole name
@@ -165,11 +177,12 @@ export const formatPartLabel = (part) => ROLE_LABELS[part.role] ?? part.role;
 
 export const isSlotComponent = (part) => part.kind === KIND.PREFIX || part.kind === KIND.SUFFIX;
 
-/** A table component, a published translation, a built house's phrase or a Common-form compound. */
+/** A table component or a word from a word list: a part that comes with its meaning, not cut from a name or published. */
+export const hasListMeaning = (part) => !part.method && part.kind !== KIND.JOINT && Boolean(part.meaning);
+
+/** A table component or list word, a published translation, a built house's phrase or a Common-form compound. */
 export const hasKnownMeaning = (part) =>
-    (isSlotComponent(part) && part.method !== METHOD.SPLIT && Boolean(part.meaning)) ||
-    Boolean(part.meaningSource || part.wordMeaning) ||
-    part.method === METHOD.COMPOSED;
+    hasListMeaning(part) || Boolean(part.meaningSource || part.wordMeaning) || part.method === METHOD.COMPOSED;
 
 export const isSamePart = (a, b) => a.text === b.text && a.method === b.method && a.meaning === b.meaning;
 
@@ -262,6 +275,9 @@ export function sectionsOf(result) {
         family: section(result.parts.slice(start), result.familyShape)
     };
 }
+
+/** The first name's parts in a result: those of the first-name section, spaces aside. */
+export const givenPartsOf = (result) => result.parts.filter((p) => p.section === SECTION.GIVEN && p.role !== "space");
 
 /**
  * The shape for a roll, drawn by weight among the shapes in which every locked slot keeps its kind. Chosen: the

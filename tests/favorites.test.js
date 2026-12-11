@@ -231,6 +231,23 @@ describe("records a page cannot render", () => {
         books: "Cormanthyr"
     });
     const publishedWithoutSources = withPart({ role: "family name", kind: "whole", method: "published" });
+    const meaningsAsText = withPart({
+        role: "family name",
+        kind: "whole",
+        method: "published",
+        sources: [{ title: "Player's Handbook (5e)", authority: "official" }],
+        meaning: "storm skin",
+        meaningSource: "Lonely Planet Vayemniri (blog by Erin M. Evans, Realms novelist, 2015)",
+        otherMeanings: "lightning hide"
+    });
+    const noMeaningsListed = withPart({ ...meaningsAsText.parts[0], otherMeanings: [] });
+    const listWordMeaningAsNumber = withPart({
+        key: "ux",
+        role: "Draconic word",
+        text: "ux",
+        kind: "whole",
+        meaning: 123
+    });
     const unplaced = withPart({ kind: "middle" });
     const splitTotalWithoutNames = withPart({ method: "split", fromTotal: 18, sourcesTotal: 24 });
     const derivedWithoutItsName = withPart({ ...DERIVED, from: undefined });
@@ -238,6 +255,9 @@ describe("records a page cannot render", () => {
         noMeaning,
         booksAsText,
         publishedWithoutSources,
+        meaningsAsText,
+        noMeaningsListed,
+        listWordMeaningAsNumber,
         unplaced,
         splitTotalWithoutNames,
         derivedWithoutItsName

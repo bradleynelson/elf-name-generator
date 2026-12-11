@@ -55,8 +55,8 @@ describe("filtering Saved Names by species", () => {
 
     it("lists each species present once, in the site's species order, with names from elsewhere last", () => {
         expect(listSavedSpecies(mixed)).toEqual([
-            { value: "elf", label: "Elves" },
             { value: "dwarf", label: "Dwarves" },
+            { value: "elf", label: "Elves" },
             { value: "unknown", label: "Unknown" }
         ]);
         expect(listSavedSpecies([row("Mira", 1), row("Vic", 2, "drow")])).toEqual([{ value: "elf", label: "Elves" }]);
