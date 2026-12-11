@@ -2,19 +2,29 @@
 import {
     capitalize,
     formatPartLabel,
+    groupWords,
     hasKnownMeaning,
-    isSlotComponent,
+    hasListMeaning,
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.5.1";
-import { getLineage } from "./core/species.js?v=4.5.1";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.5.1";
-import { $, button, element } from "./dom.js?v=4.5.1";
+} from "./core/nameStructure.js?v=4.6.0";
+import { getLineage } from "./core/species.js?v=4.6.0";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.6.0";
+import { $, button, element } from "./dom.js?v=4.6.0";
 
-/** A book's title as credited: Ed Greenwood's own sources say so. */
-export const formatSourceTitle = ({ title, authority }) =>
-    authority === "creator" && !title.includes("Ed Greenwood") ? `${title} (Ed Greenwood’s own)` : title;
+const ED_GREENWOOD = "Ed Greenwood";
+// creators whose titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans); any other creator source is Ed's
+const CREDITED_CREATORS = [ED_GREENWOOD, "Erin M. Evans"];
+const creatorNamedIn = (title) => CREDITED_CREATORS.find((creator) => title.includes(creator));
+
+/** The creator a source comes from, or undefined for a book. */
+export const getCreatorOf = ({ title, authority }) =>
+    authority === "creator" ? (creatorNamedIn(title) ?? ED_GREENWOOD) : undefined;
+
+/** A book's title as credited: Ed Greenwood's own sources say so, unless the title already names its author. */
+export const formatSourceTitle = (source) =>
+    getCreatorOf(source) && !creatorNamedIn(source.title) ? `${source.title} (Ed Greenwood’s own)` : source.title;
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
@@ -52,13 +62,17 @@ function renderCutFrom(text, { names, sample }) {
     text.append(` cut from ${totals}; examples: `, ...renderList(names, (name) => name, EXAMPLE_LIST));
 }
 
-function renderSourceLine({ sources, meaningFrom, ruleFrom, sample }) {
+function renderSourceLine({ sources, meaningFrom, meaningsFrom = [], ruleFrom, sample }) {
     const line = element("p", "name-sources-from");
     const books = element("span", "name-sources-books");
     if (sample) books.append("in the examples: ");
     books.append(...renderList(sources, (source) => element("cite", null, formatSourceTitle(source)), SOURCE_LIST));
     line.append(books);
     if (meaningFrom) line.append(" · meaning from ", element("cite", null, meaningFrom));
+    if (meaningsFrom.length) {
+        line.append(" · meanings from ");
+        meaningsFrom.forEach((title, index) => line.append(...(index ? ["; "] : []), element("cite", null, title)));
+    }
     if (ruleFrom) line.append(" · rule from ", element("cite", null, ruleFrom));
     return line;
 }
@@ -92,11 +106,21 @@ function renderList(items, show, { shown: limit, separator, last, noun }) {
 }
 
 function formatSourceRows(result) {
-    const rows = result.parts.flatMap(formatPartRows);
+    // a component that is a whole word on its own is no word's start or end
+    const wholeWords = new Set(groupWords(result.parts).flatMap((word) => (word.length === 1 ? word : [])));
+    const shownOf = (part, index) =>
+        wholeWords.has(index) ? part.text : (AFFIXED[part.kind]?.(part.text) ?? part.text);
+    const rows = result.parts.flatMap((part, index) => formatPartRows(part, shownOf(part, index)));
     if (result.published) {
-        // the first name's parts give its length at the start of the name (an elf compound name is two words)
-        const firstName = result.parts.filter((p) => p.section === SECTION.GIVEN).map((p) => p.text);
-        const personal = result.name.slice(0, firstName.join("").length);
+        // the first name's parts give its place and length in the name (an elf compound name is two words, a dragonborn
+        // clan comes before it)
+        const start = result.parts.findIndex((p) => p.section === SECTION.GIVEN && p.kind !== KIND.JOINT);
+        const before = result.parts
+            .slice(0, start)
+            .map((p) => p.text)
+            .join("").length;
+        const firstName = result.parts.slice(start).filter((p) => p.section === SECTION.GIVEN);
+        const personal = result.name.slice(before, before + firstName.map((p) => p.text).join("").length);
         rows.unshift({ label: "Published name", text: personal, sources: result.published.sources });
     }
     return rows.filter(Boolean);
@@ -121,9 +145,17 @@ const ROWS_BY_METHOD = {
         sample: formatSample(part)
     }),
     [METHOD.PUBLISHED]: (part, label) => {
-        const text = part.meaningSource ? `${part.text} means "${part.meaning}"` : part.text;
-        const meaningFrom = part.meaningSource !== part.sources[0]?.title ? part.meaningSource : undefined;
-        return { label, text, note: part.note, sources: part.sources, meaningFrom };
+        const row = { label, text: part.text, note: part.note, sources: part.sources };
+        if (!part.meaningSource) return row;
+        if (!part.otherMeanings) {
+            // one meaning names its book only when it is another
+            const meaningFrom = part.meaningSource !== part.sources[0]?.title ? part.meaningSource : undefined;
+            return { ...row, text: `${part.text} means "${part.meaning}"`, meaningFrom };
+        }
+        // several meanings name their books in the same order, so a reader can tell which source says which
+        const meanings = [{ meaning: part.meaning, meaningSource: part.meaningSource }, ...part.otherMeanings];
+        const said = meanings.map(({ meaning }) => `"${meaning}"`).join(" or ");
+        return { ...row, text: `${part.text} means ${said}`, meaningsFrom: meanings.map((m) => m.meaningSource) };
     },
     [METHOD.COMPOSED]: formatComposedRows,
     [METHOD.DERIVED]: (part, label) => ({
@@ -135,16 +167,15 @@ const ROWS_BY_METHOD = {
 };
 
 /** A part's row (one per word for a composed family name), or null for an apostrophe or a space. */
-function formatPartRows(part) {
+function formatPartRows(part, shown) {
     const label = capitalize(formatPartLabel(part));
-    const shown = AFFIXED[part.kind]?.(part.text) ?? part.text;
     const byMethod = ROWS_BY_METHOD[part.method];
     if (byMethod) return byMethod(part, label, shown);
     if (part.role === "joining letter") {
         const text = `-${part.text}- added so the components join smoothly`;
         return { label: "Joining letter", text, ruleFrom: part.basis };
     }
-    return isSlotComponent(part) ? { label, text: `${shown} means "${part.meaning}"`, sources: part.sources } : null;
+    return hasListMeaning(part) ? { label, text: `${shown} means "${part.meaning}"`, sources: part.sources } : null;
 }
 
 function formatComposedRows(part, label) {

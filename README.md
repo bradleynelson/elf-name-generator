@@ -1,6 +1,6 @@
 # Faerûn Name Generator
 
-Elf, dwarf and orc names for Dungeons & Dragons, built from official and licensed Forgotten Realms material and the naming
+Elf, dwarf, orc and dragonborn names for Dungeons & Dragons, built from official and licensed Forgotten Realms material and the naming
 systems published for them, with the meaning and sources of every component shown.
 
 **Live site:** [espruar.com](https://espruar.com)
@@ -9,7 +9,7 @@ systems published for them, with the meaning and sources of every component show
 
 ## Using the generator
 
-Choose a gender (unisex, female or male) and a species and its lineage (elf: sun, moon, wood or drow; dwarf: shield, gold, wild or duergar; orcs have one lineage), then press
+Choose a gender (unisex, female or male) and a species and its lineage (elf: sun, moon, wood or drow; dwarf: shield, gold, wild or duergar; orcs have one lineage; dragonborn: Tymanther or Bahamut), then press
 **Roll Name** or the spacebar.
 
 - **Meanings above the name:** each word shows what its components mean. A family name published with a translation
@@ -24,7 +24,8 @@ Choose a gender (unisex, female or male) and a species and its lineage (elf: sun
   and the books of those names. Creator credits are marked as Ed Greenwood's own.
 
 Each name is also shown in its people's script: elf names in Espruar, the elven alphabet (drow names in the High Drowic
-font), and dwarf and orc names in Dethek, the dwarven runes, which also write the Orc language.
+font), dwarf and orc names in Dethek, the dwarven runes, which also write the Orc language, and dragonborn names in
+Iokharic, the draconic script.
 
 ## How names are built
 
@@ -56,7 +57,14 @@ With Wild Magic on, new first names join the start and end of published orc name
 ones, and female names may be made from published male names by the endings of the pairs in _Sons of Gruumsh_ (3.5e).
 There are no orc lineages; orogs are among the orcs.
 
-**Sources.** About 3,700 published elf names, 3,200 dwarf names and 590 orc names from about 980 books and magazines:
+**Dragonborn.** A dragonborn name is the clan name, then the personal name, the clan first as a mark of honor
+(_Player's Handbook_, 5e). Tymanther dragonborn take published personal names, female, male or (for unisex) printed with
+no sex, and published Draconic clan names; with Wild Magic on, new personal names join the start and end of published
+ones. The dragonborn of Bahamut, reborn from other races (_Races of the Dragon_, 3.5e), take a new name built from that
+book's Draconic word list, each word with its meaning: about four in five include _ux_ ("platinum"), and about one word
+in seven joins two words.
+
+**Sources.** About 3,700 published elf names, 3,200 dwarf names, 590 orc names and 190 dragonborn names (with 159 Draconic words) from about 990 books and magazines:
 official and licensed
 Forgotten Realms material and setting-neutral core rulebooks. Fan products and community-written content (such as Dungeon Masters
 Guild titles) are not used. A small number of names come from Ed Greenwood, who created the Forgotten Realms: his
@@ -70,7 +78,7 @@ names. The count multiplies slot choices, so a few spellings repeat.
 
 ## Species
 
-Version 4 is a ground-up rebuild. Elves, dwarves and orcs are available. Other species (gnomes and halflings) are
+Version 4 is a ground-up rebuild. Dragonborn, dwarves, elves and orcs are available. Other species (gnomes and halflings) are
 not available while each is reviewed against published sources; they will return as they meet the same standard.
 
 ---
@@ -86,9 +94,9 @@ js/app.js                page state and controls
 js/ui.js                 rendering
 js/favorites.js          saved names, history and remembered settings (browser storage)
 js/analytics.js          consent and Google Analytics events (see ANALYTICS.md)
-js/core/                 name generators (elf, drow, dwarf) and shared helpers
+js/core/                 name generators (elf, dwarf, orc, dragonborn) and shared helpers
 data/                    name tables and published names (JSON)
-fonts/                   Dalelands Uncial, Dethek, Espruar, High Drowic, Lato (SIL Open Font License)
+fonts/                   Dalelands Uncial, Dethek, Espruar, High Drowic, Iokharic, Lato (SIL Open Font License)
 tests/                   Vitest tests (generators, storage, rendering, page flows)
 scripts/release-site.js  builds dist/ from the approved file list in release-files.json
 scripts/version.js       bumps the version, cache stamps and changelog
@@ -114,7 +122,7 @@ Releases publish only the files listed in `release-files.json` (built into `dist
 Code: MIT License, copyright (c) 2025 Brad Nelson. Names and naming data are drawn from Wizards of the Coast
 publications and remain their property.
 
-Fonts: Dalelands Uncial, Dethek, Espruar and High Drowic by Neale Davidson, [Pixel Sagas](https://www.pixelsagas.com) (SIL
+Fonts: Dalelands Uncial, Dethek, Espruar, High Drowic and Iokharic by Neale Davidson, [Pixel Sagas](https://www.pixelsagas.com) (SIL
 Open Font License); the site icon is from his dPoly Gamedings font. Icons from [Lucide](https://lucide.dev) (ISC).
 
 Faerûn Name Generator is unofficial Fan Content permitted under the

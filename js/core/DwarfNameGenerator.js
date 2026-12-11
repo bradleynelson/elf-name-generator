@@ -3,36 +3,36 @@ import {
     generateBuiltName,
     generateFirstNameOfKind,
     getFirstNameTabs
-} from "./builtNames.js?v=4.5.1";
-import { generateEditedName } from "./joiningLetters.js?v=4.5.1";
-import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.5.1";
+} from "./builtNames.js?v=4.6.0";
+import { generateEditedName } from "./joiningLetters.js?v=4.6.0";
+import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.6.0";
 import {
     createPublishedLookup,
     getPartOptions,
     generateName,
     isSmallPool,
     weightByLineage
-} from "./nameRolls.js?v=4.5.1";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.5.1";
-import { SplitComponents } from "./splitComponents.js?v=4.5.1";
-import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.5.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.5.1";
-import { filterEntriesFor, formsFor, readTable, tableTextsOf } from "./nameTables.js?v=4.5.1";
+} from "./nameRolls.js?v=4.6.0";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.6.0";
+import { SplitComponents } from "./splitComponents.js?v=4.6.0";
+import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.6.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
+import { filterEntriesFor, formsFor, readTable, tableTextsOf } from "./nameTables.js?v=4.6.0";
 import {
     formatSectionText,
     generateWithPart,
     getOfferedStructureControls,
     GIVEN_SLOT,
+    givenPartsOf,
     KIND,
     METHOD,
     NAME_STRUCTURE_CONTROL,
     publishedPart,
     SECTION,
     slotKey,
-    slotPart,
     structurePart,
     tablePart
-} from "./nameStructure.js?v=4.5.1";
+} from "./nameStructure.js?v=4.6.0";
 
 const GIVEN_KEY = "given";
 const CLAN_KEY = "clan";
@@ -103,7 +103,7 @@ const STRUCTURE_CONTROLS = {
  * A name is one first name, a clan unless the lineage has none, and sometimes a name phrase.
  */
 export class DwarfNameGenerator {
-    /** @param {import("./dwarfLineages.js?v=4.5.1").LineageRules} rules */
+    /** @param {import("./dwarfLineages.js?v=4.6.0").LineageRules} rules */
     constructor({ names, tables, words, split, sources }, rules) {
         if (!rules) throw new Error("A dwarf generator needs its lineage description");
         this.rules = rules;
@@ -283,7 +283,7 @@ export class DwarfNameGenerator {
                 shape: BUILT_SHAPE,
                 locks,
                 section: BUILT_SECTION,
-                splitsFor: (slot) => (expanded && this.split.isAvailable ? this._splitFor(slot, sex) : []),
+                splitsFor: (slot) => (expanded && this.split.isAvailable ? this.split.availableFor(slot, sex) : []),
                 hasTable: (slot) => this._entriesFor(slot, sex).length > 0,
                 drawTable: ({ key, slot }) => {
                     const entry = selectRandom(this._entriesFor(slot, sex), random);
@@ -322,11 +322,7 @@ export class DwarfNameGenerator {
     }
 
     _splitParts({ key, slot }, sex) {
-        return this._splitFor(slot, sex).map((c) => slotPart(c, key, slot, GIVEN_SLOT));
-    }
-
-    _splitFor(slot, sex) {
-        return this.split.hasComponentsFor(slot, sex) ? this.split.componentsFor(slot, sex) : [];
+        return this.split.getSlotParts(key, slot, sex, GIVEN_SLOT);
     }
 
     _entriesFor(slot, sex) {
@@ -424,7 +420,7 @@ export class DwarfNameGenerator {
 const lockedPhrases = (locks) => Object.values(locks).filter((part) => part.phrase);
 
 function dwarfPartsOf(result) {
-    const given = result.parts.filter((p) => p.section === SECTION.GIVEN && p.role !== "space");
+    const given = givenPartsOf(result);
     const clan = result.parts.find((p) => p.key === CLAN_KEY) || null;
     const phrases = result.parts.filter((p) => p.phrase);
     return { given, clan, phrases, sex: result.sex };

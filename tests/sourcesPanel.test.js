@@ -3,6 +3,7 @@ import { formatSourceTitle, renderSources } from "../js/sourcesPanel.js";
 import { getLineage } from "../js/core/species.js";
 import { readPage } from "./helpers/files.js";
 import {
+    bahamut,
     book,
     DRAGON_267,
     drow,
@@ -168,7 +169,7 @@ describe("renderSources", () => {
         expect(() => renderSources(bare)).not.toThrow();
     });
 
-    it("says a source is Ed Greenwood’s own unless its title already says so", () => {
+    it("says a source is Ed Greenwood’s own unless its title already names its author", () => {
         const own = book("The Border Kingdoms (5e)", "creator");
         const forum = book("a forum answer by Ed Greenwood, the Realms' creator", "creator");
         renderSources({ ...elf, parts: [...elf.parts.slice(0, 2), published("Isprathas", [own])] });
@@ -176,6 +177,8 @@ describe("renderSources", () => {
         renderSources({ ...elf, parts: [...elf.parts.slice(0, 2), published("Isprathas", [forum])] });
         expect(rows().at(-1)[2]).toBe(forum.title);
         expect(formatSourceTitle(book("Cormanthyr"))).toBe("Cormanthyr");
+        const erin = book("Lonely Planet Vayemniri (blog by Erin M. Evans, Realms novelist, 2015)", "creator");
+        expect(formatSourceTitle(erin)).toBe(erin.title);
     });
 
     it("names the published family names a Common-form family name's words appear in", () => {
@@ -202,6 +205,17 @@ describe("renderSources", () => {
         ]);
     });
 
+    it("gives each list word its meaning, marking a word joined to another as its start or end", () => {
+        renderSources(bahamut);
+        const from = "Races of the Dragon (3.5e)";
+        expect(rows()).toEqual([
+            ["Draconic word", 'vyth- means "steel"', from],
+            ["Draconic word", '-jhank means "hammer"', from],
+            ["Draconic word", 'ux means "platinum"', from],
+            ["Draconic word", 'thurirl means "clever"', from]
+        ]);
+    });
+
     it("lists a split component by the names it was cut from, without a meaning", () => {
         const mixed = {
             ...elf,
@@ -219,6 +233,20 @@ describe("renderSources", () => {
             ["Suffix", "-ra cut from Amra"],
             ["Family name", "Starym", "Cormanthyr"]
         ]);
+    });
+
+    it("names the published first name a built one matches when the clan comes first", () => {
+        const clan = published("Kerrhylon", [book("Player's Handbook (5e)")], { key: "clan", role: "clan name" });
+        const result = {
+            name: "Kerrhylon Arjhan",
+            sex: "male",
+            subrace: "tymanther",
+            shape: ["prefix", "suffix"],
+            published: { sources: [book("Player's Handbook (5e)")] },
+            parts: [clan, joint("s1", "space", " "), split("g0", "prefix", "arj"), split("g1", "suffix", "han")]
+        };
+        renderSources(result);
+        expect(rows()[0]).toEqual(["Published name", "Arjhan", "Player's Handbook (5e)"]);
     });
 
     it("notes a published match with its sources, in the order the core gives", () => {
@@ -283,6 +311,26 @@ describe("renderSources", () => {
         expect(rows().at(-1)[2]).toBe(
             "Xanathar's Guide to Everything (5e); Player's Handbook (5e) · meaning from Player's Handbook (5e)"
         );
+    });
+
+    it("gives every meaning a name was published with, and their sources in the same order", () => {
+        const phb = book("Player's Handbook (5e)");
+        const lonely = "Lonely Planet Vayemniri (blog by Erin M. Evans, Realms novelist, 2015)";
+        const part1 =
+            "On Playing a Dragonborn in the Forgotten Realms: Part 1 (blog by Erin M. Evans, Realms novelist, 2015)";
+        const clan = {
+            ...galanodel([phb]),
+            text: "Kepeshkmolik",
+            meaning: "storm skin",
+            meaningSource: lonely,
+            otherMeanings: [{ meaning: "lightning hide", meaningSource: part1 }]
+        };
+        renderSources(withFamily(clan, "Alra Kepeshkmolik"));
+        expect(rows().at(-1)).toEqual([
+            "Family name",
+            'Kepeshkmolik means "storm skin" or "lightning hide"',
+            `Player's Handbook (5e) · meanings from ${lonely}; ${part1}`
+        ]);
     });
 
     describe("the meanings note", () => {

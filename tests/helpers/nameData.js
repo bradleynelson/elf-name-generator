@@ -30,6 +30,29 @@ export function readLineageData(lineage) {
 
 export const source = (title, authority = "official") => ({ title, authority });
 
+/**
+ * The published first names each picker style draws by default, as texts: the sex's own and those printed as both;
+ * a unisex name draws those printed with no sex, or as both.
+ */
+export function firstNamePoolsByStyle(names) {
+    const given = names.filter((n) => n.type === "given");
+    const textsWhere = (isIn) => new Set(given.filter(isIn).map((n) => n.text));
+    return {
+        feminine: textsWhere((n) => n.sex === "female" || n.sex === "unisex"),
+        masculine: textsWhere((n) => n.sex === "male" || n.sex === "unisex"),
+        neutral: textsWhere((n) => !n.sex || n.sex === "unisex")
+    };
+}
+
+/** Every result's first name is a published name of the style's pool (firstNamePoolsByStyle). */
+export function expectPublishedFirstNames(results, pool, firstNameOf) {
+    for (const result of results) {
+        const part = firstNameOf(result);
+        expect(part.method, result.name).toBe("published");
+        expect(pool.has(part.text), result.name).toBe(true);
+    }
+}
+
 /** A published name; `lineages` are the app's lineages its sources tie it to (none: no particular one). */
 export const publishedName = (
     text,

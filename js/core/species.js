@@ -25,6 +25,9 @@ export const DWARF_LINEAGES = Object.freeze({
     DUERGAR: "duergar"
 });
 const D = DWARF_LINEAGES;
+// Sourced: Draconic is written in Iokharic (Draconomicon: Chromatic Dragons 4e p25; Forgotten Realms Player's Guide 4e
+// p157)
+const IOKHARIC = { font: "iokharic", label: "Written in Iokharic, the draconic script" };
 
 /**
  * Every species: `label` and `plural` (as the page words them), `analytics` (sent, see ANALYTICS.md), `generatorType`
@@ -33,49 +36,38 @@ const D = DWARF_LINEAGES;
  * to the app's lineages (an empty list ties a name to no particular lineage). Optional: `meaningsNote` (the sources
  * panel's note when no part of the name has a known meaning).
  * A lineage: `value` (stored), `label`, `analytics` (sent), and optionally `script`, `note` (shown on the name card
- * with every name of the lineage) and `retired` (no longer offered).
+ * with every name of the lineage) and `retired` (no longer offered). Species are listed in alphabetical order, as the
+ * species picker shows them.
  */
 export const SPECIES = {
-    elf: {
-        label: "elf",
-        plural: "elves",
-        analytics: "elf",
-        generatorType: "elven",
-        form: "elvish",
+    dragonborn: {
+        label: "dragonborn",
+        plural: "dragonborn",
+        analytics: "dragonborn",
+        generatorType: "dragonborn",
+        form: "draconic",
         sexes: [SEX.NEUTRAL, SEX.FEMALE, SEX.MALE],
-        dataFile: "data/elfNames.json?v=4.5.1",
-        script: ESPRUAR,
+        // Sourced: no book gives either meaning; Erin M. Evans' blog gives two clans' (Kepeshkmolik, Verthisathurgiesh)
+        meaningsNote:
+            "No source gives the meaning of a dragonborn’s personal name. Only two clan names have a published meaning, Kepeshkmolik and Verthisathurgiesh, both from Erin M. Evans’ blog.",
+        dataFile: "data/dragonbornNames.json?v=4.6.0",
+        script: IOKHARIC,
+        // Sourced: the Player's Handbook dragonborn live in Tymanther (Forgotten Realms Campaign Guide 4e pp186-187);
+        // the dragonborn of Bahamut are reborn from other races (Races of the Dragon 3.5e pp18-19)
         lineages: [
-            // Chosen (2026-11-23): no longer offered, so every name has a lineage; kept so names saved with it still show
-            { value: L.HIGH, label: "any", analytics: "any", retired: true },
-            { value: L.SUN, label: "sun", analytics: "sun_elf" },
-            { value: L.MOON, label: "moon", analytics: "moon_elf" },
-            { value: L.WOOD, label: "wood", analytics: "wood_elf" },
-            { value: DROW, label: "drow", analytics: "drow", script: HIGH_DROWIC }
+            {
+                value: "tymanther",
+                label: "Tymanther",
+                analytics: "tymanther"
+            },
+            {
+                value: "bahamut",
+                label: "Bahamut",
+                analytics: "bahamut"
+            }
         ],
-        lineageWords: {
-            elf: [],
-            sun: [L.SUN],
-            moon: [L.MOON],
-            wood: [L.WOOD],
-            // Chosen: FR wild elves have no app option; their names inform the wood-elf choice.
-            wild: [L.WOOD],
-            // Chosen: sun and moon elves are the high elves, so "high" leans to both. Eladrin count as high elves (4e's
-            // playable eladrin are its high elves); 5e's fey eladrin never reach the site data.
-            high: [L.SUN, L.MOON],
-            eladrin: [L.SUN, L.MOON],
-            // Sourced: in the Realms, moon elves are "also called silver or gray elves" (FRCS 2e p11, 1e p44; PHB 5e p19).
-            gray: [L.MOON],
-            // Chosen: elven peoples the app does not offer count for any lineage, never for one they are not.
-            sea: [],
-            aquatic: [],
-            star: [],
-            avariel: [],
-            lythari: [],
-            fey_ri: [],
-            llewyrr: [],
-            drow: [DROW]
-        }
+        // Chosen: a dragon ancestry is not a lineage, so every PHB name is any Tymanther dragonborn's
+        lineageWords: { dragonborn: [], bahamut: ["bahamut"] }
     },
     dwarf: {
         label: "dwarf",
@@ -88,7 +80,7 @@ export const SPECIES = {
         sexes: [SEX.FEMALE, SEX.MALE],
         meaningsNote:
             "No book gives the meaning of a dwarf’s first name or clan name. Only names built from the dwarven name tables (Wild Magic Mode) show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.5.1",
+        dataFile: "data/dwarfNames.json?v=4.6.0",
         script: DETHEK,
         lineages: [
             {
@@ -129,6 +121,47 @@ export const SPECIES = {
             albino: []
         }
     },
+    elf: {
+        label: "elf",
+        plural: "elves",
+        analytics: "elf",
+        generatorType: "elven",
+        form: "elvish",
+        sexes: [SEX.NEUTRAL, SEX.FEMALE, SEX.MALE],
+        dataFile: "data/elfNames.json?v=4.6.0",
+        script: ESPRUAR,
+        lineages: [
+            // Chosen (2026-11-23): no longer offered, so every name has a lineage; kept so names saved with it still show
+            { value: L.HIGH, label: "any", analytics: "any", retired: true },
+            { value: L.SUN, label: "sun", analytics: "sun_elf" },
+            { value: L.MOON, label: "moon", analytics: "moon_elf" },
+            { value: L.WOOD, label: "wood", analytics: "wood_elf" },
+            { value: DROW, label: "drow", analytics: "drow", script: HIGH_DROWIC }
+        ],
+        lineageWords: {
+            elf: [],
+            sun: [L.SUN],
+            moon: [L.MOON],
+            wood: [L.WOOD],
+            // Chosen: FR wild elves have no app option; their names inform the wood-elf choice.
+            wild: [L.WOOD],
+            // Chosen: sun and moon elves are the high elves, so "high" leans to both. Eladrin count as high elves (4e's
+            // playable eladrin are its high elves); 5e's fey eladrin never reach the site data.
+            high: [L.SUN, L.MOON],
+            eladrin: [L.SUN, L.MOON],
+            // Sourced: in the Realms, moon elves are "also called silver or gray elves" (FRCS 2e p11, 1e p44; PHB 5e p19).
+            gray: [L.MOON],
+            // Chosen: elven peoples the app does not offer count for any lineage, never for one they are not.
+            sea: [],
+            aquatic: [],
+            star: [],
+            avariel: [],
+            lythari: [],
+            fey_ri: [],
+            llewyrr: [],
+            drow: [DROW]
+        }
+    },
     orc: {
         label: "orc",
         plural: "orcs",
@@ -140,13 +173,16 @@ export const SPECIES = {
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.5.1",
+        dataFile: "data/orcNames.json?v=4.6.0",
         script: ORC_DETHEK,
         // Chosen: no Realms source names orc peoples differently, so orogs count as orcs and there is one lineage
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],
         lineageWords: { orc: [], orog: [] }
     }
 };
+
+/** The species the site starts on, with its first offered lineage. */
+export const DEFAULT_SPECIES = "elf";
 
 export const SUBRACES = Object.values(SPECIES).flatMap((species) => species.lineages.map((lineage) => lineage.value));
 

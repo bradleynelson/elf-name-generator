@@ -61,6 +61,16 @@ const mistakes = [
         `${ELF}: names[${translated}].meaningSource: "no-such-book" is not an id in sources${record(real.names[translated])}`
     ],
     [
+        "a further meaning citing a source the file does not list",
+        (d) => (d.names[translated].otherMeanings = [{ meaning: "storm skin", meaningSource: "no-such-book" }]),
+        `${ELF}: names[${translated}].otherMeanings[0].meaningSource: "no-such-book" is not an id in sources${record(real.names[translated])}`
+    ],
+    [
+        "a further meaning without its source",
+        (d) => (d.names[translated].otherMeanings = [{ meaning: "storm skin" }]),
+        `${ELF}: names[${translated}].otherMeanings[0].meaningSource: is missing${record(real.names[translated])}`
+    ],
+    [
         "a table citing a source the file does not list",
         (d) => (d.tables[0].sources = ["no-such-book"]),
         `${ELF}: tables[0].sources: "no-such-book" is not an id in sources`
@@ -101,7 +111,17 @@ const mistakes = [
     [
         "a word of unknown use",
         (d) => (d.words[0].use = "riddle"),
-        `${ELF}: words[0].use: expected one of "common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet"${record(real.words[0])}`
+        `${ELF}: words[0].use: expected one of "common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet", "draconic"${record(real.words[0])}`
+    ],
+    [
+        "a Draconic word without its meaning",
+        (d) => (d.words[0] = { text: "achthend", use: "draconic", sources: [firstSource] }),
+        `${ELF}: words[0].meaning: is missing (record "achthend")`
+    ],
+    [
+        "a Draconic word spelled with a letter that is neither a known vowel nor a consonant",
+        (d) => (d.words[0] = { text: "achthønd", use: "draconic", meaning: "food", sources: [firstSource] }),
+        `${ELF}: words[0].text: "ø" is not a known vowel or consonant (record "achthønd")`
     ],
     [
         "a word with an unknown sex",
@@ -282,4 +302,32 @@ test("each dwarf lineage but the wild dwarves, who build from splits, needs its 
         lineagesFailingWithout((t) => t.lineages),
         ["duergar"]
     );
+});
+
+test("a dragonborn file without ux fails, since dragonborn of Bahamut join their words with it", () => {
+    const file = "data/dragonbornNames.json";
+    const data = load(file);
+    data.words = data.words.filter((w) => w.text !== "ux");
+    assert.deepEqual(validateNameData(file, data), [`${file}: words: lineages bahamut need the word "ux"; found none`]);
+});
+
+// Sourced: the 5e Player's Handbook dragonborn lists (pp33-34). A page the reading pipeline missed once left nine of
+// these clans out unnoticed, so the shipped file is checked against the book.
+const PHB_DRAGONBORN = {
+    male: "Arjhan Balasar Bharash Donaar Ghesh Heskan Kriv Medrash Mehen Nadarr Pandjed Patrin Rhogar Shamash Shedinn Tarhun Torinn",
+    female: "Akra Biri Daar Farideh Harann Havilar Jheri Kava Korinn Mishann Nala Perra Raiann Sora Surina Thava Uadjit",
+    clan: "Clethtinthiallor Daardendrian Delmirev Drachedandion Fenkenkabradon Kepeshkmolik Kerrhylon Kimbatuul Linxakasendalor Myastan Nemmonis Norixius Ophinshtalajiir Prexijandilin Shestendeliath Turnuroth Verthisathurgiesh Yarjerit"
+};
+
+test("every dragonborn name and clan of the 5e Player's Handbook ships, with its sex, citing the book", () => {
+    const data = load("data/dragonbornNames.json");
+    const phb = Object.keys(data.sources).find((id) => data.sources[id].title === "Player's Handbook (5e)");
+    const shipped = (text, type, sex) =>
+        data.names.some((n) => n.text === text && n.type === type && n.sex === sex && n.sources.includes(phb));
+    const missing = Object.entries(PHB_DRAGONBORN).flatMap(([kind, list]) =>
+        list
+            .split(" ")
+            .filter((text) => (kind === "clan" ? !shipped(text, "family", undefined) : !shipped(text, "given", kind)))
+    );
+    assert.deepEqual(missing, []);
 });

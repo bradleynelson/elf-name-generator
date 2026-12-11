@@ -10,6 +10,7 @@ import {
 } from "../js/ui.js";
 import { readPage } from "./helpers/files.js";
 import {
+    bahamut,
     book,
     drow,
     elf,
@@ -58,6 +59,12 @@ describe("renderResult", () => {
         expect(caption("f2").textContent).toBe("Bandit");
         expect(caption("n0")).toBeNull();
         expect(wordMeanings()).toEqual(["", "", "Blessed by fell powers"]);
+    });
+
+    it("captions every list word, a lone word capitalized and ux shown as printed", () => {
+        renderResult(bahamut, new Set(), handlers);
+        expect(shownWords()).toEqual(["Vythjhank", "ux", "Thurirl"]);
+        expect(partMeanings()).toEqual(["steel", "hammer", "platinum", "clever"]);
     });
 
     it("shows no caption over a Common-form family name, which is already English words", () => {
@@ -174,6 +181,10 @@ describe("renderResult", () => {
         expect(script()).toEqual(["dethek", "Written in Dethek, the dwarven runes"]);
         renderResult({ ...elf, subrace: "orc" }, new Set(), handlers);
         expect(script()).toEqual(["dethek", "Written in Dethek, the dwarven runic script used by orcs"]);
+        for (const subrace of ["tymanther", "bahamut"]) {
+            renderResult({ ...elf, subrace }, new Set(), handlers);
+            expect(script()).toEqual(["iokharic", "Written in Iokharic, the draconic script"]);
+        }
     });
 
     it("can return keyboard focus to a part after redrawing it", () => {
@@ -203,6 +214,12 @@ describe("renderResult: the name read to screen readers", () => {
         expect(nameText()).toBe("Dorn Ironfist, a published name");
         renderResult(dwarf([book("a forum answer", "creator")]), new Set(), handlers);
         expect(nameText()).toBe("Dorn Ironfist, a name used by Ed Greenwood");
+    });
+
+    it("credits a creator source to the author its title names", () => {
+        const blog = book("On Playing a Dragonborn (blog by Erin M. Evans, Realms novelist, 2015)", "creator");
+        renderResult(dwarf([blog]), new Set(), handlers);
+        expect(nameText()).toBe("Dorn Ironfist, a name used by Erin M. Evans");
     });
 
     it("says only the name when the first name is built and matches no published one, whatever the surname", () => {
@@ -307,7 +324,8 @@ describe("renderPickers", () => {
         subrace: "drow",
         style: "masculine",
         expanded: true,
-        smallPoolNote: ""
+        hasWildMagic: true,
+        settingsNote: ""
     };
     const $ = (id) => document.getElementById(id);
 
@@ -337,12 +355,21 @@ describe("renderPickers", () => {
         expect($("pickerLineage").options[0]).toBe(first);
     });
 
-    it("shows the small-pool note only when there is one", () => {
-        renderPickers({ ...settings, smallPoolNote: "Repeats are normal." });
-        expect($("smallPoolNote").hidden).toBe(false);
-        expect($("smallPoolNote").textContent).toBe("Repeats are normal.");
+    it("switches Wild Magic off, showing it unpressed, where it changes nothing, and back on where it does", () => {
+        renderPickers({ ...settings, hasWildMagic: false });
+        expect($("expandedToggle").getAttribute("aria-disabled")).toBe("true");
+        expect($("expandedToggle").getAttribute("aria-pressed")).toBe("false");
         renderPickers(settings);
-        expect($("smallPoolNote").hidden).toBe(true);
+        expect($("expandedToggle").hasAttribute("aria-disabled")).toBe(false);
+        expect($("expandedToggle").getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("shows the settings note only when there is one", () => {
+        renderPickers({ ...settings, settingsNote: "Repeats are normal." });
+        expect($("settingsNote").hidden).toBe(false);
+        expect($("settingsNote").textContent).toBe("Repeats are normal.");
+        renderPickers(settings);
+        expect($("settingsNote").hidden).toBe(true);
     });
 });
 

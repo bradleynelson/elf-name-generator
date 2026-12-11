@@ -1,41 +1,21 @@
+import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.6.0";
+import { selectRandom, selectWeighted } from "./random.js?v=4.6.0";
+import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.0";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.6.0";
+import { SEX, UNISEX } from "./species.js?v=4.6.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
 import {
-    createFirstNameCompleter,
-    generateBuiltName,
-    generateFirstNameOfKind,
-    getFirstNameTabs
-} from "./builtNames.js?v=4.5.1";
-import { generateEditedName } from "./joiningLetters.js?v=4.5.1";
-import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.5.1";
-import { createPublishedLookup, generateName, getPartOptions, isSmallPool } from "./nameRolls.js?v=4.5.1";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.5.1";
-import { SplitComponents } from "./splitComponents.js?v=4.5.1";
-import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.5.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.5.1";
-import {
-    formatSectionText,
     generateWithPart,
     getOfferedStructureControls,
-    GIVEN_SLOT,
+    givenPartsOf,
     KIND,
     METHOD,
     NAME_STRUCTURE_CONTROL,
     publishedPart,
     SECTION,
-    slotKey,
-    slotPart,
     structurePart
-} from "./nameStructure.js?v=4.5.1";
+} from "./nameStructure.js?v=4.6.0";
 
-const GIVEN_KEY = "given";
-const SLOTS = "g";
-// Chosen: no book gives orcs a name table, so a built name joins an opening and an ending of published orc names
-const BUILT_SHAPE = [KIND.PREFIX, KIND.SUFFIX];
-const BUILT_KEYS = BUILT_SHAPE.map((_, index) => slotKey(SLOTS, index));
-const BUILT_SECTION = { ...GIVEN_SLOT, keyPrefix: SLOTS };
-// Chosen: no source gives orcs joining letters, so components join only where their consonants meet inside a published name
-const JOINING_LETTERS = [];
-// Chosen: with Wild Magic, half of rolls build a first name, as for dwarves
-const BUILT_NAME_SHARE = 0.5;
 // Chosen: half of built female names are derived from a published male name, the rest join split components
 const DERIVED_SHARE = 0.5;
 // Inferred: 28 of the 30 male and female pairs Sons of Gruumsh p14 prints follow the male name's ending (one book,
@@ -72,66 +52,51 @@ const STRUCTURE_CONTROLS = {
         }
     }
 };
-const PART_KEYS = new Set([GIVEN_KEY, ...BUILT_KEYS, ...SECOND_KINDS]);
 
 /**
  * Orc names (a NameGenerator, generators.js): one first name and at most one second name, a surname or an epithet.
  */
 export class OrcNameGenerator {
-    /** @param {import("./orcLineages.js?v=4.5.1").OrcLineageRules} rules */
+    /** Whether the published names for this style are few enough that they repeat often. */
+    hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
+
+    /** @param {import("./orcLineages.js?v=4.6.0").OrcLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
-        this.given = names.filter((n) => n.type === NAME_TYPE.GIVEN);
-        this.pools = givenPools(this.given);
-        this.findPublished = createPublishedLookup(this.given);
+        this.firstNames = new PublishedFirstNames({ names, split, sources }, rules.spelling);
         // the female names Wild Magic can derive, each from a published male name, within the spelling limits; a name
         // the books print is not among them, so it stays published
-        this.derived = this.given
+        this.derived = this.firstNames.given
             .filter(isDerivable)
             .map(deriveFemale)
             .filter((part) => validateBuiltName([part], rules.spelling, keepsEveryLength))
-            .filter((part) => !this.findPublished(part.text).published);
+            .filter((part) => !this.firstNames.findPublished(part.text).published);
         this.secondNames = secondPools({
             surname: names.filter((n) => n.type === NAME_TYPE.FAMILY),
             epithet: words.filter((w) => w.use === "epithet")
         });
-        this.split = new SplitComponents(split.given, { names: this.given, sources });
-        this.joinRules = {
-            letters: JOINING_LETTERS,
-            clusters: this.split.clusters,
-            keyPrefix: SLOTS,
-            section: SECTION.GIVEN
-        };
         this.structureControls = STRUCTURE_CONTROLS;
-        this.recent = new RecentNames();
-    }
-
-    /** Whether the published names for this style are few enough that they repeat often. */
-    hasSmallPool(style) {
-        return isSmallPool(this.pools[SEX_BY_STYLE[style]]);
+        this.rolls = new LockedNameRolls(new Set([...this.firstNames.keys, ...SECOND_KINDS]), {
+            names: "Orc names",
+            what: "an orc name"
+        });
     }
 
     generate({ style, expanded = false, locks = {}, random = Math.random } = {}) {
-        const sex = SEX_BY_STYLE[style];
-        const unknown = Object.values(locks).find((part) => part.key && !PART_KEYS.has(part.key));
-        if (unknown) throw new Error("Orc names have no such part. Unlock it.");
-        return generateName(
-            () => {
-                const given = this._rollGiven(sex, locks, expanded, random);
-                const second = SECOND_KINDS.map((kind) => locks[kind]).find(Boolean) || this._rollSecond(sex, random);
-                return given && this._assemble({ given, second, sex });
-            },
-            this.recent,
-            "an orc name"
-        );
+        return this.rolls.generate(style, locks, (sex) => {
+            // a refused build (null) has the whole roll tried again, as every generator does
+            const given = this.firstNames.generate(sex, { locks, expanded, random, instead: this._deriveInstead });
+            const second = SECOND_KINDS.map((kind) => locks[kind]).find(Boolean) || this._rollSecond(sex, random);
+            return given && this._assemble({ given, second, sex });
+        });
     }
 
     generatePartChange(result, key, choice) {
         return generateWithPart(result, key, choice, () => {
             const sections = orcPartsOf(result);
             if (key === GIVEN_KEY) return this._assemble({ ...sections, given: [choice] });
-            if (BUILT_KEYS.includes(key)) {
-                const built = generateEditedName(sections.given, key, choice, this.joinRules, this.rules.spelling);
+            if (this.firstNames.isBuiltKey(key)) {
+                const built = this.firstNames.generateEdit(sections.given, key, choice);
                 return built && this._assemble({ ...sections, given: built });
             }
             return this._assemble({ ...sections, second: choice });
@@ -143,29 +108,14 @@ export class OrcNameGenerator {
     getPartTabs(result, key, locked = new Set(), options = {}) {
         return SECOND_KINDS.includes(key)
             ? this._secondNameTabs(result, key, locked)
-            : this._firstNameTabs(result, key, locked, options);
+            : this.firstNames.getTabs(result, key, locked, { ...options, own: () => this.optionsFor(result, key) });
     }
 
     // a second name and a first name of the other kind fill the part's place; the other parts stay
     generateKindChange(result, key, choice, { random = Math.random } = {}) {
         if (SECOND_KINDS.includes(key)) return this.generatePartChange(result, key, choice);
-        const draw = (locks) => this._build(result.sex, locks, random, keepsEveryLength);
-        const given = generateFirstNameOfKind(choice, GIVEN_KEY, { draw, complete: this._completer(result.sex) });
+        const given = this.firstNames.generateOfKind(result.sex, choice, random);
         return given && this._assemble({ ...orcPartsOf(result), given });
-    }
-
-    // with Wild Magic a first name is published or built; the other kind offers nothing when switching drops a lock
-    _firstNameTabs(result, key, locked, options) {
-        if (!options.expanded || !this.split.isAvailable) return [];
-        return getFirstNameTabs(
-            { key, locked, wholeKey: GIVEN_KEY, builtKeys: BUILT_KEYS },
-            {
-                own: () => this.optionsFor(result, key),
-                published: () => this.pools[result.sex].map(publishedGiven),
-                openings: () => this._openings(result.sex),
-                complete: this._completer(result.sex)
-            }
-        );
     }
 
     // the second name's tabs are its kinds that have records; a locked part keeps its own
@@ -195,17 +145,9 @@ export class OrcNameGenerator {
         return this._assemble({ ...sections, second: selectRandom(pools[kind], random) });
     }
 
-    _rollGiven(sex, locks, expanded, random) {
-        if (locks[GIVEN_KEY]) return [locks[GIVEN_KEY]];
-        const keepsSlot = BUILT_KEYS.some((key) => locks[key]);
-        // a refused build (null) has the whole roll tried again, as every generator does
-        if (keepsSlot || (expanded && random() < BUILT_NAME_SHARE)) {
-            const isDerived = !keepsSlot && sex === SEX.FEMALE && random() < DERIVED_SHARE;
-            return isDerived ? this._derive(random) : this._build(sex, locks, random);
-        }
-        const pool = this.pools[sex];
-        return pool.length ? [publishedGiven(selectRandom(pool, random))] : null;
-    }
+    // in place of a free built female name, at the derived share; undefined builds one
+    _deriveInstead = (sex, random) =>
+        sex === SEX.FEMALE && random() < DERIVED_SHARE ? this._derive(random) : undefined;
 
     _rollSecond(sex, random) {
         const choices = [
@@ -216,33 +158,6 @@ export class OrcNameGenerator {
         return entries.length ? selectRandom(entries, random) : null;
     }
 
-    _build(sex, locks, random, keepsLength = keepsLengthOnRoll(this.rules.spelling, random)) {
-        const built = generateBuiltName(
-            {
-                shape: BUILT_SHAPE,
-                locks,
-                section: BUILT_SECTION,
-                splitsFor: (slot) => this._splitFor(slot, sex),
-                hasTable: () => false,
-                joinRules: this.joinRules,
-                spell: (parts) => validateBuiltName(parts, this.rules.spelling, keepsLength)
-            },
-            random
-        );
-        return built && built.parts;
-    }
-
-    // a part change builds from every split component for a free slot, and keeps every length
-    _completer(sex) {
-        return createFirstNameCompleter({
-            shape: BUILT_SHAPE,
-            section: BUILT_SECTION,
-            candidatesFor: ({ key, slot }) => this._slotParts(key, slot, sex),
-            joinRules: this.joinRules,
-            spelling: this.rules.spelling
-        });
-    }
-
     // a long derived name is kept at the roll's chance, as a built one is; a refused one has the whole roll tried again
     _derive(random) {
         if (!this.derived.length) return null;
@@ -250,52 +165,29 @@ export class OrcNameGenerator {
         return keepsLengthOnRoll(this.rules.spelling, random)(part.text) ? [part] : null;
     }
 
-    _slotParts(key, slot, sex) {
-        return this._splitFor(slot, sex).map((c) => slotPart(c, key, slot, GIVEN_SLOT));
-    }
-
-    _openings(sex) {
-        return this._slotParts(BUILT_KEYS[0], KIND.PREFIX, sex);
-    }
-
-    _splitFor(slot, sex) {
-        return this.split.hasComponentsFor(slot, sex) ? this.split.componentsFor(slot, sex) : [];
-    }
-
     _candidatesFor(result, key) {
         const part = result.parts.find((p) => p.key === key);
         if (key === GIVEN_KEY) {
-            const published = this.pools[result.sex].map(publishedGiven);
+            const published = this.firstNames.getPublishedParts(result.sex);
             return part?.method === METHOD.DERIVED ? [...published, ...this.derived] : published;
         }
         if (SECOND_KINDS.includes(key)) return this.secondNames[result.sex][key];
-        if (!BUILT_KEYS.includes(key)) return [];
-        return this._slotParts(key, part.kind, result.sex);
+        if (!this.firstNames.isBuiltKey(key)) return [];
+        return this.firstNames.getSlotCandidates(result, key);
     }
 
     _assemble({ given, second, sex }) {
         const parts = second ? [...given, structurePart(" ", given.length), second] : [...given];
-        const givenText = formatSectionText(given);
-        const isPublished = given[0].method === METHOD.PUBLISHED;
-        const isSplit = BUILT_KEYS.includes(given[0].key);
+        const { text, fields } = this.firstNames.formatFirstName(given);
         return {
-            name: second ? `${givenText} ${second.text}` : givenText,
+            name: second ? `${text} ${second.text}` : text,
             sex,
             subrace: this.rules.lineage,
-            ...(isSplit ? { shape: BUILT_SHAPE } : {}),
-            parts,
-            ...(isPublished ? {} : this.findPublished(givenText))
+            ...fields,
+            parts
         };
     }
 }
-
-// Chosen: a female or male name draws names recorded with that sex or with both; a unisex name draws the names printed
-// with no sex, or with both
-const givenPools = (given) => ({
-    [SEX.FEMALE]: given.filter((n) => n.sex === SEX.FEMALE || n.sex === UNISEX),
-    [SEX.MALE]: given.filter((n) => n.sex === SEX.MALE || n.sex === UNISEX),
-    [SEX.NEUTRAL]: given.filter((n) => !n.sex || n.sex === UNISEX)
-});
 
 // Chosen: a second name with no sex suits any name; one whose words name a sex ("the Boy Who Speaks to Lightning")
 // suits only names of that sex, and so never a unisex one
@@ -315,12 +207,10 @@ const secondPools = (entriesByKind) =>
     );
 
 function orcPartsOf(result) {
-    const given = result.parts.filter((p) => p.section === SECTION.GIVEN && p.role !== "space");
     const second = result.parts.find((p) => SECOND_KINDS.includes(p.key)) || null;
-    return { given, second, sex: result.sex };
+    return { given: givenPartsOf(result), second, sex: result.sex };
 }
 
-const publishedGiven = (n) => ({ ...publishedPart(n, GIVEN_KEY, "first name", SECTION.GIVEN), form: n.form });
 // an epithet with no form of its own is printed in English ("the Brutal")
 const secondPart = (entry, kind) => ({
     ...publishedPart(entry, kind, SECOND_NAMES[kind].role, SECOND_NAMES[kind].section),
