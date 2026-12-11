@@ -4,6 +4,7 @@ import {
     filterPartOptions,
     generateName,
     isSmallPool,
+    LockedNameRolls,
     takesPublishedFamily,
     takesSplitComponent,
     weightByLineage
@@ -91,5 +92,32 @@ describe("isSmallPool", () => {
     it("counts a pool as small under 100 published names", () => {
         expect(isSmallPool(pool(99))).toBe(true);
         expect(isSmallPool(pool(100))).toBe(false);
+    });
+});
+
+describe("LockedNameRolls", () => {
+    const rolls = () =>
+        new LockedNameRolls(new Set(["given"]), { names: "Dragonborn names", what: "a dragonborn name" });
+
+    it("rolls a name of the style's sex not used recently, accepting locks on known parts and the shape and sex a lock carries", () => {
+        const locks = { given: { key: "given", text: "Arjhan" }, shape: ["prefix", "suffix"], sex: "male" };
+        const roller = rolls();
+        roller.recent.add("Arjhan");
+        const names = ["Arjhan", "Medrash"];
+        expect(roller.generate("masculine", locks, (sex) => ({ name: names.shift(), sex }))).toEqual({
+            name: "Medrash",
+            sex: "male"
+        });
+    });
+
+    it("refuses a lock on a part the names do not have, naming them", () => {
+        const locks = { surname: { key: "surname", text: "Dummik" } };
+        expect(() => rolls().generate("masculine", locks, () => ({ name: "Arjhan" }))).toThrow(
+            "Dragonborn names have no such part. Unlock it."
+        );
+    });
+
+    it("says what it could not make when every attempt breaks a rule", () => {
+        expect(() => rolls().generate("feminine", {}, () => null)).toThrow("Could not make a dragonborn name");
     });
 });

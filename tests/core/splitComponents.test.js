@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cutPublishedNames, joinsCleanly, SplitComponents } from "../../js/core/splitComponents.js";
+import { GIVEN_SLOT } from "../../js/core/nameStructure.js";
 
 // Components cut from made-up published names (not the real data): the rules for offering them, by slot and sex. The
 // data gives each component once with every name it was cut from; the names give the sex and the books.
@@ -158,6 +159,18 @@ describe("SplitComponents.componentsFor", () => {
         expect(onlyMale.hasComponentsFor("suffix", "female")).toBe(false);
         expect(onlyMale.hasComponentsFor("prefix", "female")).toBe(true);
         expect(splitsFor({ prefix: new Set(["ael", "sy"]) }).hasComponentsFor("prefix")).toBe(false);
+    });
+
+    it("offers none where a slot has no component for a sex, and each as a first-name part under the slot's key", () => {
+        const onlyMale = new SplitComponents(
+            { openings: split.openings, endings: [cut("ar", "Aelar")] },
+            { names, sources }
+        );
+        expect(onlyMale.availableFor("suffix", "female")).toEqual([]);
+        expect(onlyMale.getSlotParts("g1", "suffix", "female", GIVEN_SLOT)).toEqual([]);
+        const [part] = onlyMale.getSlotParts("g1", "suffix", "male", GIVEN_SLOT);
+        expect(part).toMatchObject({ key: "g1", role: "suffix", section: "given", kind: "suffix", text: "ar" });
+        expect(part.method).toBe("split");
     });
 
     it("answers the same slot and sex again with the same list", () => {

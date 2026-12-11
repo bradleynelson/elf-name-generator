@@ -949,8 +949,8 @@ describe("sorting and filtering Saved Names", () => {
         await visitWith(threeSpecies);
         expect($("savedSpeciesField").hidden).toBe(false);
         expect(speciesBoxes().map((b) => [b.value, b.labels[0].textContent.trim(), b.checked])).toEqual([
-            ["elf", "Elves", false],
             ["dwarf", "Dwarves", false],
+            ["elf", "Elves", false],
             ["unknown", "Unknown", false]
         ]);
         expect($("savedChips").hidden).toBe(true);
@@ -971,8 +971,8 @@ describe("sorting and filtering Saved Names", () => {
         expect(rowNames()).toEqual(["Pip", "Bruenor", "Thorin"]);
         expect($("announcer").textContent).toBe("Showing dwarves and unknown: 3 of 5 saved names.");
         tick("elf");
-        expect($("announcer").textContent).toBe("Showing elves, dwarves and unknown: 5 of 5 saved names.");
-        expect(chips().map((c) => c.textContent)).toEqual(["Elves", "Dwarves", "Unknown"]);
+        expect($("announcer").textContent).toBe("Showing dwarves, elves and unknown: 5 of 5 saved names.");
+        expect(chips().map((c) => c.textContent)).toEqual(["Dwarves", "Elves", "Unknown"]);
         expect($("savedFilterClear").hidden).toBe(false);
         toggle.click();
         expect($("savedChips").hidden).toBe(false);
@@ -986,9 +986,9 @@ describe("sorting and filtering Saved Names", () => {
         chips()[0].focus();
         chips()[0].click();
         expect(speciesBoxes()[0].checked).toBe(false);
-        expect(rowNames()).toEqual(["Bruenor", "Thorin"]);
+        expect(rowNames()).toEqual(["Mira", "Aelar"]);
         expect(document.activeElement).toBe(chips()[0]);
-        expect(chips()[0].textContent).toBe("Dwarves");
+        expect(chips()[0].textContent).toBe("Elves");
         chips()[0].click();
         expectEveryNameListed();
     });
@@ -998,7 +998,7 @@ describe("sorting and filtering Saved Names", () => {
         tick("elf");
         expect(chips().map((c) => c.parentElement.hasAttribute("data-entering"))).toEqual([true]);
         tick("dwarf");
-        expect(chips().map((c) => c.parentElement.hasAttribute("data-entering"))).toEqual([false, true]);
+        expect(chips().map((c) => c.parentElement.hasAttribute("data-entering"))).toEqual([true, false]);
     });
 
     it("lets a pressed chip pop out before its filter goes", async () => {
@@ -1013,8 +1013,8 @@ describe("sorting and filtering Saved Names", () => {
         expect(chip.parentElement.hasAttribute("data-leaving")).toBe(true);
         expect(rowNames()).toEqual(before);
         chip.parentElement.dispatchEvent(new Event("animationend", { bubbles: true }));
-        expect(rowNames()).toEqual(["Bruenor", "Thorin"]);
-        expect(chips().map((c) => c.textContent)).toEqual(["Dwarves"]);
+        expect(rowNames()).toEqual(["Mira", "Aelar"]);
+        expect(chips().map((c) => c.textContent)).toEqual(["Elves"]);
         vi.restoreAllMocks();
     });
 

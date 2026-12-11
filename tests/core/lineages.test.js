@@ -22,7 +22,9 @@ describe("every lineage's spelling limits are the measured range of its publishe
     });
 
     it("covers every species that builds names", () => {
-        expect(new Set(limited.map((ruleSet) => ruleSet.species))).toEqual(new Set(["elf", "dwarf", "orc"]));
+        expect(new Set(limited.map((ruleSet) => ruleSet.species))).toEqual(
+            new Set(["elf", "dwarf", "orc", "dragonborn"])
+        );
     });
 
     it.each(groups)(
@@ -49,7 +51,8 @@ describe("the long-name preference keeps long built names about as common as lon
         ["shield dwarves", "shield-dwarf", ["feminine", "masculine"]],
         ["wild dwarves", "wild-dwarf", ["feminine", "masculine"]],
         ["duergar", "duergar", ["feminine", "masculine"], 4 * ROLLS],
-        ["orcs", "orc", ["neutral", "feminine", "masculine"]]
+        ["orcs", "orc", ["neutral", "feminine", "masculine"]],
+        ["Tymanther dragonborn", "tymanther", ["neutral", "feminine", "masculine"]]
     ])("%s", (_species, lineage, styles, rolls = ROLLS) => {
         const { species, reads, rules } = RULE_SETS.find((ruleSet) => ruleSet.lineages.includes(lineage));
         const { longLetters, longSyllables } = rules.spelling;

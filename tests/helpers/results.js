@@ -105,3 +105,28 @@ export const otherSurnameKind = (generator, result, locked, options = { random: 
 /** A surname changed to a choice from its other kind. */
 export const changeSurnameKind = (generator, result, choice, options = { random: seededRandom(1) }) =>
     generator.generateKindChange(result, surnameKey(result), choice, options);
+
+// A dragonborn of Bahamut name: Draconic list words, one name word of two joined words, and ux, a word shown as printed
+const ROTD = [book("Races of the Dragon (3.5e)")];
+const draconic = (key, kind, text, value) => ({
+    key,
+    role: "Draconic word",
+    text,
+    meaning: value,
+    sources: ROTD,
+    ...placed("given", kind)
+});
+export const bahamut = {
+    name: "Vythjhank ux Thurirl",
+    sex: "male",
+    subrace: "bahamut",
+    shape: ["prefix", "suffix", " ", "ux", " ", "prefix"],
+    parts: [
+        draconic("d0", "prefix", "vyth", "steel"),
+        draconic("d1", "suffix", "jhank", "hammer"),
+        joint("s2", "space", " "),
+        draconic("ux", "whole", "ux", "platinum"),
+        joint("s4", "space", " "),
+        draconic("d5", "prefix", "thurirl", "clever")
+    ]
+};

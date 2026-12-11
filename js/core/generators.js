@@ -1,12 +1,15 @@
 // The one place that knows which generator serves which lineage; generators never import each other.
-import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.5.1";
-import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.5.1";
-import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.5.1";
-import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.5.1";
-import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.5.1";
-import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.5.1";
-import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.5.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.5.1";
+import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.6.0";
+import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.6.0";
+import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.6.0";
+import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.6.0";
+import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.6.0";
+import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.6.0";
+import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.6.0";
+import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.6.0";
+import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.6.0";
+import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.6.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
 
 /**
  * What every lineage's generator offers the app. A part, structure or surname change keeps every other part in its
@@ -14,6 +17,8 @@ import { NAME_TYPE } from "./speciesData.js?v=4.5.1";
  * @typedef {Object} NameGenerator
  * @property {function(string): boolean} [hasSmallPool] - whether the published names for a style are few enough to
  *   repeat often; only generators that draw published names by default have it
+ * @property {boolean} [isAlwaysBuilt] - every name is built from vocabulary, none drawn whole from published names, so
+ *   Wild Magic has nothing to add and is switched off
  * @property {function(Object): NameResult} generate - options: `style`, `expanded`, `random`, `locks` (parts
  *   to keep by key, with the result's `shape`, `familyShape` and `sex`) and `reshape` (a roll: locked slots keep their
  *   place but the shape may change to any that keeps them; otherwise `locks.shape` is kept)
@@ -55,7 +60,8 @@ const dwarf = (lineage, reads, tables) => ({
 });
 
 /**
- * The rule sets: lineages served, `reads(entry)` (its share of the data), `tables` needed once each, generator class,
+ * The rule sets: lineages served, `reads(entry)` (its share of the data), `tables` needed once each, generator class
+ * (whose static `neededWords`, if any, the data must give once each),
  * and `rules`, the lineage's description the generator is built with. Rule sets with the same `reads` share one filtered
  * copy of the data.
  */
@@ -88,6 +94,23 @@ export const RULE_SETS = [
         tables: [],
         Generator: OrcNameGenerator,
         rules: ORC_LINEAGE_RULES.orc
+    },
+    // Tymanther reads the names tied to no lineage; Bahamut only its Draconic words
+    {
+        species: "dragonborn",
+        lineages: ["tymanther"],
+        reads: (entry) => entry.generic,
+        tables: [],
+        Generator: DragonbornNameGenerator,
+        rules: DRAGONBORN_LINEAGE_RULES.tymanther
+    },
+    {
+        species: "dragonborn",
+        lineages: ["bahamut"],
+        reads: tiedTo("bahamut"),
+        tables: [],
+        Generator: BahamutNameGenerator,
+        rules: DRAGONBORN_LINEAGE_RULES.bahamut
     }
 ];
 

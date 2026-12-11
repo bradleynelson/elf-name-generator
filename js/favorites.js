@@ -7,8 +7,8 @@ import {
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.5.1";
-import { getLineage } from "./core/species.js?v=4.5.1";
+} from "./core/nameStructure.js?v=4.6.0";
+import { getLineage } from "./core/species.js?v=4.6.0";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
@@ -60,7 +60,7 @@ const PART_CHECKS = {
         (part.from === undefined ? part.fromTotal === undefined : isTextList(part.from)) &&
         isCount(part.fromTotal) &&
         isCount(part.sourcesTotal),
-    published: (part) => isSourceList(part.sources) && part.sources.length > 0,
+    published: (part) => isSourceList(part.sources) && part.sources.length > 0 && hasCitedMeanings(part.otherMeanings),
     derived: (part) =>
         isText(part.from) &&
         isText(part.rule) &&
@@ -73,14 +73,22 @@ const PART_CHECKS = {
         words.every((word) => isText(word?.text)) &&
         (words.every(hasEvidence) || words.every(hasNoEvidence))
 };
-const hasMeaningIfSlot = (part) =>
-    (part.kind !== KIND.PREFIX && part.kind !== KIND.SUFFIX) || typeof part.meaning === "string";
+// a name's further meanings are each drawn with their source (the sources panel)
+const hasCitedMeanings = (meanings) =>
+    meanings === undefined ||
+    (Array.isArray(meanings) &&
+        meanings.length > 0 &&
+        meanings.every((other) => isText(other?.meaning) && isText(other.meaningSource)));
+// a component always has a meaning, and any other part's is text when it has one (the card glosses list words)
+const hasTextMeaning = (part) =>
+    typeof part.meaning === "string" ||
+    (part.meaning === undefined && part.kind !== KIND.PREFIX && part.kind !== KIND.SUFFIX);
 
 const isPlaced = (part) => Object.values(SECTION).includes(part.section) && Object.values(KIND).includes(part.kind);
 const canRenderPart = (part) =>
     isPlaced(part) &&
     (part.sources === undefined || isSourceList(part.sources)) &&
-    (PART_CHECKS[part.method] ?? hasMeaningIfSlot)(part);
+    (PART_CHECKS[part.method] ?? hasTextMeaning)(part);
 
 // A stored result this version can draw and build on, or null (however it is damaged); older ones are filled in.
 function validateResult(result) {

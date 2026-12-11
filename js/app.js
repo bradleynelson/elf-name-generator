@@ -1,7 +1,8 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.5.1";
-import { createGeneratorFor } from "./core/generators.js?v=4.5.1";
-import { capitalize, getLocks, isEveryPartLocked, METHOD, SECTION_ANALYTICS } from "./core/nameStructure.js?v=4.5.1";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.6.0";
+import { createGeneratorFor } from "./core/generators.js?v=4.6.0";
+import { capitalize, getLocks, isEveryPartLocked, METHOD, SECTION_ANALYTICS } from "./core/nameStructure.js?v=4.6.0";
 import {
+    DEFAULT_SPECIES,
     formatNameWithKind,
     formatPluralKind,
     getLineage,
@@ -11,10 +12,10 @@ import {
     getStylesFor,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.5.1";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.5.1";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.5.1";
-import { announce, renderMessage } from "./messages.js?v=4.5.1";
+} from "./core/species.js?v=4.6.0";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.6.0";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.6.0";
+import { announce, renderMessage } from "./messages.js?v=4.6.0";
 import {
     copyToClipboard,
     renderListMessage,
@@ -25,7 +26,7 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.5.1";
+} from "./nameLists.js?v=4.6.0";
 import {
     focusPart,
     focusStructure,
@@ -44,7 +45,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.5.1";
+} from "./ui.js?v=4.6.0";
 
 const LIST_SIZE = 10;
 // after a failed try, the name lists are tried again after each wait (or when the connection returns), then it gives up
@@ -87,20 +88,26 @@ async function loadJson(path, decode) {
     throw new Error(`Could not load ${path} (${failure.message})`, { cause: failure });
 }
 
-const options = () => ({ ...state.settings });
 const isReady = () => Boolean(state.generatorFor);
+// Wild Magic is offered unless every name of the lineage is already built; the saved choice is kept for the others
+const hasWildMagic = () => !isReady() || !state.generatorFor(state.settings.subrace).isAlwaysBuilt;
+const options = () => ({ ...state.settings, expanded: state.settings.expanded && hasWildMagic() });
 const notReady = () => (state.gaveUp ? LISTS_FAILED : WAITING_FOR_LISTS);
 const renderNoNameMessage = () => renderCardMessage(isReady() ? NO_NAME : notReady());
-function formatSmallPoolNote() {
-    const { subrace, style, expanded } = state.settings;
-    if (expanded || !isReady() || !state.generatorFor(subrace).hasSmallPool?.(style)) return "";
-    const who = formatPluralKind({ sex: SEX_BY_STYLE[style], subrace });
-    return `${capitalize(who)} have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety.`;
+function formatSettingsNote() {
+    const { subrace, style, expanded } = options();
+    if (!isReady()) return "";
+    if (!hasWildMagic()) {
+        return `${capitalize(getLineage(subrace).label)} names are constructed directly from vocabulary rather than a pool of published names, so Wild Magic has no additional components to extract.`;
+    }
+    const who = capitalize(formatPluralKind({ sex: SEX_BY_STYLE[style], subrace }));
+    if (expanded || !state.generatorFor(subrace).hasSmallPool?.(style)) return "";
+    return `${who} have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety.`;
 }
 
 // The note is plain text, so screen readers hear it only when a choice brings it up, through the one announcer
-function announceSmallPoolNote() {
-    const text = formatSmallPoolNote();
+function announceSettingsNote() {
+    const text = formatSettingsNote();
     if (text) announce(text);
 }
 
@@ -115,7 +122,8 @@ function renderSettings() {
         subrace,
         style,
         expanded,
-        smallPoolNote: formatSmallPoolNote()
+        hasWildMagic: hasWildMagic(),
+        settingsNote: formatSettingsNote()
     });
 }
 
@@ -391,7 +399,7 @@ function wireControls() {
         track("name_setting_changed", usage({ setting_name: settingName, setting_value: settingValue }));
         fresh();
     };
-    state.settings.subrace = getOfferedLineages(Object.keys(SPECIES)[0])[0].value; // the first lineage, the default
+    state.settings.subrace = getOfferedLineages(DEFAULT_SPECIES)[0].value;
     state.settings.expanded = loadSetting("expandedVariety", false) === true;
     renderSettings();
     wireAboutColumn();
@@ -401,7 +409,7 @@ function wireControls() {
                 state.settings.style = style;
                 renderSettings();
                 changeSetting("gender", SEX_BY_STYLE[style]);
-                announceSmallPoolNote();
+                announceSettingsNote();
             },
             // a species starts at its first lineage, and a gender it does not offer moves to the first it does
             onSpeciesChange: (speciesName) => {
@@ -411,14 +419,17 @@ function wireControls() {
                 renderSettings();
                 track("species_changed", usage());
                 fresh();
+                announceSettingsNote();
             },
             onLineageChange: (subrace) => {
                 state.settings.subrace = subrace;
                 renderSettings(); // a retired lineage shown for a restored name leaves the list once another is chosen
                 changeSetting("lineage", getLineage(subrace).analytics);
-                announceSmallPoolNote();
+                announceSettingsNote();
             },
+            // switched off, it only says why, keeping the saved choice and the locks
             onExpandedToggle: () => {
+                if (!hasWildMagic()) return announceSettingsNote();
                 const isOn = !state.settings.expanded;
                 state.settings.expanded = isOn;
                 renderSettings();
@@ -516,6 +527,8 @@ async function start() {
     });
     state.generatorFor = await loadGeneratorsRetrying();
     if (!isReady()) return;
+    // a lineage chosen while the lists loaded is drawn with what its generator offers
+    renderSettings();
     renderLoading("ready");
     generate();
 }

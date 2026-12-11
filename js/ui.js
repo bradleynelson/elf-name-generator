@@ -3,6 +3,7 @@ import {
     capitalize,
     formatPartLabel,
     groupWords,
+    hasListMeaning,
     isSlotComponent,
     isSamePart,
     isSurnamePart,
@@ -11,8 +12,8 @@ import {
     NAME_STRUCTURE_CONTROL,
     SECTION,
     surnameStart
-} from "./core/nameStructure.js?v=4.5.1";
-import { getLineage } from "./core/species.js?v=4.5.1";
+} from "./core/nameStructure.js?v=4.6.0";
+import { getLineage } from "./core/species.js?v=4.6.0";
 import {
     $,
     button,
@@ -22,12 +23,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.5.1";
-import { announce } from "./messages.js?v=4.5.1";
-import { formatSourceTitle, renderSources } from "./sourcesPanel.js?v=4.5.1";
-
-// Ed Greenwood's own sources read "from", not "published in"
-const isFromCreator = (sources) => sources?.[0]?.authority === "creator";
+} from "./dom.js?v=4.6.0";
+import { announce } from "./messages.js?v=4.6.0";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.6.0";
 
 function displayTexts(parts) {
     let wordStart = true;
@@ -58,7 +56,7 @@ function wordMeaning(parts) {
 
 function knownMeaningOf(part) {
     if (part.meaningSource) return { text: part.meaning };
-    return isSlotComponent(part) && part.method !== METHOD.SPLIT ? { text: firstGloss(part.meaning) } : null;
+    return hasListMeaning(part) ? { text: firstGloss(part.meaning) } : null;
 }
 
 /**
@@ -82,7 +80,8 @@ const publishedSourcesOf = (result) =>
 
 function renderNameText(result) {
     const sources = publishedSourcesOf(result);
-    const matchNote = isFromCreator(sources) ? "a name used by Ed Greenwood" : "a published name";
+    const creator = sources && getCreatorOf(sources[0]);
+    const matchNote = creator ? `a name used by ${creator}` : "a published name";
     $("nameText").textContent = sources ? `${result.name}, ${matchNote}` : result.name;
 }
 
@@ -222,10 +221,10 @@ export const renderSpeciesPicker = (species) => renderOptions($("pickerSpecies")
 /**
  * The pickers and Wild Magic as the settings say; the lineage list is redrawn only when it changes.
  * @param {{ speciesName: string, lineages: { value: string, label: string, retired?: boolean }[], styles: string[], subrace: string,
- *   style: string, expanded: boolean, smallPoolNote: string }} settings - `lineages` in the species description's
- *   order; an empty `smallPoolNote` hides it
+ *   style: string, expanded: boolean, hasWildMagic: boolean, settingsNote: string }} settings - `lineages` in the
+ *   species description's order; `hasWildMagic` false switches Wild Magic off; an empty `settingsNote` hides it
  */
-export function renderPickers({ speciesName, lineages, styles, subrace, style, expanded, smallPoolNote }) {
+export function renderPickers({ speciesName, lineages, styles, subrace, style, expanded, hasWildMagic, settingsNote }) {
     const lineagePicker = $("pickerLineage");
     const shown = [...lineagePicker.options].map((option) => option.value);
     if (shown.join() !== lineages.map((lineage) => lineage.value).join()) renderOptions(lineagePicker, lineages);
@@ -235,8 +234,12 @@ export function renderPickers({ speciesName, lineages, styles, subrace, style, e
     $("pickerSpecies").value = speciesName;
     lineagePicker.value = subrace;
     $("pickerSex").value = style;
-    $("expandedToggle").setAttribute("aria-pressed", String(expanded));
-    renderNote($("smallPoolNote"), smallPoolNote);
+    // Wild Magic switched off shows unpressed, whatever was saved
+    $("expandedToggle").setAttribute("aria-pressed", String(expanded && hasWildMagic));
+    switchOff($("expandedToggle"), !hasWildMagic);
+    // switched off, the note above it says why
+    $("expandedToggle").setAttribute("aria-describedby", hasWildMagic ? "expandedHint" : "settingsNote expandedHint");
+    renderNote($("settingsNote"), settingsNote);
 }
 
 // only the genders the species offers (dwarves: female and male)

@@ -170,7 +170,15 @@ describe("page flows", () => {
         const note = () => $("partPicker").querySelector(".part-picker-note");
         // Elf: first name prefix and suffix, surname whole, prefix and suffix. Dwarf: first name and clan (wild: first
         // name only). Orc: first name, and a second name whose picker has tabs Surname and Epithet.
-        const PICKERS = { "wild-dwarf": 1, "shield-dwarf": 2, "gold-dwarf": 2, duergar: 2, orc: 3 };
+        const PICKERS = {
+            "wild-dwarf": 1,
+            "shield-dwarf": 2,
+            "gold-dwarf": 2,
+            duergar: 2,
+            orc: 3,
+            tymanther: 2,
+            bahamut: 1
+        };
         const lineages = Object.values(SPECIES).flatMap((species) =>
             species.lineages.filter((l) => !l.retired).map((l) => l.value)
         );
@@ -320,6 +328,13 @@ describe("page flows", () => {
         expect($("pickerLineage").value).toBe("sun-elf");
         expect($("pickerSex").value).toBe("masculine");
         expect(document.querySelectorAll(".name-part-lock[aria-pressed=true]")).toHaveLength(0);
+    });
+
+    it("lists the species in alphabetical order, and starts on sun elves", () => {
+        const labels = [...$("pickerSpecies").options].map((option) => option.textContent);
+        expect(labels).toEqual([...labels].sort());
+        expect(labels).toHaveLength(4);
+        expect([$("pickerSpecies").value, $("pickerLineage").value]).toEqual(["elf", "sun-elf"]);
     });
 
     it("calls the neutral option unisex in the picker, keeping neutral as its value", () => {
@@ -529,7 +544,7 @@ describe("dwarves", () => {
     });
 
     it("explains repeats only where the published names are few, and not once Wild Magic is on", () => {
-        const note = $("smallPoolNote");
+        const note = $("settingsNote");
         expect(note.hidden).toBe(true);
         choose("pickerSpecies", "dwarf");
         expect(note.hidden).toBe(true);
@@ -549,7 +564,7 @@ describe("dwarves", () => {
     });
 
     it("says the small-pool note through the page's one announcer, not a live region of its own", () => {
-        const note = $("smallPoolNote");
+        const note = $("settingsNote");
         expect(note.hasAttribute("role")).toBe(false);
         expect(note.closest("[aria-live], [role=status]")).toBeNull();
         const said = () => $("announcer").textContent;
@@ -656,6 +671,95 @@ describe("dwarves", () => {
     });
 });
 
+describe("Wild Magic where every name is already built (dragonborn of Bahamut)", () => {
+    beforeEach(startPage);
+    const choose = (id, value) => {
+        $(id).value = value;
+        $(id).dispatchEvent(new Event("change"));
+    };
+    const toggle = () => $("expandedToggle");
+    const NOTE =
+        "Bahamut names are constructed directly from vocabulary rather than a pool of published names, so Wild Magic has no additional components to extract.";
+    const toBahamut = () => {
+        choose("pickerSpecies", "dragonborn");
+        choose("pickerLineage", "bahamut");
+    };
+
+    it("switches the button off and says why, then back on for a lineage it changes", () => {
+        toBahamut();
+        expect(toggle().getAttribute("aria-disabled")).toBe("true");
+        expect($("settingsNote").hidden).toBe(false);
+        expect($("settingsNote").textContent).toBe(NOTE);
+        choose("pickerLineage", "tymanther");
+        expect(toggle().hasAttribute("aria-disabled")).toBe(false);
+        expect($("settingsNote").textContent).not.toBe(NOTE);
+    });
+
+    it("ties the note to the button while it is switched off, so a screen reader says why", () => {
+        const describedBy = () => toggle().getAttribute("aria-describedby").split(" ");
+        toBahamut();
+        expect(describedBy()).toEqual(["settingsNote", "expandedHint"]);
+        choose("pickerLineage", "tymanther");
+        expect(describedBy()).toEqual(["expandedHint"]);
+    });
+
+    it("switches the button off once the name lists load, when Bahamut was chosen while they loaded", async () => {
+        let arrive;
+        const loaded = new Promise((resolve) => (arrive = resolve));
+        const served = globalThis.fetch;
+        vi.stubGlobal("fetch", async (path) => (await loaded, served(path)));
+        document.documentElement.innerHTML = page;
+        vi.resetModules();
+        await import("../js/app.js");
+        toBahamut();
+        arrive();
+        await vi.waitFor(() => expect($("nameText").textContent).not.toBe(""));
+        expect(toggle().getAttribute("aria-disabled")).toBe("true");
+        expect($("settingsNote").textContent).toBe(NOTE);
+    });
+
+    it("shows a saved Wild Magic as off there, and keeps it for the lineages it changes", () => {
+        toggle().click();
+        toBahamut();
+        expect(toggle().getAttribute("aria-pressed")).toBe("false");
+        choose("pickerLineage", "tymanther");
+        expect(toggle().getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("leaves the setting and the locks alone when pressed there, and says why through the announcer", () => {
+        toBahamut();
+        document.querySelector(".name-part-lock").click();
+        events.length = 0;
+        $("announcer").replaceChildren();
+        toggle().click();
+        expect(document.querySelectorAll('.name-part-lock[aria-pressed="true"]')).toHaveLength(1);
+        expect($("announcer").textContent).toBe(NOTE);
+        expect(sent("expanded_variety_changed")).toEqual([]);
+        choose("pickerLineage", "tymanther");
+        expect(toggle().getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("counts rolls there as standard even with Wild Magic saved on", () => {
+        toggle().click();
+        toBahamut();
+        events.length = 0;
+        roll();
+        expect(sent("name_generated").at(-1)).toMatchObject({ lineage: "bahamut", generation_mode: "standard" });
+    });
+});
+
+describe("the settings note", () => {
+    beforeEach(startPage);
+
+    it("is announced when a species change shows it", () => {
+        $("announcer").replaceChildren();
+        $("pickerSpecies").value = "dragonborn";
+        $("pickerSpecies").dispatchEvent(new Event("change"));
+        expect($("settingsNote").hidden).toBe(false);
+        expect($("announcer").textContent).toBe($("settingsNote").textContent);
+    });
+});
+
 describe("orcs", () => {
     beforeEach(startPage);
     const choose = (id, value) => {
@@ -688,11 +792,11 @@ describe("orcs", () => {
     it("explains repeats for female orcs, whose published names are few", () => {
         choose("pickerSpecies", "orc");
         choose("pickerSex", "feminine");
-        expect($("smallPoolNote").textContent).toBe(
+        expect($("settingsNote").textContent).toBe(
             "Female orcs have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety."
         );
         choose("pickerSex", "masculine");
-        expect($("smallPoolNote").hidden).toBe(true);
+        expect($("settingsNote").hidden).toBe(true);
     });
 
     it("adds a surname or epithet with the + at the end and switches between them in the picker's tabs", () => {

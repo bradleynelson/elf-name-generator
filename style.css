@@ -36,6 +36,11 @@
         src: url("fonts/dethek.otf") format("opentype");
         font-display: swap;
     }
+    @font-face {
+        font-family: "Iokharic";
+        src: url("fonts/iokharic.otf") format("opentype");
+        font-display: swap;
+    }
 
     :root {
         --color-page: #1e1c1b;
@@ -151,6 +156,7 @@
         --font-espruar: "Espruar", var(--font-name);
         --font-high-drowic: "High Drowic", var(--font-name);
         --font-dethek: "Dethek", var(--font-name);
+        --font-iokharic: "Iokharic", var(--font-name);
         --weight-regular: 400;
         --weight-bold: 700;
         --style-italic: italic;
@@ -908,15 +914,15 @@
     }
     /* fixed widths, each fitting its longest option, stop the sentence shifting when a choice changes */
     .name-picker-species {
-        width: 5.75rem;
+        width: 8.75rem;
     }
     .name-picker-lineage {
-        width: 6.75rem;
+        width: 8.5rem;
     }
     .name-picker-sex {
         width: 6.25rem;
     }
-    .small-pool-note {
+    .settings-note {
         width: fit-content;
         margin: 0.75rem auto 0;
         padding-inline-start: 0.75rem;
@@ -1110,6 +1116,9 @@
     }
     .name-card-script[data-script="dethek"] {
         font-family: var(--font-dethek);
+    }
+    .name-card-script[data-script="iokharic"] {
+        font-family: var(--font-iokharic);
     }
     /* metal lettering, guarded as the title's is */
     @supports (background-clip: text) or (-webkit-background-clip: text) {

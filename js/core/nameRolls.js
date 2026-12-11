@@ -1,5 +1,6 @@
 // The values and steps every generator's roll shares, so a lineage differs only where its rules do.
-import { generateUnrepeated } from "./random.js?v=4.5.1";
+import { generateUnrepeated, RecentNames } from "./random.js?v=4.6.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.6.0";
 
 // Chosen: with Wild Magic, the chance that a prefix or suffix slot takes a split component.
 const SPLIT_COMPONENT_SHARE = 0.5;
@@ -44,6 +45,34 @@ export function generateName(build, recent, what) {
     const result = generateUnrepeated(build, recent);
     if (!result) throw new Error(`Could not make ${what} with these choices. Try unlocking a part.`);
     return result;
+}
+
+/** The rolls of a generator whose locks may name only its own parts, with its own recent-use memory. */
+export class LockedNameRolls {
+    recent = new RecentNames();
+
+    /**
+     * @param {Set<string>} partKeys - the part keys these names have
+     * @param {{ names: string, what: string }} messages - what the messages call these names ("Orc names") and one of
+     *   them ("an orc name")
+     */
+    constructor(partKeys, { names, what }) {
+        this.partKeys = partKeys;
+        this.names = names;
+        this.what = what;
+    }
+
+    /**
+     * The name `build(sex)` makes for the style's sex (generateName); the shape and sex a lock carries are not parts.
+     * @throws {Error} when a lock names a part key these names lack; a part under a key they share (another species'
+     *   `given`) passes, so the app clears locks whenever the lineage changes
+     */
+    generate(style, locks, build) {
+        const unknown = Object.values(locks).find((part) => part?.key && !this.partKeys.has(part.key));
+        if (unknown) throw new Error(`${this.names} have no such part. Unlock it.`);
+        const sex = SEX_BY_STYLE[style];
+        return generateName(() => build(sex), this.recent, this.what);
+    }
 }
 
 /** The candidates for a part that the generator's part change accepts: a picker offers no choice it would refuse. */

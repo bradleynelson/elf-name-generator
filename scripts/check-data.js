@@ -84,7 +84,7 @@ const shapeOf = (species) => {
         );
     return record({
         schema: is(SCHEMA),
-        // "creator": Ed Greenwood's own works, which the page credits to him
+        // "creator": the Realms' authors writing outside a publication (Ed Greenwood's works, Erin M. Evans' blog)
         sources: idMap(record({ title: text, authority: oneOf("official", "creator") })),
         names: list(
             record({
@@ -93,6 +93,8 @@ const shapeOf = (species) => {
                 sex: SEX_FIELD,
                 meaning: optional(text),
                 meaningSource: optional(text),
+                // further meanings other sources give the name, each with its own source
+                otherMeanings: optional(list(record({ meaning: text, meaningSource: text }))),
                 note: optional(text),
                 form: oneOf(species.form, "common"),
                 lineages,
@@ -112,13 +114,25 @@ const shapeOf = (species) => {
         ),
         words: list((value, at) =>
             record({
-                text,
-                use: oneOf("common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet"),
+                // a Draconic word is a name word a generator spells out, so its letters are checked as a name's are
+                text: value?.use === "draconic" ? spelled : text,
+                use: oneOf(
+                    "common-first",
+                    "common-second",
+                    "glossary",
+                    "forbidden",
+                    "qualifier",
+                    "place",
+                    "epithet",
+                    "draconic"
+                ),
                 // a word whose own words name a sex (an orc epithet "the Boy Who...") suits only names of that sex
                 sex: SEX_FIELD,
                 lineages,
                 sources: optional(list(text)),
-                ...(isCommonWord(value) ? { names: list(text) } : {})
+                ...(isCommonWord(value) ? { names: list(text) } : {}),
+                // a Draconic word is shown with its meaning (Races of the Dragon's word list)
+                ...(value?.use === "draconic" ? { meaning: text } : {})
             })(value, at)
         )
     });
@@ -139,9 +153,9 @@ function checkWordNames(data, at) {
     });
 }
 
-function checkTablesEachGeneratorNeeds(species, data, at) {
+function checkWhatEachGeneratorNeeds(species, data, at) {
     const loaded = loadSpeciesData(data, species);
-    for (const { lineages, reads, tables = [] } of RULE_SETS.filter((r) => SPECIES[r.species] === species)) {
+    for (const { lineages, reads, tables = [], Generator } of RULE_SETS.filter((r) => SPECIES[r.species] === species)) {
         const readable = loaded.tables.filter(reads);
         for (const type of tables) {
             const found = readable.filter((table) => table.type === type).length;
@@ -149,6 +163,15 @@ function checkTablesEachGeneratorNeeds(species, data, at) {
                 fail(
                     field(at, "tables"),
                     `lineages ${lineages.join(", ")} need a "${type}" table; found ${found || "none"}`
+                );
+        }
+        const words = loaded.words.filter(reads);
+        for (const text of Generator.neededWords ?? []) {
+            const found = words.filter((word) => word.text === text).length;
+            if (found !== 1)
+                fail(
+                    field(at, "words"),
+                    `lineages ${lineages.join(", ")} need the word "${text}"; found ${found || "none"}`
                 );
         }
     }
@@ -168,6 +191,14 @@ function checkSourceIds(data, at) {
     each("names", (name, where) => {
         if (Array.isArray(name?.sources)) name.sources.forEach((id) => cite(id, field(where, "sources")));
         cite(name?.meaningSource, field(where, "meaningSource"));
+        if (Array.isArray(name?.otherMeanings)) {
+            name.otherMeanings.forEach((other, index) =>
+                cite(
+                    other?.meaningSource,
+                    field(item(field(where, "otherMeanings"), index, where.label), "meaningSource")
+                )
+            );
+        }
     });
     each("words", (word, where) => {
         if (Array.isArray(word?.sources)) word.sources.forEach((id) => cite(id, field(where, "sources")));
@@ -241,7 +272,7 @@ export function validateNameData(file, data) {
     checkWordNames(data, at);
     checkSourcesSayOnlyTheirNames(data, at);
     checkNoLocalPaths(data, at);
-    if (!at.problems.length) checkTablesEachGeneratorNeeds(species, data, at);
+    if (!at.problems.length) checkWhatEachGeneratorNeeds(species, data, at);
     return at.problems;
 }
 
