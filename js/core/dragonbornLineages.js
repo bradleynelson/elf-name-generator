@@ -3,7 +3,7 @@
 /**
  * @typedef {Object} DragonbornLineageRules
  * @property {string} lineage - the stored lineage value
- * @property {import("./spelling.js?v=4.6.0").SpellingRules} [spelling] - a built first name's limits
+ * @property {import("./spelling.js?v=4.6.1").SpellingRules} [spelling] - a built first name's limits
  */
 
 /** @type {Object<string, DragonbornLineageRules>} */

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.6.1] - 2026-12-12
+
+### Changed
+
+- The site title now reads "An Unofficial" above "Faerûn Name Generator", in the same metal lettering, so it is clear at a glance that this is a fan-made site and not a Wizards of the Coast tool. Screen readers hear "An Unofficial Faerûn Name Generator".
+
 ## [4.6.0] - 2026-12-11
 
 ### Added

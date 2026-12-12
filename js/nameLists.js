@@ -1,7 +1,7 @@
 // Saved Names, More Names and History: what is kept, copied, removed and put back, and the messages about it.
-import { track } from "./analytics.js?v=4.6.0";
-import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.6.0";
-import { formatNameWithKind } from "./core/species.js?v=4.6.0";
+import { track } from "./analytics.js?v=4.6.1";
+import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.6.1";
+import { formatNameWithKind } from "./core/species.js?v=4.6.1";
 import {
     MAX_FAVORITES,
     SAVED_NAME,
@@ -17,8 +17,8 @@ import {
     storageAvailable,
     watchHistory,
     watchSavedNames
-} from "./favorites.js?v=4.6.0";
-import { announce, renderMessage } from "./messages.js?v=4.6.0";
+} from "./favorites.js?v=4.6.1";
+import { announce, renderMessage } from "./messages.js?v=4.6.1";
 import {
     focusHistoryControl,
     focusListedName,
@@ -32,8 +32,8 @@ import {
     renderSavedNameMessage,
     rememberRowFocus,
     wireListControls
-} from "./nameListsView.js?v=4.6.0";
-import { goToSection, renderConfirmation } from "./ui.js?v=4.6.0";
+} from "./nameListsView.js?v=4.6.1";
+import { goToSection, renderConfirmation } from "./ui.js?v=4.6.1";
 
 const HISTORY_SIZE = 10;
 // "Saved · 3 left" and an amber count from this many spaces left

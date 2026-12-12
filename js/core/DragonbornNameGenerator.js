@@ -1,7 +1,7 @@
-import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.6.0";
-import { selectRandom } from "./random.js?v=4.6.0";
-import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
+import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.6.1";
+import { selectRandom } from "./random.js?v=4.6.1";
+import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
 import {
     generateWithPart,
     givenPartsOf,
@@ -9,7 +9,7 @@ import {
     publishedPart,
     SECTION,
     structurePart
-} from "./nameStructure.js?v=4.6.0";
+} from "./nameStructure.js?v=4.6.1";
 
 const CLAN_KEY = "clan";
 
@@ -21,7 +21,7 @@ export class DragonbornNameGenerator {
     /** Whether the published names for this style are few enough that they repeat often. */
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./dragonbornLineages.js?v=4.6.0").DragonbornLineageRules} rules */
+    /** @param {import("./dragonbornLineages.js?v=4.6.1").DragonbornLineageRules} rules */
     constructor({ names, split, sources }, rules) {
         this.rules = rules;
         this.firstNames = new PublishedFirstNames({ names, split, sources }, rules.spelling);
