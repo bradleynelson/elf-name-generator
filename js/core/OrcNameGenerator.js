@@ -1,9 +1,9 @@
-import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.6.0";
-import { selectRandom, selectWeighted } from "./random.js?v=4.6.0";
-import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.0";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.6.0";
-import { SEX, UNISEX } from "./species.js?v=4.6.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
+import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.6.1";
+import { selectRandom, selectWeighted } from "./random.js?v=4.6.1";
+import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.1";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.6.1";
+import { SEX, UNISEX } from "./species.js?v=4.6.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
 import {
     generateWithPart,
     getOfferedStructureControls,
@@ -14,7 +14,7 @@ import {
     publishedPart,
     SECTION,
     structurePart
-} from "./nameStructure.js?v=4.6.0";
+} from "./nameStructure.js?v=4.6.1";
 
 // Chosen: half of built female names are derived from a published male name, the rest join split components
 const DERIVED_SHARE = 0.5;
@@ -60,7 +60,7 @@ export class OrcNameGenerator {
     /** Whether the published names for this style are few enough that they repeat often. */
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./orcLineages.js?v=4.6.0").OrcLineageRules} rules */
+    /** @param {import("./orcLineages.js?v=4.6.1").OrcLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         this.firstNames = new PublishedFirstNames({ names, split, sources }, rules.spelling);

@@ -12,8 +12,8 @@ import {
     NAME_STRUCTURE_CONTROL,
     SECTION,
     surnameStart
-} from "./core/nameStructure.js?v=4.6.0";
-import { getLineage } from "./core/species.js?v=4.6.0";
+} from "./core/nameStructure.js?v=4.6.1";
+import { getLineage } from "./core/species.js?v=4.6.1";
 import {
     $,
     button,
@@ -23,9 +23,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.6.0";
-import { announce } from "./messages.js?v=4.6.0";
-import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.6.0";
+} from "./dom.js?v=4.6.1";
+import { announce } from "./messages.js?v=4.6.1";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.6.1";
 
 function displayTexts(parts) {
     let wordStart = true;

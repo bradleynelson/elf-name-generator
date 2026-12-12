@@ -445,6 +445,64 @@ describe.each([
     });
 });
 
+describe("'An Unofficial' over the title", () => {
+    const kicker = () => document.querySelector(".site-title-kicker");
+
+    it("is part of the heading, so a screen reader hears 'An Unofficial Faerûn Name Generator'", () => {
+        const heading = kicker().closest("h1");
+        expect(heading.textContent.replace(/\s+/g, " ").trim()).toBe("An Unofficial Faerûn Name Generator Beta");
+    });
+
+    it("hangs over the first word, out of the flow, so it stays over the F wherever the title wraps", () => {
+        expect(kicker().parentElement.textContent.replace(/\s+/g, " ").trim()).toBe("An Unofficial Faerûn");
+        expect(getComputedStyle(kicker()).position).toBe("absolute");
+        expect(getComputedStyle(kicker().parentElement).position).toBe("relative");
+    });
+
+    it("is two fifths of the title, but never under the Small role on a narrow screen", () => {
+        expect(parseFloat(getComputedStyle(kicker()).fontSize)).toBeCloseTo(
+            parseFloat(getComputedStyle(document.querySelector(".site-title")).fontSize) * 0.4
+        );
+        document.querySelector(".site-title").style.fontSize = "32px";
+        expect(getComputedStyle(kicker()).fontSize).toBe("14.4px");
+    });
+
+    describe.each([
+        ["light", []],
+        ["dark", [DARK]]
+    ])("in %s mode", (theme, swaps) => {
+        beforeEach(() => restyle(...swaps));
+
+        it("is lettered in metal, taking the title's shadow rather than doubling it", () => {
+            const style = getComputedStyle(kicker());
+            expect(style.color).toBe("rgba(0, 0, 0, 0)");
+            expect(style.backgroundImage).toMatch(/^linear-gradient/);
+            expect(style.filter).toBe("none");
+        });
+
+        const titleMetal = () => getComputedStyle(document.querySelector(".site-title-text")).backgroundImage;
+
+        it.runIf(theme === "dark")("uses the title's own metal, already readable as small text", () => {
+            expect(getComputedStyle(kicker()).backgroundImage).toBe(titleMetal());
+        });
+
+        it.runIf(theme === "light")("lights the title's metal only as far as bronze, as small text needs", () => {
+            const stops = colorsIn(getComputedStyle(kicker()).backgroundImage);
+            expect(stops[0]).toBe(rgb(token("--color-bronze")));
+            stops.forEach((stop) => expect(colorsIn(titleMetal())).toContain(stop));
+        });
+
+        it("keeps every color of its metal readable as small text on the page", () => {
+            expect(neededFor(kicker())).toBe(4.5);
+            const stops = colorsIn(getComputedStyle(kicker()).backgroundImage);
+            expect(stops.length).toBeGreaterThan(1);
+            [groundOf(kicker()), token("--color-page")].forEach((ground) =>
+                stops.forEach((stop) => expect(contrast(stop, ground)).toBeGreaterThanOrEqual(4.5))
+            );
+        });
+    });
+});
+
 describe("text roles", () => {
     // the tokens layer defines the roles; every other rule names a role, or a weight, family or style token
     it("set every font through a token, with no raw size, weight, family, style or line height", () => {
@@ -515,6 +573,9 @@ describe("forced colours", () => {
         const title = getComputedStyle(document.querySelector(".site-title"));
         expect(title.color).not.toBe("rgba(0, 0, 0, 0)");
         expect(title.filter).toBe("none");
+        const kicker = getComputedStyle(document.querySelector(".site-title-kicker"));
+        expect(kicker.color).not.toBe("rgba(0, 0, 0, 0)");
+        expect(kicker.backgroundImage).toBe("none");
     });
 
     it("gives controls a plain system border and the browser's own select arrow", () => {
@@ -538,6 +599,9 @@ describe("print", () => {
         const title = getComputedStyle(document.querySelector(".site-title"));
         expect(title.color).toBe(rgb(token("--color-bronze")));
         expect(title.filter).toBe("none");
+        const kicker = getComputedStyle(document.querySelector(".site-title-kicker"));
+        expect(kicker.color).toBe(rgb(token("--color-bronze")));
+        expect(kicker.backgroundImage).toBe("none");
     });
 
     it("gives controls and name components a plain border line, since printing drops the metal backgrounds", () => {
