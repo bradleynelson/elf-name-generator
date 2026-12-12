@@ -1,7 +1,7 @@
-import { selectRandom } from "./random.js?v=4.6.0";
-import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.0";
-import { hasTripleLetter } from "./spelling.js?v=4.6.0";
-import { SEX, UNISEX } from "./species.js?v=4.6.0";
+import { selectRandom } from "./random.js?v=4.6.1";
+import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.1";
+import { hasTripleLetter } from "./spelling.js?v=4.6.1";
+import { SEX, UNISEX } from "./species.js?v=4.6.1";
 import {
     capitalize,
     generateWithPart,
@@ -11,7 +11,7 @@ import {
     selectRollShape,
     slotKey,
     structurePart
-} from "./nameStructure.js?v=4.6.0";
+} from "./nameStructure.js?v=4.6.1";
 
 const SLOTS = "d";
 const UX = "ux";
@@ -65,7 +65,7 @@ export class BahamutNameGenerator {
     /** The list words a data file must give this generator (the data check reads it). */
     static neededWords = [UX];
 
-    /** @param {import("./dragonbornLineages.js?v=4.6.0").DragonbornLineageRules} rules */
+    /** @param {import("./dragonbornLineages.js?v=4.6.1").DragonbornLineageRules} rules */
     constructor({ words }, rules) {
         this.rules = rules;
         const listed = words.filter((w) => w.use === "draconic");

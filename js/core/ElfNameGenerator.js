@@ -1,23 +1,23 @@
-import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.6.0";
-import { createCompleter, generateBuiltName } from "./builtNames.js?v=4.6.0";
-import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.6.0";
+import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.6.1";
+import { createCompleter, generateBuiltName } from "./builtNames.js?v=4.6.1";
+import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.6.1";
 import {
     createPublishedLookup,
     filterPartOptions,
     generateName,
     takesPublishedFamily,
     weightByLineage
-} from "./nameRolls.js?v=4.6.0";
+} from "./nameRolls.js?v=4.6.1";
 import {
     hasTripleLetter,
     isLongWord,
     keepsEveryLength,
     keepsLengthOnRoll,
     validateSpelling
-} from "./spelling.js?v=4.6.0";
-import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.6.0";
-import { SEX, SEX_BY_STYLE } from "./species.js?v=4.6.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
+} from "./spelling.js?v=4.6.1";
+import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.6.1";
+import { SEX, SEX_BY_STYLE } from "./species.js?v=4.6.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
 import {
     filterEntriesFor,
     formsFor,
@@ -25,7 +25,7 @@ import {
     mainSpelling,
     readTable,
     tableTextsOf
-} from "./nameTables.js?v=4.6.0";
+} from "./nameTables.js?v=4.6.1";
 import {
     capitalize,
     formatSectionText,
@@ -51,7 +51,7 @@ import {
     tablePart,
     wholeSection,
     wordsOf
-} from "./nameStructure.js?v=4.6.0";
+} from "./nameStructure.js?v=4.6.1";
 
 // Sent as analytics values (`part_kind`), so keep them stable.
 const PERSONAL = { section: SECTION.GIVEN, rolePrefix: "", shapeKey: "shape", splitsBySex: true };
@@ -131,7 +131,7 @@ function readNames({ names, tables, words, split, sources }) {
 export class ElfNameGenerator {
     /**
      * @param {Object} data - the lineage's share of the species data (generators.js)
-     * @param {import("./elfLineages.js?v=4.6.0").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.6.1").ElfLineageRules} rules
      */
     constructor(data, rules) {
         Object.assign(this, readNamesOnce(data));
