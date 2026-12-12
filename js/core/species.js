@@ -50,7 +50,7 @@ export const SPECIES = {
         // Sourced: no book gives either meaning; Erin M. Evans' blog gives two clans' (Kepeshkmolik, Verthisathurgiesh)
         meaningsNote:
             "No source gives the meaning of a dragonborn’s personal name. Only two clan names have a published meaning, Kepeshkmolik and Verthisathurgiesh, both from Erin M. Evans’ blog.",
-        dataFile: "data/dragonbornNames.json?v=4.6.0",
+        dataFile: "data/dragonbornNames.json?v=4.6.1",
         script: IOKHARIC,
         // Sourced: the Player's Handbook dragonborn live in Tymanther (Forgotten Realms Campaign Guide 4e pp186-187);
         // the dragonborn of Bahamut are reborn from other races (Races of the Dragon 3.5e pp18-19)
@@ -80,7 +80,7 @@ export const SPECIES = {
         sexes: [SEX.FEMALE, SEX.MALE],
         meaningsNote:
             "No book gives the meaning of a dwarf’s first name or clan name. Only names built from the dwarven name tables (Wild Magic Mode) show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.6.0",
+        dataFile: "data/dwarfNames.json?v=4.6.1",
         script: DETHEK,
         lineages: [
             {
@@ -128,7 +128,7 @@ export const SPECIES = {
         generatorType: "elven",
         form: "elvish",
         sexes: [SEX.NEUTRAL, SEX.FEMALE, SEX.MALE],
-        dataFile: "data/elfNames.json?v=4.6.0",
+        dataFile: "data/elfNames.json?v=4.6.1",
         script: ESPRUAR,
         lineages: [
             // Chosen (2026-11-23): no longer offered, so every name has a lineage; kept so names saved with it still show
@@ -173,7 +173,7 @@ export const SPECIES = {
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.6.0",
+        dataFile: "data/orcNames.json?v=4.6.1",
         script: ORC_DETHEK,
         // Chosen: no Realms source names orc peoples differently, so orogs count as orcs and there is one lineage
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],

@@ -1,6 +1,6 @@
 // The values and steps every generator's roll shares, so a lineage differs only where its rules do.
-import { generateUnrepeated, RecentNames } from "./random.js?v=4.6.0";
-import { SEX_BY_STYLE } from "./species.js?v=4.6.0";
+import { generateUnrepeated, RecentNames } from "./random.js?v=4.6.1";
+import { SEX_BY_STYLE } from "./species.js?v=4.6.1";
 
 // Chosen: with Wild Magic, the chance that a prefix or suffix slot takes a split component.
 const SPLIT_COMPONENT_SHARE = 0.5;

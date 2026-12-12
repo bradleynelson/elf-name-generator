@@ -82,6 +82,17 @@
             var(--color-bronze) 72%,
             var(--letter-lit) 100%
         );
+        /* the same metal on small lettering, its lit stops held to the 4.5:1 small text needs */
+        --letter-lit-small: var(--letter-lit);
+        --letter-crown-small: var(--letter-crown);
+        --metal-text-small: linear-gradient(
+            var(--letter-crown-small) 5%,
+            var(--letter-lit-small) 30%,
+            var(--color-bronze) 48%,
+            var(--color-bronze-deep) 54%,
+            var(--color-bronze) 72%,
+            var(--letter-lit-small) 100%
+        );
         /* the runes: a light sheen from top to bottom, every stop a text color the page already reads well in */
         --metal-rune: linear-gradient(var(--letter-lit) 10%, var(--color-bronze) 60%);
         /* the letters stand off the page: two stacked 1px edges, then a soft cast shadow */
@@ -163,6 +174,8 @@
         /* the text roles, each a whole font: WCAG large text is 24px, or 18.66px bold */
         --text-title: var(--weight-regular) clamp(2rem, 9.6vw, 2.6rem) / 1.2 var(--font-name); /* large */
         --text-title-wide: var(--weight-regular) 3.55rem / 1.2 var(--font-name); /* large */
+        /* the word over the title: two fifths of it, never under Small */
+        --text-title-kicker: var(--weight-regular) max(0.9rem, 0.4em) / 1 var(--font-name); /* not large */
         --text-name: clamp(1.8rem, 4.1cqw, 2.8rem) / 1.2 var(--font-name); /* large */
         --text-script: 1.4rem / 1.2 var(--font-espruar); /* not large */
         --text-heading: var(--weight-bold) 1.25rem / 1.2 var(--font-ui); /* large */
@@ -224,6 +237,9 @@
             --trim-edge: #a8864c;
             --letter-lit: var(--trim-dark);
             --letter-crown: var(--letter-lit);
+            /* the lit brass is 3:1 on parchment, too faint for small lettering, which lights only to bronze */
+            --letter-lit-small: var(--color-bronze);
+            --letter-crown-small: var(--color-bronze);
             /* the palest brass holding 3:1 on the page, the darker of the grounds the headings sit on */
             --heading-lit: #9f7c40;
             --heading-foot: var(--color-bronze-deep);
@@ -719,6 +735,22 @@
         font: var(--text-title);
         /* 36px at 375px wide; no overflow down to 320px */
         margin: 0;
+        /* room above for the kicker, which sits out of the flow */
+        margin-block-start: 0.65em;
+    }
+    /* "An Unofficial" hangs over the first word, so it stays over the F wherever the title wraps */
+    .site-title-lead {
+        position: relative;
+    }
+    .site-title-kicker {
+        position: absolute;
+        inset-block-end: 104%;
+        /* its A's ink starts where the F's does */
+        inset-inline-start: 0.05em;
+        font: var(--text-title-kicker);
+        /* small lettering opened up to match the title's spacing */
+        letter-spacing: 0.08em;
+        white-space: nowrap;
     }
     /* metal lettering: a text shadow would paint over a text-clipped background, so the shadow is a filter, on the
        words only so the Beta badge stays flat */
@@ -728,11 +760,18 @@
             .site-title {
                 text-shadow: none;
             }
-            .site-title-text {
+            .site-title-text,
+            .site-title-kicker {
                 background: var(--metal-text);
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
+            }
+            .site-title-kicker {
+                background-image: var(--metal-text-small);
+            }
+            /* the kicker sits inside the words, so it takes their shadow from this filter */
+            .site-title-text {
                 filter: var(--metal-text-depth);
             }
         }
@@ -762,7 +801,7 @@
         .site-title {
             position: relative;
             width: fit-content;
-            margin: 0 auto;
+            margin-inline: auto;
             /* the name is about 14em wide, filling the card's 50rem inside */
             font: var(--text-title-wide);
         }

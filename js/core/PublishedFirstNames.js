@@ -3,14 +3,14 @@ import {
     generateBuiltName,
     generateFirstNameOfKind,
     getFirstNameTabs
-} from "./builtNames.js?v=4.6.0";
-import { generateEditedName } from "./joiningLetters.js?v=4.6.0";
-import { selectRandom } from "./random.js?v=4.6.0";
-import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.6.0";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.6.0";
-import { SplitComponents } from "./splitComponents.js?v=4.6.0";
-import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.6.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.0";
+} from "./builtNames.js?v=4.6.1";
+import { generateEditedName } from "./joiningLetters.js?v=4.6.1";
+import { selectRandom } from "./random.js?v=4.6.1";
+import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.6.1";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.6.1";
+import { SplitComponents } from "./splitComponents.js?v=4.6.1";
+import { SEX, SEX_BY_STYLE, UNISEX } from "./species.js?v=4.6.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
 import {
     formatSectionText,
     GIVEN_SLOT,
@@ -19,7 +19,7 @@ import {
     publishedPart,
     SECTION,
     slotKey
-} from "./nameStructure.js?v=4.6.0";
+} from "./nameStructure.js?v=4.6.1";
 
 export const GIVEN_KEY = "given";
 const SLOTS = "g";
@@ -40,7 +40,7 @@ const BUILT_NAME_SHARE = 0.5;
 export class PublishedFirstNames {
     /**
      * @param {{ names: Object[], split: Object, sources: Object[] }} data - a species' data as a rule set reads it
-     * @param {import("./spelling.js?v=4.6.0").SpellingRules} spelling - a built name's limits
+     * @param {import("./spelling.js?v=4.6.1").SpellingRules} spelling - a built name's limits
      */
     constructor({ names, split, sources }, spelling) {
         const given = names.filter((n) => n.type === NAME_TYPE.GIVEN);

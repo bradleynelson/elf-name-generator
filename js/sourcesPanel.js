@@ -8,10 +8,10 @@ import {
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.6.0";
-import { getLineage } from "./core/species.js?v=4.6.0";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.6.0";
-import { $, button, element } from "./dom.js?v=4.6.0";
+} from "./core/nameStructure.js?v=4.6.1";
+import { getLineage } from "./core/species.js?v=4.6.1";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.6.1";
+import { $, button, element } from "./dom.js?v=4.6.1";
 
 const ED_GREENWOOD = "Ed Greenwood";
 // creators whose titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans); any other creator source is Ed's
