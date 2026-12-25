@@ -264,7 +264,8 @@ describe("renderSources", () => {
     it("names only the first name as published, whatever phrases and clan follow it", () => {
         const word = (key, role, text, section = "phrase") => ({ ...published(text, []), key, role, section });
         const connector = (key, text) => joint(key, "phrase word", text, "phrase");
-        const space = (key) => joint(key, "space", " ", "phrase");
+        // the generators put every space in the first name's section (structurePart)
+        const space = (key) => joint(key, "space", " ", "given");
         const given = [meaning("g0", "prefix", "uli", "Iron"), meaning("g1", "suffix", "farn", "Hammer")];
         const dwarf = (name, parts) => ({
             name,
@@ -303,6 +304,68 @@ describe("renderSources", () => {
         expect(rows()[0]).toEqual(["Published name", "Ulifarn", "Dragon #281"]);
     });
 
+    it("gives a name's printed pronunciation with a dot between syllables, naming its book only when it is not the first one shown", () => {
+        const own = "Mayhem in the Earthspur Mines (5e)";
+        const spoken = { pronunciation: "AT-ee-ah", pronunciationSource: own };
+        const render = (sources) =>
+            renderSources({ ...elf, subrace: "faerunian", parts: [published("Atia", sources, spoken)] });
+        render([book(own)]);
+        expect(rows()[0].slice(1)).toEqual(["Atia (AT\u202f·\u202fee\u202f·\u202fah)", own]);
+        render([book("Cormanthyr"), book(own)]);
+        expect(rows()[0].slice(1)).toEqual([
+            "Atia (AT\u202f·\u202fee\u202f·\u202fah)",
+            `Cormanthyr; ${own} · pronunciation from ${own}`
+        ]);
+    });
+
+    it("gives the printed pronunciation of a published name that a built one matches", () => {
+        const own = "Mayhem in the Earthspur Mines (5e)";
+        const spoken = { pronunciation: "AL-rah", pronunciationSource: own };
+        renderSources({ ...elf, published: { sources: [book(own)], ...spoken } });
+        expect(rows()[0]).toEqual(["Published name", "Alra (AL\u202f·\u202frah)", own]);
+    });
+
+    it("gives a name that has both a meaning and a printed pronunciation both", () => {
+        const own = "Mayhem in the Earthspur Mines (5e)";
+        const both = { pronunciation: "AT-ee-ah", pronunciationSource: own, meaning: "gift", meaningSource: own };
+        renderSources({ ...elf, subrace: "faerunian", parts: [published("Atia", [book(own)], both)] });
+        expect(rows()[0][1]).toBe('Atia (AT\u202f·\u202fee\u202f·\u202fah) means "gift"');
+    });
+
+    it("gives a particle that carries a meaning its own row, in the name's order, and other phrase words none", () => {
+        const shining = book("Empires of the Shining Sea (2e)");
+        const particle = (key, text, meaning) => ({
+            ...joint(key, "phrase word", text, "phrase"),
+            meaning,
+            sources: [shining]
+        });
+        const space = (key) => joint(key, "space", " ", "given");
+        renderSources({
+            name: "Alim yn Atsel al Dian",
+            sex: "male",
+            subrace: "calishite",
+            parts: [
+                { ...published("Alim", [shining]), key: "given", role: "first name", section: "given" },
+                space("s1"),
+                particle("p2", "yn", "son of"),
+                space("s3"),
+                { ...published("Atsel", [shining]), key: "parent", role: "parent's name", section: "phrase" },
+                space("s5"),
+                particle("p6", "al", "of the family"),
+                space("s7"),
+                published("Dian", [shining])
+            ]
+        });
+        expect(rows().map(([label, text]) => [label, text])).toEqual([
+            ["First name", "Alim"],
+            ["Particle", 'yn means "son of"'],
+            ["Parent’s name", "Atsel"],
+            ["Particle", 'al means "of the family"'],
+            ["Family name", "Dian"]
+        ]);
+        expect(rows()[1][2]).toBe(shining.title);
+    });
+
     it("gives a published family name's translation, naming its book only when it is another", () => {
         const render = (sources) => renderSources(withFamily(galanodel(sources), "Alra Galanodel"));
         render([book("Player's Handbook (5e)")]);
@@ -331,6 +394,22 @@ describe("renderSources", () => {
             'Kepeshkmolik means "storm skin" or "lightning hide"',
             `Player's Handbook (5e) · meanings from ${lonely}; ${part1}`
         ]);
+    });
+
+    it("names one book once however many meanings it gives, and not again when it is the name's own", () => {
+        const stone = "Races of Stone (3.5e)";
+        const several = {
+            ...galanodel([book(stone)]),
+            text: "Azigen",
+            meaning: "Rock Stone",
+            meaningSource: stone,
+            otherMeanings: [{ meaning: "From the Stone and Rock", meaningSource: stone }]
+        };
+        const said = 'Azigen means "Rock Stone" or "From the Stone and Rock"';
+        renderSources(withFamily(several, "Alra Azigen"));
+        expect(rows().at(-1)).toEqual(["Family name", said, stone]);
+        renderSources(withFamily({ ...several, sources: [book("Cormanthyr"), book(stone)] }, "Alra Azigen"));
+        expect(rows().at(-1)[2]).toBe(`Cormanthyr; ${stone} · meaning from ${stone}`);
     });
 
     describe("the meanings note", () => {
@@ -391,5 +470,36 @@ describe("renderSources", () => {
         renderSources({ ...drow, tables: "By Any Other Name: The Drow (Dragon #267)" });
         expect(rows()[0]).toEqual(["Prefix", 'vic- means "Dagger, knife"']);
         expect(rows().map(([label]) => label)).not.toContain("Tables");
+    });
+});
+
+describe("the link to the species' lore", () => {
+    const loreLink = () => document.querySelector("#nameSources > :last-child a");
+
+    it.each([
+        ["an elf", elf, "Elven Etymology & Realmslore", "#lore-elves"],
+        ["a drow, who is an elf", drow, "Elven Etymology & Realmslore", "#lore-elves"],
+        ["a dragonborn of Bahamut", bahamut, "Dragonborn Etymology & Realmslore", "#lore-dragonborn"]
+    ])("ends the panel for %s, naming the species", (_, result, text, href) => {
+        renderSources(result);
+        expect(loreLink().textContent).toBe(text);
+        expect(loreLink().getAttribute("href")).toBe(href);
+    });
+
+    it("is replaced, not added to, when another name is shown", () => {
+        renderSources(elf);
+        renderSources(bahamut);
+        expect(document.querySelectorAll("#nameSources a[href^='#lore']")).toHaveLength(1);
+        expect(loreLink().getAttribute("href")).toBe("#lore-dragonborn");
+    });
+
+    it("ends a panel that shows only a note and a published name too", () => {
+        renderSources({ ...bahamut, parts: [] });
+        expect(loreLink().getAttribute("href")).toBe("#lore-dragonborn");
+    });
+
+    it("leaves it out for a name saved with a lineage no species offers", () => {
+        renderSources({ ...elf, subrace: "gnome-of-another-version" });
+        expect(document.querySelector(".name-sources-lore")).toBeNull();
     });
 });

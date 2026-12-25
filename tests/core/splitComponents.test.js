@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutPublishedNames, joinsCleanly, SplitComponents } from "../../js/core/splitComponents.js";
+import { cutIntoWords, cutPublishedNames, joinsCleanly, SplitComponents } from "../../js/core/splitComponents.js";
 import { GIVEN_SLOT } from "../../js/core/nameStructure.js";
 
 // Components cut from made-up published names (not the real data): the rules for offering them, by slot and sex. The
@@ -259,6 +259,13 @@ describe("cutPublishedNames", () => {
         });
     });
 
+    it("cuts no name of two words, so no part or join holds a space", () => {
+        expect(cutPublishedNames([given("Gada Sinzu"), family("Bel Akash")])).toEqual({
+            given: { openings: [], endings: [], joins: [] },
+            family: { openings: [], endings: [], joins: [] }
+        });
+    });
+
     it("counts å as a vowel", () => {
         expect(cutGiven(given("Crakådåh"))).toEqual({
             openings: [
@@ -290,5 +297,27 @@ describe("cutPublishedNames", () => {
         expect(cut.given.openings.map((item) => item.text)).toEqual(["ae"]);
         expect(cut.family.openings.map((item) => item.text)).toEqual(["ti", "tila"]);
         expect(cutPublishedNames([family("Eveningbow", { form: "common" })]).family.endings).toEqual([]);
+    });
+});
+
+describe("cutIntoWords", () => {
+    const textsOf = (items) => items.map(({ text, from }) => [text, from]);
+
+    it("gives first words as openings and last words as endings, a one-word name as both", () => {
+        const { openings, endings } = cutIntoWords([named("Lei"), named("Lei Minh"), named("Duc-Sum")]);
+        expect(textsOf(openings)).toEqual([
+            ["duc", ["Duc-Sum"]],
+            ["lei", ["Lei", "Lei Minh"]]
+        ]);
+        expect(textsOf(endings)).toEqual([
+            ["lei", ["Lei"]],
+            ["minh", ["Lei Minh"]],
+            ["sum", ["Duc-Sum"]]
+        ]);
+    });
+
+    it("leaves out words of more than one syllable and names in the common form", () => {
+        const { openings, endings } = cutIntoWords([named("Akio"), { ...named("Moon"), form: "common" }]);
+        expect([...openings, ...endings]).toEqual([]);
     });
 });

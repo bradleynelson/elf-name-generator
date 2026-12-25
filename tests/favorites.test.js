@@ -18,6 +18,7 @@ import { SUBRACES } from "../js/core/species.js";
 import { readSpeciesData, stylesOf } from "./helpers/nameData.js";
 import { seededRandom } from "./helpers/random.js";
 import { drowSavedBy415, savedBy415 } from "./helpers/storedNames.js";
+import { isLockableWord } from "../js/core/nameStructure.js";
 
 // Saved Names and history live only in this browser; saving must never lose existing names or break the page.
 const result = (name) => ({
@@ -240,6 +241,18 @@ describe("records a page cannot render", () => {
         meaningSource: "Lonely Planet Vayemniri (blog by Erin M. Evans, Realms novelist, 2015)",
         otherMeanings: "lightning hide"
     });
+    const pronunciationAsNumber = withPart({ ...meaningsAsText.parts[0], otherMeanings: undefined, pronunciation: 5 });
+    const pronunciationSourceAsNumber = withPart({
+        ...meaningsAsText.parts[0],
+        otherMeanings: undefined,
+        pronunciation: "AT-ee-ah",
+        pronunciationSource: 5
+    });
+    const matchPronunciationAsNumber = {
+        ...withPart({}),
+        published: { sources: [{ title: "Book" }], pronunciation: 5, pronunciationSource: "Book" }
+    };
+    const matchWithoutSources = { ...withPart({}), published: { sources: [] } };
     const noMeaningsListed = withPart({ ...meaningsAsText.parts[0], otherMeanings: [] });
     const listWordMeaningAsNumber = withPart({
         key: "ux",
@@ -252,6 +265,10 @@ describe("records a page cannot render", () => {
     const splitTotalWithoutNames = withPart({ method: "split", fromTotal: 18, sourcesTotal: 24 });
     const derivedWithoutItsName = withPart({ ...DERIVED, from: undefined });
     const damaged = [
+        pronunciationAsNumber,
+        pronunciationSourceAsNumber,
+        matchPronunciationAsNumber,
+        matchWithoutSources,
         noMeaning,
         booksAsText,
         publishedWithoutSources,
@@ -425,4 +442,32 @@ describe("history", () => {
         expect(() => saveHistory([result("Ilsevel")])).not.toThrow();
         setItem.mockRestore();
     });
+});
+
+describe("phrase words saved before they had a lock", () => {
+    // 4.6.1 and earlier keyed every phrase word by its position
+    const asSavedBefore = (result) => ({
+        ...result,
+        parts: result.parts.map((part, index) => (isLockableWord(part) ? { ...part, key: `p${index}` } : part))
+    });
+
+    it.each(["shield-dwarf", "gold-dwarf", "duergar", "calishite"])(
+        "%s: read back from Saved Names and History as a new roll has them",
+        (lineage) => {
+            const generator = createGeneratorFor(readSpeciesData())(lineage);
+            const random = seededRandom(3);
+            const rolled = Array.from({ length: 600 }, () => generator.generate({ style: "masculine", random }));
+            const phrased = rolled.filter((r) => r.parts.some(isLockableWord)).slice(0, 40);
+            expect(phrased.length).toBeGreaterThan(10);
+            for (const result of phrased) {
+                const stored = asSavedBefore(result);
+                expect(stored.parts.some(isLockableWord)).toBe(false);
+                const asJson = JSON.parse(JSON.stringify(result));
+                localStorage.setItem("faerunNameFavorites", JSON.stringify([{ name: result.name, result: stored }]));
+                expect(loadFavorites()[0].result).toEqual(asJson);
+                saveHistory([stored]);
+                expect(loadHistory()[0]).toEqual(asJson);
+            }
+        }
+    );
 });

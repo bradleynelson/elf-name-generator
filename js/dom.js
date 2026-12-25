@@ -17,11 +17,12 @@ export function button(className, text, label, onClick) {
     return node;
 }
 
-/** An icon from the sprite in index.html. */
+/** An icon from the sprite in index.html, hidden from screen readers: the text or label beside it says what it means. */
 export function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
     use.setAttribute("href", `#icon-${name}`);
+    svg.setAttribute("aria-hidden", "true");
     svg.append(use);
     return svg;
 }

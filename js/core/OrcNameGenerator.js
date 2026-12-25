@@ -1,9 +1,9 @@
-import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.6.1";
-import { selectRandom, selectWeighted } from "./random.js?v=4.6.1";
-import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.1";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.6.1";
-import { SEX, UNISEX } from "./species.js?v=4.6.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
+import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.7.0";
+import { selectRandom, selectWeighted } from "./random.js?v=4.7.0";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.0";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.7.0";
+import { SEX, UNISEX } from "./species.js?v=4.7.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
 import {
     generateWithPart,
     getOfferedStructureControls,
@@ -14,7 +14,7 @@ import {
     publishedPart,
     SECTION,
     structurePart
-} from "./nameStructure.js?v=4.6.1";
+} from "./nameStructure.js?v=4.7.0";
 
 // Chosen: half of built female names are derived from a published male name, the rest join split components
 const DERIVED_SHARE = 0.5;
@@ -60,7 +60,7 @@ export class OrcNameGenerator {
     /** Whether the published names for this style are few enough that they repeat often. */
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./orcLineages.js?v=4.6.1").OrcLineageRules} rules */
+    /** @param {import("./orcLineages.js?v=4.7.0").OrcLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         this.firstNames = new PublishedFirstNames({ names, split, sources }, rules.spelling);
@@ -105,10 +105,12 @@ export class OrcNameGenerator {
 
     optionsFor = getPartOptions;
 
+    _firstNameTabs = getFirstNamePartTabs;
+
     getPartTabs(result, key, locked = new Set(), options = {}) {
         return SECOND_KINDS.includes(key)
             ? this._secondNameTabs(result, key, locked)
-            : this.firstNames.getTabs(result, key, locked, { ...options, own: () => this.optionsFor(result, key) });
+            : this._firstNameTabs(result, key, locked, options);
     }
 
     // a second name and a first name of the other kind fill the part's place; the other parts stay
@@ -165,10 +167,10 @@ export class OrcNameGenerator {
         return keepsLengthOnRoll(this.rules.spelling, random)(part.text) ? [part] : null;
     }
 
-    _candidatesFor(result, key) {
+    _candidatesFor(result, key, options) {
         const part = result.parts.find((p) => p.key === key);
         if (key === GIVEN_KEY) {
-            const published = this.firstNames.getPublishedParts(result.sex);
+            const published = this.firstNames.getPublishedChoices(result, options);
             return part?.method === METHOD.DERIVED ? [...published, ...this.derived] : published;
         }
         if (SECOND_KINDS.includes(key)) return this.secondNames[result.sex][key];

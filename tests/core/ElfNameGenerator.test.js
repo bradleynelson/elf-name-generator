@@ -127,8 +127,8 @@ describe("ElfNameGenerator with the published tables", () => {
         expect(apostrophes).toBeLessThan(0.06);
     });
 
-    it("never makes a doubled y, which no published elf name has", () => {
-        expect(givenNames.some((p) => /yy/i.test(p.text))).toBe(false);
+    it("never makes a doubled y, which only one published surface-elf name has", () => {
+        expect(givenNames.filter((p) => /yy/i.test(p.text)).map((p) => p.text)).toEqual(["Goronyyv"]);
         const names = sample(elfGenerator(data), 3000, { expanded: true }).map((r) => r.name);
         names.forEach((name) => expect(name).not.toMatch(/yy/i));
     });
@@ -1041,10 +1041,9 @@ describe("ElfNameGenerator rules checked with fixed draws", () => {
 
     describe("first names", () => {
         // the range of published elf first names (lineages.test.js holds it to the data)
-        it("refuses a word under three letters or over thirteen, and keeps one of exactly three or thirteen", () => {
-            expect(() => withRows("a", "r").generate({ random: () => 0.1 })).toThrow(/unlocking/);
+        it("refuses a word over thirteen letters, and keeps one of thirteen or of two", () => {
             expect(() => withRows("bel", "ranthielasa").generate({ random: () => 0.1 })).toThrow(/unlocking/);
-            expect(firstWord(withRows("a", "ra").generate({ random: () => 0.05 }))).toBe("Ara");
+            expect(firstWord(withRows("a", "r").generate({ random: () => 0.05 }))).toBe("Ar");
             // a long word, kept on a draw under the keep share
             expect(firstWord(withRows("bel", "ranthielas").generate({ random: () => 0.05 }))).toBe("Belranthielas");
         });

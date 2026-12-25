@@ -9,7 +9,10 @@ import {
     formatNameKind,
     formatPluralKind,
     formatNameWithKind,
-    getStyleForSex
+    formatLoreLinkText,
+    getLoreId,
+    getStyleForSex,
+    getStylesFor
 } from "../../js/core/species.js";
 import { readLineageData } from "../helpers/nameData.js";
 
@@ -20,7 +23,7 @@ describe("ELF_SUBRACES", () => {
 });
 
 describe("SUBRACES", () => {
-    it("lists every lineage the app offers, species in alphabetical order: dragonborn, dwarves, elves (drow last), orcs", () => {
+    it("lists every lineage the app offers, species in alphabetical order: dragonborn, dwarves, elves (drow last), humans, orcs", () => {
         expect(DROW).toBe("drow");
         expect(SUBRACES).toEqual([
             "tymanther",
@@ -31,6 +34,26 @@ describe("SUBRACES", () => {
             "duergar",
             ...ELF_SUBRACES,
             "drow",
+            "faerunian",
+            "aglarondan",
+            "bedine",
+            "calishite",
+            "chondathan",
+            "chultan",
+            "damaran",
+            "durpari",
+            "ffolk",
+            "halruaan",
+            "illuskan",
+            "kozakuran",
+            "lantanese",
+            "mulan",
+            "rashemi",
+            "reghed",
+            "shou",
+            "tashalan",
+            "turami",
+            "ulutiun",
             "orc"
         ]);
     });
@@ -66,7 +89,93 @@ describe("the species description", () => {
         ]);
         expect(SPECIES.dragonborn.analytics).toBe("dragonborn");
         // a saved record's generatorType says its species; "orc" is also what the v3 site stored
-        expect(Object.values(SPECIES).map((s) => s.generatorType)).toEqual(["dragonborn", "dwarven", "elven", "orc"]);
+        expect(Object.values(SPECIES).map((s) => s.generatorType)).toEqual([
+            "dragonborn",
+            "dwarven",
+            "elven",
+            "human",
+            "orc"
+        ]);
+    });
+
+    it("offers humans Faerûnian first, then the other peoples in alphabetical order", () => {
+        const { human } = SPECIES;
+        expect(human.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["faerunian", "Faerûnian", "faerunian"],
+            ["aglarondan", "Aglarondan", "aglarondan"],
+            ["bedine", "Bedine", "bedine"],
+            ["calishite", "Calishite", "calishite"],
+            ["chondathan", "Chondathan", "chondathan"],
+            ["chultan", "Chultan", "chultan"],
+            ["damaran", "Damaran", "damaran"],
+            ["durpari", "Durpari", "durpari"],
+            ["ffolk", "Ffolk", "ffolk"],
+            ["halruaan", "Halruaan", "halruaan"],
+            ["illuskan", "Illuskan", "illuskan"],
+            ["kozakuran", "Kozakuran", "kozakuran"],
+            ["lantanese", "Lantanese", "lantanese"],
+            ["mulan", "Mulan", "mulan"],
+            ["rashemi", "Rashemi", "rashemi"],
+            ["reghed", "Reghed", "reghed"],
+            ["shou", "Shou", "shou"],
+            ["tashalan", "Tashalan", "tashalan"],
+            ["turami", "Turami", "turami"],
+            ["ulutiun", "Ulutiun", "ulutiun"]
+        ]);
+        expect([human.label, human.plural, human.adjective, human.analytics]).toEqual([
+            "human",
+            "humans",
+            "Human",
+            "human"
+        ]);
+    });
+
+    it("writes each human people's names in its own script", () => {
+        const fonts = Object.fromEntries(SPECIES.human.lineages.map((l) => [l.value, getLineage(l.value).script.font]));
+        expect(fonts).toEqual({
+            faerunian: "thorass",
+            aglarondan: "espruar",
+            bedine: "thorass",
+            calishite: "thorass",
+            chondathan: "thorass",
+            chultan: "iokharic",
+            damaran: "dethek",
+            durpari: "thorass",
+            ffolk: "thorass",
+            halruaan: "iokharic",
+            illuskan: "thorass",
+            kozakuran: "iokharic",
+            lantanese: "iokharic",
+            mulan: "celestial",
+            rashemi: "thorass",
+            reghed: "thorass",
+            shou: "iokharic",
+            tashalan: "dethek",
+            turami: "thorass",
+            ulutiun: "thorass"
+        });
+    });
+
+    it("counts the smaller human peoples under the lineage they belong to, each word under exactly one", () => {
+        const words = Object.entries(SPECIES.human.lineageWords);
+        const joined = words.filter(([word, lineages]) => lineages.join() !== word);
+        expect(joined.map(([word, lineages]) => `${word}: ${lineages}`)).toEqual([
+            "tethyrian: chondathan",
+            "nar: damaran",
+            "imaskari: durpari",
+            "northlander: illuskan",
+            "chessentan: mulan",
+            "untheric: mulan",
+            "gur: rashemi"
+        ]);
+        expect(new Set(words.flatMap(([, lineages]) => lineages))).toEqual(
+            new Set(SPECIES.human.lineages.map((l) => l.value))
+        );
+    });
+
+    it("gives a reason wherever Wild Magic is switched off, and only there", () => {
+        const off = Object.values(SPECIES).flatMap((s) => s.lineages.filter((l) => l.wildMagicOff).map((l) => l.value));
+        expect(off).toEqual(["bahamut"]);
     });
 
     it("words each species as the page does: its name, and its plural for a note about all of them", () => {
@@ -78,15 +187,17 @@ describe("the species description", () => {
     it.each([
         ["elf", "high-elf", ["common"]],
         ["dwarf", "shield-dwarf", ["common"]],
-        ["orc", "orc", ["common"]]
+        ["orc", "orc", ["common"]],
+        ["human", "chondathan", ["common"]]
     ])("names the language of %s names as their data does, any other being common", (species, lineage, others) => {
         const forms = new Set(readLineageData(lineage).names.map((n) => n.form));
         expect(forms).toEqual(new Set([SPECIES[species].form, ...others]));
     });
 
     it("gives a lineage its own script, or else its species' script, and its species", () => {
-        expect(getLineage("drow").script.font).toBe("high-drowic");
-        expect(getLineage("moon-elf").script.font).toBe("espruar");
+        expect(getLineage("drow").script.font).toBe("espruar");
+        expect(getLineage("aglarondan").script.font).toBe("espruar");
+        expect(getLineage("chondathan").script.font).toBe("thorass");
         expect(getLineage("moon-elf").species).toBe(SPECIES.elf);
         expect(getLineage("rock-gnome")).toBeUndefined();
     });
@@ -152,6 +263,29 @@ describe("SEX_BY_STYLE", () => {
 
     it("has no entry for a style that leaves the sex to the generator", () => {
         expect(SEX_BY_STYLE.random).toBeUndefined();
+    });
+});
+
+describe("getStylesFor", () => {
+    it("offers unisex only where names imply no gender: elves, duergar and dragonborn of Bahamut", () => {
+        const lineages = Object.values(SPECIES).flatMap((species) => species.lineages.map((l) => l.value));
+        const withUnisex = lineages.filter((lineage) => getStylesFor(lineage).includes("neutral"));
+        expect(withUnisex.sort()).toEqual([
+            "bahamut",
+            "drow",
+            "duergar",
+            "high-elf",
+            "moon-elf",
+            "sun-elf",
+            "wood-elf"
+        ]);
+        for (const lineage of lineages)
+            expect(getStylesFor(lineage).slice(-2), lineage).toEqual(["feminine", "masculine"]);
+    });
+
+    it("adds the style of a name shown that its lineage no longer offers, first as in the picker", () => {
+        expect(getStylesFor("orc", "neutral")).toEqual(["neutral", "feminine", "masculine"]);
+        expect(getStylesFor("orc", "masculine")).toEqual(["feminine", "masculine"]);
     });
 });
 
@@ -231,5 +365,24 @@ describe("lineages saved by released versions", () => {
 
     it.each(RELEASED)("still knows %s", (id) => {
         expect(getLineage(id)?.value).toBe(id);
+    });
+});
+
+describe("lore sections", () => {
+    it("anchors each species' lore by its plural, and words the link to it as the section's title with the species' adjective", () => {
+        expect(Object.keys(SPECIES).map(getLoreId)).toEqual([
+            "lore-dragonborn",
+            "lore-dwarves",
+            "lore-elves",
+            "lore-humans",
+            "lore-orcs"
+        ]);
+        expect(Object.keys(SPECIES).map(formatLoreLinkText)).toEqual([
+            "Dragonborn Etymology & Realmslore",
+            "Dwarven Etymology & Realmslore",
+            "Elven Etymology & Realmslore",
+            "Human Etymology & Realmslore",
+            "Orcish Etymology & Realmslore"
+        ]);
     });
 });

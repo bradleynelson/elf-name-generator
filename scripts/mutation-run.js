@@ -1,6 +1,6 @@
-// `npm run test:mutation`: a full Stryker run, then its timeouts and worker crashes rerun with a long limit and merged.
+// A Stryker run of every file, or of one part ("2/5"), then its timeouts and crashes rerun with a long limit and merged:
 // Stryker counts a timeout as caught, but most timeouts here are slow tests, and survivors hid among them.
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, globSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Stryker } from "@stryker-mutator/core";
@@ -16,6 +16,26 @@ const RERUN_TEST_TIMEOUT_MS = 120000;
 
 const keyOf = (file, m) =>
     `${file}:${m.location.start.line}:${m.location.start.column} ${m.mutatorName} ${m.replacement}`;
+
+/**
+ * The files in one part of a split run, such as "2/5". Source size stands in for running time: the largest file left
+ * goes to the lightest part.
+ * @param {Record<string, number>} sizes bytes by file
+ */
+export function selectPart(sizes, part) {
+    const [number, count] = part.split("/").map(Number);
+    const parts = Array.from({ length: count || 0 }, () => ({ files: [], size: 0 }));
+    const largestFirst = Object.entries(sizes).sort(([a, sizeA], [b, sizeB]) => sizeB - sizeA || a.localeCompare(b));
+    if (!parts[number - 1] || count > largestFirst.length) {
+        throw new Error(`No part ${part} of the ${largestFirst.length} files to mutate.`);
+    }
+    for (const [file, size] of largestFirst) {
+        const lightest = parts.reduce((least, next) => (next.size < least.size ? next : least));
+        lightest.files.push(file);
+        lightest.size += size;
+    }
+    return parts[number - 1].files;
+}
 
 /** The mutants a run timed out or crashed on, as `{ file, mutant }`, in report order. */
 export function selectRerunMutants(report) {
@@ -50,11 +70,17 @@ export function mergeRerun(report, rerun) {
     return merged;
 }
 
-const readReport = (file) => JSON.parse(readFileSync(file, "utf8"));
+const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
-async function main() {
-    await new Stryker({}).runMutationTest();
-    const report = readReport(REPORT);
+function sizesOfMutatedFiles() {
+    const { mutate } = readJson(path.join(repositoryRoot, "stryker.config.json"));
+    const files = globSync(mutate, { cwd: repositoryRoot }).map((file) => file.replaceAll("\\", "/"));
+    return Object.fromEntries(files.map((file) => [file, statSync(path.join(repositoryRoot, file)).size]));
+}
+
+async function main(part) {
+    await new Stryker(part ? { mutate: selectPart(sizesOfMutatedFiles(), part) } : {}).runMutationTest();
+    const report = readJson(REPORT);
     const picked = selectRerunMutants(report);
     if (!picked.length) {
         copyFileSync(REPORT, MERGED_REPORT);
@@ -69,10 +95,7 @@ async function main() {
         reporters: ["clear-text", "progress", "json"],
         jsonReporter: { fileName: RERUN_REPORT }
     }).runMutationTest();
-    writeFileSync(
-        MERGED_REPORT,
-        JSON.stringify(mergeRerun(report, readReport(path.join(repositoryRoot, RERUN_REPORT))))
-    );
+    writeFileSync(MERGED_REPORT, JSON.stringify(mergeRerun(report, readJson(path.join(repositoryRoot, RERUN_REPORT)))));
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main(process.argv[2]);

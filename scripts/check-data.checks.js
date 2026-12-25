@@ -111,7 +111,7 @@ const mistakes = [
     [
         "a word of unknown use",
         (d) => (d.words[0].use = "riddle"),
-        `${ELF}: words[0].use: expected one of "common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet", "draconic"${record(real.words[0])}`
+        `${ELF}: words[0].use: expected one of "common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet", "draconic", "particle"${record(real.words[0])}`
     ],
     [
         "a Draconic word without its meaning",
@@ -122,6 +122,26 @@ const mistakes = [
         "a Draconic word spelled with a letter that is neither a known vowel nor a consonant",
         (d) => (d.words[0] = { text: "achthønd", use: "draconic", meaning: "food", sources: [firstSource] }),
         `${ELF}: words[0].text: "ø" is not a known vowel or consonant (record "achthønd")`
+    ],
+    [
+        "a particle without its meaning",
+        (d) => (d.words[0] = { text: "yn", use: "particle", sources: [firstSource] }),
+        `${ELF}: words[0].meaning: is missing (record "yn")`
+    ],
+    [
+        "a particle without its source",
+        (d) => (d.words[0] = { text: "yn", use: "particle", meaning: "son of" }),
+        `${ELF}: words[0].sources: is missing (record "yn")`
+    ],
+    [
+        "a pronunciation without its source",
+        (d) => (d.names[0].pronunciation = "AY-lar"),
+        `${ELF}: names[0].pronunciationSource: is missing${record(real.names[0])}`
+    ],
+    [
+        "a pronunciation citing a source the file does not list",
+        (d) => Object.assign(d.names[0], { pronunciation: "AY-lar", pronunciationSource: "no-such-book" }),
+        `${ELF}: names[0].pronunciationSource: "no-such-book" is not an id in sources${record(real.names[0])}`
     ],
     [
         "a word with an unknown sex",
@@ -309,6 +329,17 @@ test("a dragonborn file without ux fails, since dragonborn of Bahamut join their
     const data = load(file);
     data.words = data.words.filter((w) => w.text !== "ux");
     assert.deepEqual(validateNameData(file, data), [`${file}: words: lineages bahamut need the word "ux"; found none`]);
+});
+
+test("a word a rule set needs must be there as the particle its generator reads", () => {
+    const file = "data/dwarfNames.json";
+    const problem = [`${file}: words: lineages duergar need the word "Than"; found none`];
+    const missing = load(file);
+    missing.words = missing.words.filter((w) => w.text !== "Than");
+    assert.deepEqual(validateNameData(file, missing), problem);
+    const mistagged = load(file);
+    mistagged.words.find((w) => w.text === "Than").use = "place";
+    assert.deepEqual(validateNameData(file, mistagged), problem);
 });
 
 // Sourced: the 5e Player's Handbook dragonborn lists (pp33-34). A page the reading pipeline missed once left nine of

@@ -16,6 +16,7 @@ import {
     textOf
 } from "./helpers/page.js";
 import { readStylesheet } from "./helpers/files.js";
+import { readLineageData } from "./helpers/nameData.js";
 import { drowSavedBy415, savedBy415 } from "./helpers/storedNames.js";
 import { getSpeciesName, SPECIES } from "../js/core/species.js";
 
@@ -135,6 +136,8 @@ describe("page flows", () => {
         const historyBefore = history();
         surnamePart().click();
         expect(tabs().map((t) => t.textContent)).toEqual(["Published", "Constructed"]);
+        // the same buttons also switch between a clan and a parent's name, or between phrases
+        expect($("partPickerTabs").getAttribute("aria-label")).toBe("Name type");
         // a pair of toggle buttons: the kind shown now is pressed
         const pressed = () => tabs().filter((t) => t.getAttribute("aria-pressed") === "true");
         expect(pressed()).toHaveLength(1);
@@ -177,7 +180,12 @@ describe("page flows", () => {
             duergar: 2,
             orc: 3,
             tymanther: 2,
-            bahamut: 1
+            bahamut: 1,
+            // a human's first and family name; a Calishite's parent too, and only a first name for Bedine and Ulutiun
+            ...Object.fromEntries(SPECIES.human.lineages.map((l) => [l.value, 2])),
+            calishite: 3,
+            bedine: 1,
+            ulutiun: 1
         };
         const lineages = Object.values(SPECIES).flatMap((species) =>
             species.lineages.filter((l) => !l.retired).map((l) => l.value)
@@ -304,7 +312,7 @@ describe("page flows", () => {
         document.querySelectorAll("#historyList .name-list-name")[1].click();
         expect($("pickerLineage").value).toBe("drow");
         roll();
-        expect(document.body.textContent).toMatch(/High Drowic/);
+        expect(sent("name_generated").at(-1)).toMatchObject({ lineage: "drow" });
     });
 
     it("makes the controls match a name picked from the list, as History and Saved Names do", () => {
@@ -333,7 +341,7 @@ describe("page flows", () => {
     it("lists the species in alphabetical order, and starts on sun elves", () => {
         const labels = [...$("pickerSpecies").options].map((option) => option.textContent);
         expect(labels).toEqual([...labels].sort());
-        expect(labels).toHaveLength(4);
+        expect(labels).toHaveLength(5);
         expect([$("pickerSpecies").value, $("pickerLineage").value]).toEqual(["elf", "sun-elf"]);
     });
 
@@ -384,7 +392,7 @@ describe("page flows", () => {
         expect($("expandedToggle").textContent.trim()).toBe("Wild Magic");
         expect($("expandedInfo").getAttribute("aria-label")).toBe("About Wild Magic");
         expect(plainText($("expandedHint"))).toBe(
-            "Wild Magic Mode expands the pool of name components by extracting them from published names and incorporating additional naming tables where available, all while preserving lore accuracy."
+            "Wild Magic Mode taps into the raw magic of the Weave to conjure more naming possibilities. Where available, it draws upon components extracted from published names, additional naming tables, and names of unspecified gender, all while remaining grounded in published lore."
         );
         expect(document.documentElement.textContent).not.toMatch(/expanded variety/i);
     });
@@ -519,15 +527,21 @@ describe("dwarves", () => {
         expect($("pickerLineage").value).toBe("sun-elf");
     });
 
-    it("shows no meaning captions over a published dwarf name, since none is known", () => {
+    it("offers unisex for duergar, and moves off it for a dwarf lineage without it", () => {
         choose("pickerSpecies", "dwarf");
-        for (let i = 0; i < 10; i++) {
-            roll();
-            const captions = [...document.querySelectorAll(".name-word-meaning, .name-part-meaning")];
-            expect(captions.map((c) => c.textContent.trim()).filter(Boolean)).toEqual([]);
-        }
+        choose("pickerLineage", "duergar");
+        expect(visible("pickerSex")).toEqual(["neutral", "feminine", "masculine"]);
+        choose("pickerSex", "neutral");
+        expect($("pickerSex").value).toBe("neutral");
+        choose("pickerLineage", "gold-dwarf");
+        expect(visible("pickerSex")).toEqual(["feminine", "masculine"]);
+        expect($("pickerSex").value).toBe("feminine");
+    });
+
+    it("says why most published dwarf names show no meaning", () => {
+        choose("pickerSpecies", "dwarf");
         // the sources panel says why, so the missing meanings are not taken for a fault
-        expect($("nameSources").querySelector(".panel-note").textContent).toMatch(/No book gives the meaning/);
+        expect($("nameSources").querySelector(".panel-note").textContent).toMatch(/only a few dwarf first names/);
         choose("pickerSpecies", "elf");
         expect($("nameSources").querySelector(".panel-note")).toBeNull();
     });
@@ -579,11 +593,22 @@ describe("dwarves", () => {
         expect(said()).toBe("");
     });
 
+    it("says the small-pool note when turning Wild Magic off brings it up", () => {
+        choose("pickerSpecies", "dwarf");
+        choose("pickerLineage", "wild-dwarf");
+        const toggle = $("expandedToggle");
+        if (toggle.getAttribute("aria-pressed") === "false") toggle.click();
+        $("announcer").replaceChildren();
+        toggle.click();
+        expect($("settingsNote").textContent).toMatch(/published names/);
+        expect($("announcer").textContent).toBe($("settingsNote").textContent);
+    });
+
     it("adds and takes away a name phrase after the clan with the + / - at the end", () => {
         choose("pickerSpecies", "dwarf");
         const step = () => document.querySelector('[data-control="optional"]');
-        for (let i = 0; i < 20 && step()?.getAttribute("aria-label") !== "Add a name phrase after the clan"; i++)
-            roll();
+        const isPlain = () => step()?.getAttribute("aria-label") === "Add a name phrase after the surname";
+        for (let i = 0; i < 40 && !(textButton("clan") && isPlain()); i++) roll();
         // inside the last word, as a compound name's - is, so the two wrap together and sit at the same height
         const group = () => step().closest(".name-word-group");
         expect(step().parentElement.lastElementChild).toBe(step());
@@ -594,7 +619,7 @@ describe("dwarves", () => {
         const plain = $("nameText").textContent;
         step().click();
         expect($("nameText").textContent).not.toBe(plain);
-        expect(step().getAttribute("aria-label")).toBe("Remove the name phrase after the clan");
+        expect(step().getAttribute("aria-label")).toBe("Remove the name phrase after the surname");
         expect(step().classList.contains("is-slot")).toBe(false);
         // the phrase's words and its - wrap as one: the clan stays out, every phrase word is in
         const words = [...$("nameDials").querySelectorAll(".name-word")];
@@ -608,12 +633,56 @@ describe("dwarves", () => {
         expect(sent("name_structure_changed").map((e) => e.structure_control)).toEqual(["name_phrase", "name_phrase"]);
     });
 
+    describe("a locked phrase word", () => {
+        const lockButton = (key) => document.querySelector(`[data-key="${key}"] .name-part-lock`);
+        const rollUntilShown = (key) => {
+            for (let i = 0; i < 400 && !textButton(key); i++) roll();
+            expect(textButton(key)).toBeTruthy();
+        };
+
+        beforeEach(() => {
+            choose("pickerSpecies", "dwarf");
+            choose("pickerLineage", "shield-dwarf");
+        });
+
+        it("keeps mac while Roll Name and Roll 10 More change the parent's name, and keeps focus on its lock", () => {
+            rollUntilShown("parent_surname");
+            events.length = 0;
+            lockButton("parent_surname_word").click();
+            expect(document.activeElement).toBe(lockButton("parent_surname_word"));
+            expect(sent("component_lock_changed")).toEqual([
+                expect.objectContaining({ component_position: "name_phrase", component_type: "joint", locked: "on" })
+            ]);
+            const parents = new Set();
+            for (let i = 0; i < 10; i++) {
+                roll();
+                expect($("nameText").textContent).toContain(` mac ${textOf("parent_surname")}`);
+                parents.add(textOf("parent_surname"));
+            }
+            expect(parents.size).toBeGreaterThan(1);
+            $("listButton").click();
+            const listed = [...document.querySelectorAll("#nameList .name-list-name")].map((n) => n.textContent);
+            expect(listed).toHaveLength(10);
+            for (const name of listed) expect(name).toContain(" mac ");
+        });
+
+        it("takes the - away while the word is locked, and gives it back", () => {
+            rollUntilShown("place");
+            const minus = () => document.querySelector('[data-control="optional"][aria-label^="Remove"]');
+            expect(minus()).toBeTruthy();
+            lockButton("place_word").click();
+            expect(minus()).toBeNull();
+            lockButton("place_word").click();
+            expect(minus()).toBeTruthy();
+        });
+    });
+
     it("adds an epithet with the + just in front of the clan, and takes it away there", () => {
         choose("pickerSpecies", "dwarf");
         choose("pickerLineage", "shield-dwarf");
         const step = () => document.querySelector('[data-control="optional_before_family"]');
-        for (let i = 0; i < 20 && step()?.getAttribute("aria-label") !== "Add a name phrase before the clan"; i++)
-            roll();
+        const isPlain = () => step()?.getAttribute("aria-label") === "Add a name phrase before the surname";
+        for (let i = 0; i < 40 && !(textButton("clan") && isPlain()); i++) roll();
         // inside the clan's word, in front of it, so the two wrap together on a narrow screen
         const clan = () => textButton("clan").closest(".name-part");
         expect(step().nextElementSibling).toBe(clan());
@@ -621,7 +690,7 @@ describe("dwarves", () => {
         expect(step().classList.contains("is-slot")).toBe(true);
         step().click();
         expect(textButton("qualifier")).toBeTruthy();
-        expect(step().getAttribute("aria-label")).toBe("Remove the name phrase before the clan");
+        expect(step().getAttribute("aria-label")).toBe("Remove the name phrase before the surname");
         expect(step().nextElementSibling).toBe(clan());
         expect(step().classList.contains("is-slot")).toBe(false);
         expect(document.querySelector('[data-control="optional"]')).toBeNull();
@@ -638,9 +707,9 @@ describe("dwarves", () => {
         choose("pickerLineage", "shield-dwarf");
         const step = () => document.querySelector('[data-control="optional"]');
         const phrase = () => textButton("place");
-        for (let i = 0; i < 60 && !phrase(); i++) {
+        for (let i = 0; i < 60 && !(textButton("clan") && phrase()); i++) {
             roll();
-            if (step()?.getAttribute("aria-label") === "Add a name phrase after the clan") step().click();
+            if (step()?.getAttribute("aria-label") === "Add a name phrase after the surname") step().click();
         }
         phrase().click();
         const tabs = [...document.querySelectorAll("#partPickerTabs [data-kind]")];
@@ -667,7 +736,7 @@ describe("dwarves", () => {
         expect($("nameText").textContent).toBe(name);
         expect($("pickerSpecies").value).toBe("dwarf");
         expect($("pickerLineage").value).toBe("duergar");
-        expect(visible("pickerSex")).toEqual(["feminine", "masculine"]);
+        expect(visible("pickerSex")).toEqual(["neutral", "feminine", "masculine"]);
     });
 });
 
@@ -748,10 +817,78 @@ describe("Wild Magic where every name is already built (dragonborn of Bahamut)",
     });
 });
 
+describe("humans", () => {
+    beforeEach(startPage);
+    const choose = (id, value) => {
+        $(id).value = value;
+        $(id).dispatchEvent(new Event("change"));
+    };
+
+    it("starts at Faerûnian, with Wild Magic to choose and no note", () => {
+        choose("pickerSpecies", "human");
+        expect($("pickerLineage").value).toBe("faerunian");
+        expect($("expandedToggle").hasAttribute("aria-disabled")).toBe(false);
+        expect($("settingsNote").hidden).toBe(true);
+    });
+
+    it("rolls a name of the chosen people, written in its script", () => {
+        choose("pickerSpecies", "human");
+        choose("pickerLineage", "mulan");
+        roll();
+        expect(sent("name_generated").at(-1)).toMatchObject({ species: "human", lineage: "mulan" });
+        expect($("nameScript").dataset.script).toBe("celestial");
+    });
+
+    it("takes the family name away and adds it again with the button at the end", () => {
+        choose("pickerSpecies", "human");
+        const step = () => document.querySelector('[data-control="optional"]');
+        expect(step().getAttribute("aria-label")).toBe("Remove the family name");
+        step().click();
+        expect(document.querySelector('[data-key="family"]')).toBeNull();
+        expect(sent("name_structure_changed").at(-1)).toMatchObject({ structure_control: "family_name" });
+        step().click();
+        expect(document.querySelector('[data-key="family"]')).not.toBeNull();
+    });
+});
+
+describe("a gender the chosen lineage does not offer", () => {
+    beforeEach(startPage);
+    const choose = (id, value) => {
+        $(id).value = value;
+        $(id).dispatchEvent(new Event("change"));
+    };
+    const said = () => $("announcer").textContent;
+
+    it("moves to one it offers and says so, before the lineage's note", () => {
+        choose("pickerSex", "neutral");
+        $("announcer").replaceChildren();
+        choose("pickerSpecies", "orc");
+        expect($("pickerSex").value).toBe("feminine");
+        expect(said()).toBe(`Gender changed to female. ${$("settingsNote").textContent}`);
+    });
+
+    it("says it with Wild Magic on too, when there is no note", () => {
+        choose("pickerSex", "neutral");
+        $("expandedToggle").click();
+        $("announcer").replaceChildren();
+        choose("pickerSpecies", "human");
+        expect(said()).toBe("Gender changed to female.");
+    });
+
+    it("says nothing when the gender stays", () => {
+        choose("pickerSex", "masculine");
+        $("announcer").replaceChildren();
+        choose("pickerSpecies", "human");
+        expect(said()).toBe("");
+    });
+});
+
 describe("the settings note", () => {
     beforeEach(startPage);
 
     it("is announced when a species change shows it", () => {
+        $("pickerSex").value = "masculine";
+        $("pickerSex").dispatchEvent(new Event("change"));
         $("announcer").replaceChildren();
         $("pickerSpecies").value = "dragonborn";
         $("pickerSpecies").dispatchEvent(new Event("change"));
@@ -768,7 +905,7 @@ describe("orcs", () => {
     };
     const lineageWords = () => $("pickerLineage").closest(".name-picker-group");
 
-    it("offers every gender and no lineage choice, ending the sentence after the species", () => {
+    it("offers female and male but no lineage choice, ending the sentence after the species", () => {
         const sheet = document.createElement("style");
         sheet.textContent = readStylesheet();
         document.head.append(sheet);
@@ -780,7 +917,6 @@ describe("orcs", () => {
         expect(lineageWords().hidden).toBe(false);
         expect(getComputedStyle(lineageWords()).display).not.toBe("none");
         expect([...$("pickerSex").options].filter((o) => !o.hidden).map((o) => o.value)).toEqual([
-            "neutral",
             "feminine",
             "masculine"
         ]);
@@ -869,6 +1005,44 @@ describe("messages on the name card", () => {
         locks[0].click();
         roll();
         expect($("cardMessage").textContent).toBe("");
+    });
+
+    describe("Roll 10 More", () => {
+        const pick = (id, value) => {
+            $(id).value = value;
+            $(id).dispatchEvent(new Event("change"));
+        };
+        const rollFirstNames = () => {
+            $("listButton").click();
+            return [...document.querySelectorAll("#nameList .name-list-name")].map((n) => n.textContent.split(" ")[0]);
+        };
+
+        it.each(["durpari", "lantanese", "ulutiun"])(
+            "repeats no first name among ten, even for few names: %s",
+            (lineage) => {
+                pick("pickerSpecies", "human");
+                pick("pickerLineage", lineage);
+                pick("pickerSex", "feminine");
+                const women = readLineageData(lineage).names.filter(
+                    (n) => n.type === "given" && n.sex !== "male" && n.sex
+                );
+                const namesOfLineage = Math.min(10, women.length);
+                for (let i = 0; i < 5; i++) {
+                    const firstNames = rollFirstNames();
+                    expect(firstNames).toHaveLength(10);
+                    expect(new Set(firstNames).size).toBe(namesOfLineage);
+                }
+            }
+        );
+
+        it("still lists ten names when the first name is locked", () => {
+            pick("pickerSpecies", "human");
+            pick("pickerLineage", "faerunian");
+            document.querySelector(".name-part-lock").click();
+            const firstNames = rollFirstNames();
+            expect(firstNames).toHaveLength(10);
+            expect(new Set(firstNames).size).toBe(1);
+        });
     });
 
     it("explains under Roll 10 More, listing nothing, when every part is locked", () => {
@@ -1329,6 +1503,18 @@ describe("usage events", () => {
         expect(sent("name_generated")).toEqual([]);
     });
 
+    it("counts a click on the sources panel's link to the lore, with the species it names", async () => {
+        document.querySelector(".name-sources-lore a").click();
+        expect(sent("lore_link_opened")).toEqual([context]);
+        await vi.waitFor(() => expect(document.querySelector("#lore-elves").open).toBe(true));
+        $("pickerSpecies").value = "dwarf";
+        $("pickerSpecies").dispatchEvent(new Event("change"));
+        events.length = 0;
+        document.querySelector(".name-sources-lore a").click();
+        expect(sent("lore_link_opened")).toEqual([expect.objectContaining({ species: "dwarf" })]);
+        await vi.waitFor(() => expect(document.querySelector("#lore-dwarves").open).toBe(true));
+    });
+
     it("counts a copy only when it succeeds, and a save only when it is added", async () => {
         const writeText = vi.fn().mockResolvedValue();
         vi.stubGlobal("navigator", { clipboard: { writeText } });
@@ -1410,6 +1596,50 @@ describe("starting with names stored in the browser", () => {
             $("pickerLineage").dispatchEvent(new Event("change"));
             expect(lineages()).toEqual(["sun-elf", "moon-elf", "wood-elf", "drow"]);
         });
+    });
+
+    describe("a unisex orc name from when orcs offered unisex", () => {
+        const genders = () => [...$("pickerSex").options].filter((o) => !o.hidden).map((o) => o.value);
+        const agar = {
+            name: "Agar",
+            sex: "neutral",
+            subrace: "orc",
+            parts: [
+                {
+                    key: "given",
+                    role: "first name",
+                    text: "Agar",
+                    method: "published",
+                    sources: [{ title: "Book" }],
+                    section: "given",
+                    kind: "whole"
+                }
+            ]
+        };
+        const showIt = async () => {
+            stored("faerunNameHistory", [agar]);
+            await startPage();
+            document.querySelectorAll("#historyList .name-list-name")[1].click();
+        };
+
+        it("shows again, as unisex", async () => {
+            await showIt();
+            expect($("nameText").textContent).toMatch(/^Agar/);
+            expect($("pickerSex").value).toBe("neutral");
+            expect(genders()).toEqual(["neutral", "feminine", "masculine"]);
+        });
+
+        it.each(["generateButton", "listButton"])(
+            "gives way to female when a new name is rolled (%s)",
+            async (button) => {
+                await showIt();
+                if (button === "listButton") $(button).click();
+                else roll();
+                expect($("pickerSex").value).toBe("feminine");
+                expect(genders()).toEqual(["feminine", "masculine"]);
+                expect($("cardMessage").textContent).toBe("");
+            }
+        );
     });
 
     it("reaches the first name, and lists the other history entries, when one entry is damaged", async () => {

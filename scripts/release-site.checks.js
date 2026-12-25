@@ -321,14 +321,38 @@ test("mutation testing runs monthly or by hand in production only, read-only, an
     // not on pushes or pull requests: a full run takes hours
     assert.deepEqual(Object.keys(workflow.on).sort(), ["schedule", "workflow_dispatch"]);
     assert.deepEqual(workflow.permissions, { contents: "read" });
-    const job = workflow.jobs.mutation;
-    assert.equal(job.if, "github.repository == 'bradleynelson/elf-name-generator'");
-    assert.equal(job.permissions, undefined, "no job widens the read-only permissions");
-    const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
-    assert.equal(checkout.with["persist-credentials"], false);
-    const order = (pattern) => job.steps.findIndex((step) => pattern.test(step.uses || step.run || ""));
-    // a moved missed count fails the Stryker step; the report must still be kept
-    for (const step of job.steps.slice(order(/test:mutation/) + 1)) assert.equal(step.if, "${{ !cancelled() }}");
+    const { mutation: parts, summary } = workflow.jobs;
+    for (const job of [parts, summary]) {
+        assert.equal(job.if, "github.repository == 'bradleynelson/elf-name-generator'");
+        assert.equal(job.permissions, undefined, "no job widens the read-only permissions");
+        const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+        assert.equal(checkout.with["persist-credentials"], false);
+    }
+    const stepOf = (job, pattern) => job.steps.find((step) => pattern.test(step.uses || step.run || ""));
+
+    // the parts are numbered 1..n without a gap, and one that fails does not stop the others
+    const numbers = parts.strategy.matrix.part;
+    assert.deepEqual(
+        numbers,
+        numbers.map((_, i) => i + 1)
+    );
+    assert.equal(parts.strategy["fail-fast"], false);
+    assert.equal(
+        stepOf(parts, /mutation-run/).run,
+        "node scripts/mutation-run.js ${{ matrix.part }}/${{ strategy.job-total }}"
+    );
+    const keptPart = stepOf(parts, /upload-artifact@/);
+    assert.equal(keptPart.with.name, "mutation-part-${{ matrix.part }}");
+    assert.equal(keptPart.with["if-no-files-found"], "error", "a part without a report cannot pass unnoticed");
+
+    // judged once, and only when every part finished
+    assert.equal(summary.needs, "mutation");
+    assert.equal(stepOf(summary, /download-artifact@/).with.pattern, "mutation-part-*");
+    assert.match(stepOf(summary, /mutation-summary/).run, /parts\/\*\/mutation\.merged\.json$/);
+    // a moved missed count fails the summary step; the report must still be kept
+    const kept = stepOf(summary, /upload-artifact@/);
+    assert.equal(kept.if, "${{ !cancelled() }}");
+    assert.equal(kept.with.name, "mutation-report");
     const scripts = JSON.parse(readFileSync(path.join(repositoryRoot, "package.json"), "utf8")).scripts;
     assert.equal(scripts["test:mutation"], "node scripts/mutation-run.js && node scripts/mutation-summary.js");
     const config = JSON.parse(readFileSync(path.join(repositoryRoot, "stryker.config.json"), "utf8"));
