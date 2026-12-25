@@ -44,6 +44,27 @@ describe("generatorFor", () => {
         expect(() => generatorFor(undefined)).toThrow("Unknown subrace: undefined");
     });
 
+    it("builds a lineage's generator the first time it is asked for, and once", () => {
+        const built = [];
+        class Counted {
+            constructor(data, { lineage }) {
+                built.push(lineage);
+            }
+        }
+        const data = { human: { names: [], tables: [], words: [], sources: [] } };
+        const ruleSets = ["shou", "turami"].map((lineage) => ({
+            species: "human",
+            lineages: [lineage],
+            reads: () => true,
+            Generator: Counted,
+            rules: { lineage }
+        }));
+        const generator = createGeneratorFor(data, ruleSets);
+        expect(built).toEqual([]);
+        expect(generator("turami")).toBe(generator("turami"));
+        expect(built).toEqual(["turami"]);
+    });
+
     it("refuses to build a rule set whose species has no data", () => {
         expect(() => createGeneratorFor({})).toThrow("No name data for elf");
     });
@@ -85,7 +106,9 @@ describe("which data each rule set reads", () => {
         ];
         const orcs = [entry("Obould", []), entry("Thrull", [], true)];
         const dragonborn = [entry("Arjhan", [], true), entry("bensvelk", ["bahamut"])];
+        const humans = [entry("Ayla", ["faerunian"]), entry("Anton", ["turami"])];
         const data = {
+            human: { names: humans, tables: humans, words: humans, sources: [] },
             elf: { names: share, tables: share, words: share, sources: [] },
             dwarf: { names: dwarves, tables: dwarves, words: dwarves, sources: [] },
             orc: { names: orcs, tables: orcs, words: orcs, sources: [] },
@@ -109,6 +132,10 @@ describe("which data each rule set reads", () => {
             // Tymanther reads the names tied to no lineage, Bahamut only what is tied to it (its Draconic words)
             expect(texts("tymanther", field)).toEqual(["Arjhan"]);
             expect(texts("bahamut", field)).toEqual(["bensvelk"]);
+            // each human lineage reads only its own
+            expect(texts("faerunian", field)).toEqual(["Ayla"]);
+            expect(texts("turami", field)).toEqual(["Anton"]);
+            expect(texts("shou", field)).toEqual([]);
         }
         // the rest of the data reaches every generator as it is
         expect(keptFor("drow").data.sources).toBe(data.elf.sources);
@@ -117,8 +144,8 @@ describe("which data each rule set reads", () => {
 
 describe("a rule's credit", () => {
     // a joining letter or a derived name credits its rule's book by the data's title, so the two never disagree;
-    // dragonborn names credit no rule (no joining letters, nothing derived)
-    const crediting = Object.keys(SPECIES).filter((species) => species !== "dragonborn");
+    // dragonborn and human names credit no rule (no joining letters, nothing derived)
+    const crediting = Object.keys(SPECIES).filter((species) => species !== "dragonborn" && species !== "human");
     it.each(crediting)("names the book of a %s rule as the data titles it", (species) => {
         const titles = new Set(readSpeciesData()[species].sources.map((source) => source.title));
         const random = seededRandom(5);

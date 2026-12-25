@@ -11,8 +11,12 @@ const ignoreVersionStamp = {
     }
 };
 
-// the two core tests that save names to localStorage and read them back
-const savesNames = ["tests/core/elfRecordedOutput.test.js", "tests/core/savedByOldReleases.test.js"];
+// the core tests that save names to localStorage and read them back
+const savesNames = [
+    "tests/core/elfRecordedOutput.test.js",
+    "tests/core/savedByOldReleases.test.js",
+    "tests/core/twoWordNames.test.js"
+];
 
 // a mutation run stopped early leaves its sandbox, with copies of every test, in .stryker-tmp
 // the tests that save names would kill nearly every generator mutant, hiding which behaviour tests are missing

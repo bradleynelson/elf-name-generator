@@ -5,6 +5,75 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.7.0] - 2026-12-24
+
+### Added
+
+- Human names, in twenty lineages: **Faerûnian**, for humans whose people no book states, and **Aglarondan, Bedine, Calishite, Chondathan, Chultan, Damaran, Durpari, Ffolk, Halruaan, Illuskan, Kozakuran, Lantanese, Mulan, Rashemi, Reghed, Shou, Tashalan, Turami** and **Ulutiun**. They draw on about 9,500 published names, each with its sources. The Chondathan names include Tethyrian ones, and five other lineages include a smaller people's names in the same way. Shou and Kozakuran names put the family name first, Bedine and Ulutiun have no surnames, about three Chultan names in ten have one, and some Calishite names take the longer form with a parent's name ("Alim yn Atsel al Dian"), each particle explained. Use the + and - buttons to add or take away a family name or a Calishite's parent.
+- With Wild Magic on, human first names can also be built from published names, always those of one people; Faerûnian names are built only from other Faerûnian names.
+- Where a book prints how a human name is pronounced, Name Origins & Sources shows it in parentheses after the name, with a dot between syllables, and the book.
+- Human names are shown in Thorass, Dethek, Espruar, Celestial or Iokharic, by lineage. We found no published D&D alphabet for Celestial, so its letters come from a real-world one, Agrippa's, in Neale Davidson's font.
+- An Etymology & Realmslore section on human names, lineage by lineage, with what books say about other human peoples' names.
+- "Faerûn (Pronunciation & Etymology)", a short section in Etymology & Realmslore: how the books and Ed Greenwood pronounce the name, and what the first campaign set says it meant.
+- An Aasimar section in Etymology & Realmslore. Aasimar follow the naming conventions of the culture they are raised in, so the section points to the species and lineage of the character's parents instead of a generator of their own. It also says that some take a more celestial-sounding name as adults.
+- A Mixed Species section in Etymology & Realmslore, on how half-elves and half-orcs are named, and an Other Species with Human Names part under Humans, for genasi, tieflings, hagspawn, volodni and spirit folk.
+- A unisex choice for duergar. It holds the first names that already appear for both genders: those only _Dragon_ #281 gives, which says duergar names do not differ by gender, and those whose gender no book records. Names a book gives as female or male stay with that gender.
+- 416 more published names that an earlier rule had passed over because of their form: 290 for elves and drow (such as Araevin, Teshurr and Agrach Dyrr), 115 for dwarves (such as Berinthar and Spikefist), eight for orcs (such as Garkun and Many-Arrows) and three for dragonborn (such as Valanaster). Surnames of two words, such as "Drael Tuabbar", are shown as the books print them.
+- About 230 more published names: 122 for dwarves (such as Kaldura, Gwarr and Goblinkicker) and 111 for elves and drow (such as Kymil, Zhuirentel and Ilthivaar). The books print them beside a character's statistics, where the earlier reading had passed over them.
+- 38 more published dragonborn names from _Xanathar's Guide to Everything_: 23 male first names (such as Gorbundus, Kaladan and Vrondiss) and 15 clans (such as Raghthroknaar and Wystongjiir). They stand on two pages of its name tables that the earlier reading had skipped.
+- Three published dwarf clan names, Gemcrypt, Goldcrown and Shardcraver, which a spelling check had held back.
+- Seven dwarf names now show what a book says about them: the meanings of Azigen, Kernbuk, Nordris, Sabrak, Valand and Valora, and how Clan Silvervein got its name, each with its source.
+- A link at the end of Name Origins & Sources, such as "Elven Etymology & Realmslore", takes you to that species' Etymology & Realmslore, opened and ready to read. The page glides there and lights up the heading for a moment, so you can see where you landed; if your device asks for reduced motion, it goes straight there. Browser Back brings you back to your name. Each species' lore ends with a Back to Top button that returns you to the name card. A page address ending in #lore-elves (or #lore-aasimar, #lore-dwarves, #lore-humans, #lore-orcs, #lore-dragonborn) opens that section, and #lore goes to the Etymology & Realmslore heading.
+- Earthfast surnames for shield dwarves: "mac" ("son of" or "daughter of") and a parent's first name in place of a clan, such as "mac Hilda". They come up now and then on a roll, and the surname's list has an Earthfast tab beside Clan. The Shield Dwarves section of Etymology & Realmslore explains the custom.
+- The word that brings a phrase into a name now has its own lock: "mac", "Than", "son of", "daul of", "blood of" and "of" a place for dwarves, and "yn" and "yr" for Calishites. Lock only "mac", for example, and every roll is an Earthfast name with a different parent. Names you saved earlier have the lock too.
+- The dwarvish words that tie a parent's name to a dwarf's now show their meaning above them and in Name Origins & Sources, with the book: "Than" ("child of") for duergar and "daul of" ("daughter of") for shield and gold dwarves.
+
+### Changed
+
+- "Name Meanings and Sources", under each name and in Etymology & Realmslore, is now called "Name Origins & Sources", since most published names have no recorded meaning. A meaning still shows there when a book gives one.
+- Roll 10 More no longer repeats a first name among its ten, for every species. A repeat still appears when you have locked the first name, or when a lineage has fewer than ten to choose from.
+- Duergar first names with no recorded sex, and those only Dragon #281 gives (61 names), now appear for both female and male names. Until now those with no recorded sex never appeared as first names. Names a book records as female or male still appear only for that sex. The Duergar section of Etymology & Realmslore explains why. The Dwarves section no longer says only three published names are given for both men and women; there are five.
+- Six misread or misprinted elf and drow names are corrected: Do'UROEN and Do'Urdeti (Do'Urden), Fey-Brandhe (Fey-Branche), Jez-z (Jezz), Q'Zorlarrin (Q'Xorlarrin) and Eshcle (Eshele). One elf surname, BOWLvurr, was a pronunciation guide and is gone.
+- Grunna, Hastor and Rogni are dwarf first names now, not clan names: the book gives them only as the names of parents.
+- Fourteen dwarf names (such as Faharn, Thibbledorf and Stoutkeg) and one orc name (Grebak) no longer appear: the only books we have that print them turned out to be unofficial fan or community books. Names that an official book also prints stay, credited to that book.
+- Forty-seven names, 33 for elves (such as Everwind, Thanna and Starchild) and 14 for dwarves (such as Althjof and Brokkir), no longer appear: we had them only from _The Lost Adventures_, which turned out to be a fan compilation of magazine adventures. Names that another book also prints stay, credited to that book.
+- One hundred fifty-four more names no longer appear: 74 for dwarves (such as Lazra and Dwalinn), 65 for elves (such as Arim and Hawkwinter), 12 for orcs (such as Karreska) and three for dragonborn (such as Drex). Their books set them in another world, such as Greyhawk or Dark Sun, give them to someone of another species or as a joke, or take them from myth or a play, or the name had been misread. One dwarf name is corrected: Hâzzam is Hazzam.
+- Two dwarf names, Boltac and Thurdingard, no longer appear: they come only from _A Scream in the Night_, an adventure written for a convention rather than an official book.
+- Some elf and dwarf names list their books more exactly. A book we had filed under two titles is credited once, and names from _A Grand Tour of the Realms_ are credited to the _Forgotten Realms Campaign Setting_ (1993), the boxed set it is part of.
+- Invented dwarf first names now have at most 12 letters and 5 syllables (were 14 and 6), the longest of the published names that remain.
+- Two sources now carry their right title and edition: _Arrival_, a fifth edition Adventurers League adventure (was "Marco Volo: Arrival", second edition), and _Into the Dragon's Lair_, third edition (was fifth).
+- Behind the scenes, the monthly mutation testing run is shared between five parallel jobs and judged as one. It had outgrown the 6 hours GitHub allows a single job, so the December run was stopped before it could report.
+- Etymology & Realmslore lists its sections in alphabetical order (aasimar, dragonborn, dwarves, elves, humans, mixed species, orcs); Sources and Canon stays first, followed by Naming Methodology and Faerûn, and Languages & Scripts comes last.
+- Unisex is now offered only where names are built from parts both genders use: elves and the dragonborn of Bahamut (and, newly, duergar; see above). For orcs and Tymanther dragonborn it had mostly meant that no book gives the name's gender. Those names now appear as either female or male, and only with Wild Magic on; for dwarves too, whose names with no recorded gender never appeared before (duergar already used theirs). An orc name that a book gives to both appears as either. Unisex names you saved still open.
+- The explanation of Wild Magic is reworded, and mentions names of unspecified gender.
+- Etymology & Realmslore is easier to read: a new Naming Methodology section explains once what applies to every species (meanings and sources, Wild Magic, gender and saved names), and a new Languages & Scripts section, last in the list, holds the background on each script. The species' own sections no longer repeat either, and their links to it open the script they are about.
+- The Espruar, Dethek and Iokharic fonts are now our own, each made from the alphabet printed in a D&D book, as is the new Thorass font. Elf and most human names look very different: Espruar and Thorass now follow the alphabets of the _Sword Coast Adventurer's Guide_ (5e). In Dethek, W, X and Z now share one rune, as good as identical in the books. Names in every script are shown about a fifth larger.
+- Drow names are now shown in Espruar, which the books say the drow adopted, instead of the High Drowic font.
+- Names written in their script no longer have an extra outline in light mode, which made the letters look blotchy. The very thin Celestial letters are a little heavier in both themes.
+- The footer names the books our own fonts are drawn from, and now credits the Lato font and the filter icon too.
+- The footer says the project is in beta, so features, names and the sources behind them may change.
+- The picture shown when the site is shared shows the current title and the new Espruar letters.
+- Notes under the name settings, such as the one saying a lineage has few published names, are now marked with an exclamation mark instead of a colored bar.
+
+### Fixed
+
+- The words of a name now sit on one line. Joining letters and words, such as "mac" or the "a" in a built elf surname, sat slightly too high or too low, and are now a clear gray, since they cannot be chosen.
+- The meaning over a word such as "mac" ("daughter of") is now centered on it. A + or - button beside the word used to pull it to one side. The - in front of a surname now stands by the words it removes, not by the surname; on narrow screens it sits between them.
+- On narrow screens, the + button before a word of a name now sits above that word's caption, not between the caption and the word.
+- When you choose a species or lineage that does not offer the gender you had chosen, screen readers now hear which gender it changed to.
+- Name Origins & Sources no longer runs a dwarf's "Published name" on into the phrase that follows it: a built first name that matches a published one, with a phrase such as "Than Droon" after it, showed extra letters.
+- A wild dwarf name built with Wild Magic on can be rolled again with one of its components locked after Wild Magic is turned off. Every roll failed before.
+- When you are on a species filter in Saved Names and another tab changes your saved names, keyboard focus now stays on that filter.
+- The Gender lore now says that a female drow name may occasionally use a masculine component, as the drow tables allow, and the wild dwarf lore gives the right number of published names: 51, not 52.
+- Seventy-six names that were scanning errors no longer appear: 52 for elves and drow (such as Cvomph for Gromph, Slloor for Shoor, and Rlnil for Rinil), 22 for dwarves (such as Bruennr for Bruenor) and two for orcs (such as Grotarn for Grotarb). Ten names now appear in their correct form for the first time: Aspendale, Caradin, Davil, Laerekh and Nuryndin for elves and drow, Alheric, Delmuth, Tallhood and Tolly for dwarves, and Cressyl for orcs.
+- A dwarf name can no longer show two parents, an Earthfast surname ("mac Hilda") beside a phrase such as "son of Bruenor", when both are locked.
+- Turning Wild Magic off now shows the note about a small set of names, where a lineage has one.
+- The Forgotten Realms Campaign Set (1987) is credited once, not twice, under a human name's sources.
+- Screen readers no longer meet the decorative icons inside buttons, and Back to Top moves the keyboard focus to the name card every time.
+- Selecting text to copy no longer takes in the footer when the drag passes over the cookie bar.
+- On the narrowest phones, a very long name written in its script now breaks onto a second line instead of losing its last letters.
+- On the narrowest phones (320px wide), the page no longer scrolls sideways: the Wild Magic info button's "How It Works" label now appears above the button on narrow screens instead of beside it.
+
 ## [4.6.1] - 2026-12-12
 
 ### Changed

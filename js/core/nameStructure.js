@@ -1,4 +1,4 @@
-import { selectWeighted } from "./random.js?v=4.6.1";
+import { selectWeighted } from "./random.js?v=4.7.0";
 
 const FIRST_WORD_SLOTS = 2;
 const EXTRA_SUFFIX_SLOT = 2; // the third slot of the long shape, and the space of the two-word shape
@@ -61,18 +61,19 @@ export const METHOD = Object.freeze({
  * A name as every lineage's generator returns it and saved names and history store it.
  * @typedef {Object} NameResult
  * @property {string} name
- * @property {string} sex - a SEX (species.js); dwarf names are always female or male
+ * @property {string} sex - a SEX (species.js)
  * @property {string} subrace - the lineage; stored records keep the old field name
  * @property {Part[]} parts - in name order
  * @property {string[]} [shape] - the first name's shape, so locks keep their places; `familyShape` a built surname's
- * @property {{ sources: Object[] }} [published] - when the first name is itself a published name
+ * @property {{ sources: Object[], pronunciation?: string, pronunciationSource?: string }} [published] - when the first
+ *   name is itself a published name
  */
 
 /**
  * @typedef {Object} Part
  * @property {string} key - stored with saved names, history and locks, so its format is fixed: a slot is its section's
  *   key prefix and position ("t0", "n1", drow "f2"), an apostrophe or space "s" and its position, a joining letter the
- *   prefix, "j" and its position ("tj1"), a whole name "family" or "house"
+ *   prefix, "j" and its position ("tj1"), a whole name "family" or "house", a phrase's word phraseWordKey's
  * @property {string} role - "prefix", "family suffix", "house prefix", "joining letter", "family name"...
  * @property {string} section - a SECTION
  * @property {string} kind - a KIND: a table or split component fills a prefix or suffix slot, a published or
@@ -82,6 +83,7 @@ export const METHOD = Object.freeze({
  * @property {string} [meaning]
  * @property {string} [meaningSource] - the title of the source that published a whole name's meaning
  * @property {{ meaning: string, meaningSource: string }[]} [otherMeanings] - further meanings other sources give it
+ * @property {string} [pronunciation] - as a source prints it; `pronunciationSource` is that source's title
  * @property {string} [method] - a METHOD: split from a published name, published whole, composed of Common words, or
  *   derived from a published name by a rule
  * @property {{ text: string, names?: string[], sources?: Object[] }[]} [words] - a composed name's words and evidence
@@ -121,18 +123,45 @@ export const joiningLetter = (keyPrefix, index, text, section) => ({
 
 /**
  * Where a slot sits: its section, and the words its role puts before the slot's kind ("family " makes "family prefix").
- * @typedef {{ section: string, rolePrefix: string }} SlotPlace
+ * `roles` names the parts itself, by kind, where a slot holds something else than a prefix or suffix.
+ * @typedef {{ section: string, rolePrefix: string, roles?: Object<string, string> }} SlotPlace
  */
 export const GIVEN_SLOT = Object.freeze({ section: SECTION.GIVEN, rolePrefix: "" });
 
 /** A component in a prefix or suffix slot, keeping its own fields (a split component's `method` and `from`). */
-export const slotPart = (component, key, slot, { section, rolePrefix }) => ({
+export const slotPart = (component, key, slot, { section, rolePrefix, roles }) => ({
     ...component,
     key,
-    role: `${rolePrefix}${slot}`,
+    role: roles?.[slot] ?? `${rolePrefix}${slot}`,
     section,
     kind: slot
 });
+
+const PHRASE_WORD_ROLE = "phrase word";
+const WORD_KEY_SUFFIX = "_word";
+
+/** The key of the word that brings in the part `key` ("son of" before a parent's name): it lasts from roll to roll. */
+export const phraseWordKey = (key) => `${key}${WORD_KEY_SUFFIX}`;
+/** The key of a joint of a phrase that has no lock: a comma, or a word before the family name. */
+export const phraseJointKey = (index) => `p${index}`;
+
+/**
+ * A word or comma that ties a phrase to the name ("son of", "yn"), as a joint: it has no picker, and a lock only when
+ * its key is a phraseWordKey. A particle of the names' own language carries its `meaning` and `sources`.
+ */
+export const phraseWord = (text, key, gloss = {}) => ({
+    key,
+    role: PHRASE_WORD_ROLE,
+    text,
+    ...gloss,
+    section: SECTION.PHRASE,
+    kind: KIND.JOINT
+});
+
+export const isLockableWord = (part) => part.role === PHRASE_WORD_ROLE && part.key.endsWith(WORD_KEY_SUFFIX);
+
+/** Whether a phrase must stay in the name: its part, or the word that brings it in, is among the locked keys. */
+export const isPhraseLocked = (locked, key) => locked.has(key) || locked.has(phraseWordKey(key));
 
 /** One spelling of a table entry in a slot, with the entry's meaning and sources. */
 export const tablePart = (entry, text, key, slot, place) =>
@@ -149,15 +178,29 @@ export const publishedPart = (entry, key, role, section) => ({
     kind: KIND.WHOLE
 });
 
-/** A published name's meanings, each with the title of its source; nothing when no source gives one. */
-export const publishedMeanings = (entry) =>
-    entry.meaning
+/** How a source prints a published name's pronunciation, with the source's title. */
+export const publishedPronunciation = ({ pronunciation, pronunciationSource }) =>
+    pronunciation ? { pronunciation, pronunciationSource } : {};
+
+/** A published name as a whole part, with its form and what sources say about it and how it sounds. */
+export const publishedNamePart = (entry, key, role, section) => ({
+    ...publishedPart(entry, key, role, section),
+    form: entry.form,
+    ...publishedGloss(entry),
+    ...publishedPronunciation(entry)
+});
+
+/** What sources say about a published name: its meanings, each with its source's title, and a note about it. */
+const publishedGloss = (entry) => ({
+    ...(entry.meaning
         ? {
               meaning: entry.meaning,
               meaningSource: entry.meaningSource,
               ...(entry.otherMeanings ? { otherMeanings: entry.otherMeanings } : {})
           }
-        : {};
+        : {}),
+    ...(entry.note ? { note: entry.note } : {})
+});
 
 export const isSurnamePart = (part) => part.section === SECTION.FAMILY;
 
@@ -169,7 +212,8 @@ const ROLE_LABELS = {
     "house prefix": "house name prefix",
     "house suffix": "house name suffix",
     "parent's name": "parent’s name",
-    "ancestor's name": "ancestor’s name"
+    "ancestor's name": "ancestor’s name",
+    "phrase word": "particle"
 };
 
 /** What a part is called on the page ("family name prefix"). */
@@ -219,6 +263,17 @@ export function getStoredPlace({ key, role }) {
     const kind = isStructurePart({ role }) || role === "joining letter" ? KIND.JOINT : slot || KIND.WHOLE;
     return { section, kind };
 }
+
+/**
+ * The parts of a name saved by 4.6.1 or earlier, which gave every phrase word a phraseJointKey: one just before a part
+ * it brings in takes that part's phraseWordKey. The word before a family name ("el") brings in no phrase.
+ */
+export const withWordKeys = (parts) =>
+    parts.map((part, index) => {
+        const next = parts[index + 2];
+        const bringsIn = part.role === PHRASE_WORD_ROLE && next && next.kind !== KIND.JOINT && next.key !== "family";
+        return bringsIn ? { ...part, key: phraseWordKey(next.key) } : part;
+    });
 
 const official = (title) => ({ title, authority: "official" });
 const STORED_TABLE_CREDITS = {
@@ -276,8 +331,18 @@ export function sectionsOf(result) {
     };
 }
 
-/** The first name's parts in a result: those of the first-name section, spaces aside. */
-export const givenPartsOf = (result) => result.parts.filter((p) => p.section === SECTION.GIVEN && p.role !== "space");
+/** The first name's parts in a result, with the space inside a two-word first name but none around it. */
+export function givenPartsOf({ parts }) {
+    const isGiven = (p) => p.section === SECTION.GIVEN && p.role !== "space";
+    return parts.slice(parts.findIndex(isGiven), parts.findLastIndex(isGiven) + 1);
+}
+
+/** A result's first name as it is written in the name, in lower case, to compare two names by. */
+export const formatFirstName = (result) =>
+    givenPartsOf(result)
+        .map((part) => part.text)
+        .join("")
+        .toLowerCase();
 
 /**
  * The shape for a roll, drawn by weight among the shapes in which every locked slot keeps its kind. Chosen: the
@@ -324,9 +389,10 @@ export const getKeptParts = (parts, keyPrefix) =>
             .map((part) => [part.key, part])
     );
 
-/** Whether the visitor locked every part of a name (joints have no lock), so a roll has nothing to change. */
-export const isEveryPartLocked = (result, keys) =>
-    Boolean(result) && result.parts.every((p) => p.kind === KIND.JOINT || keys.has(p.key));
+/** Whether the visitor locked every part of a name, so a roll has nothing to change; a joint alone changes nothing. */
+const isEveryOneLocked = (parts, keys) => parts.every((p) => p.kind === KIND.JOINT || keys.has(p.key));
+export const isEveryPartLocked = (result, keys) => Boolean(result) && isEveryOneLocked(result.parts, keys);
+export const isFirstNameLocked = (result, keys) => Boolean(result) && isEveryOneLocked(givenPartsOf(result), keys);
 
 /**
  * The locks for generating from a result: the locked parts by key, plus the shapes and sex they came in.

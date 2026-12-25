@@ -3,7 +3,7 @@
 /**
  * @typedef {Object} OrcLineageRules
  * @property {string} lineage - the stored lineage value
- * @property {import("./spelling.js?v=4.6.1").SpellingRules} spelling - a built or derived first name's limits
+ * @property {import("./spelling.js?v=4.7.0").SpellingRules} spelling - a built or derived first name's limits
  */
 
 /** @type {Object<string, OrcLineageRules>} */
@@ -20,7 +20,7 @@ export const ORC_LINEAGE_RULES = {
             longLetters: 10,
             // Inferred: so long built names (Chosen: 10 letters or 4 syllables) are about as common as long published
             // ones, 3% (tuned on 6,000 rolls, 2026-12-03)
-            longKeep: 0.27
+            longKeep: 0.24
         }
     }
 };

@@ -86,7 +86,7 @@ const shapeOf = (species) => {
         schema: is(SCHEMA),
         // "creator": the Realms' authors writing outside a publication (Ed Greenwood's works, Erin M. Evans' blog)
         sources: idMap(record({ title: text, authority: oneOf("official", "creator") })),
-        names: list(
+        names: list((value, at) =>
             record({
                 text: spelled,
                 type: oneOf(...Object.values(NAME_TYPE)),
@@ -96,10 +96,13 @@ const shapeOf = (species) => {
                 // further meanings other sources give the name, each with its own source
                 otherMeanings: optional(list(record({ meaning: text, meaningSource: text }))),
                 note: optional(text),
+                // as a source prints it, never one of ours
+                pronunciation: optional(text),
+                pronunciationSource: value?.pronunciation === undefined ? optional(text) : text,
                 form: oneOf(species.form, "common"),
                 lineages,
                 sources: list(text)
-            })
+            })(value, at)
         ),
         // a species may have no name table (orcs); the tables each rule set needs are checked apart
         tables: list(
@@ -124,15 +127,18 @@ const shapeOf = (species) => {
                     "qualifier",
                     "place",
                     "epithet",
-                    "draconic"
+                    "draconic",
+                    "particle"
                 ),
                 // a word whose own words name a sex (an orc epithet "the Boy Who...") suits only names of that sex
                 sex: SEX_FIELD,
                 lineages,
                 sources: optional(list(text)),
                 ...(isCommonWord(value) ? { names: list(text) } : {}),
-                // a Draconic word is shown with its meaning (Races of the Dragon's word list)
-                ...(value?.use === "draconic" ? { meaning: text } : {})
+                // a Draconic word is shown with its meaning (Races of the Dragon's word list), and a particle with its
+                // meaning and book
+                ...(value?.use === "draconic" ? { meaning: text } : {}),
+                ...(value?.use === "particle" ? { meaning: text, sources: list(text) } : {})
             })(value, at)
         )
     });
@@ -155,7 +161,9 @@ function checkWordNames(data, at) {
 
 function checkWhatEachGeneratorNeeds(species, data, at) {
     const loaded = loadSpeciesData(data, species);
-    for (const { lineages, reads, tables = [], Generator } of RULE_SETS.filter((r) => SPECIES[r.species] === species)) {
+    for (const { lineages, reads, tables = [], Generator, rules } of RULE_SETS.filter(
+        (r) => SPECIES[r.species] === species
+    )) {
         const readable = loaded.tables.filter(reads);
         for (const type of tables) {
             const found = readable.filter((table) => table.type === type).length;
@@ -166,8 +174,14 @@ function checkWhatEachGeneratorNeeds(species, data, at) {
                 );
         }
         const words = loaded.words.filter(reads);
-        for (const text of Generator.neededWords ?? []) {
-            const found = words.filter((word) => word.text === text).length;
+        // a rule set's own needed words are the particles that join its names
+        const particles = words.filter((word) => word.use === "particle");
+        const needed = [
+            ...(Generator.neededWords ?? []).map((text) => [text, words]),
+            ...(rules.neededWords ?? []).map((text) => [text, particles])
+        ];
+        for (const [text, among] of needed) {
+            const found = among.filter((word) => word.text === text).length;
             if (found !== 1)
                 fail(
                     field(at, "words"),
@@ -191,6 +205,7 @@ function checkSourceIds(data, at) {
     each("names", (name, where) => {
         if (Array.isArray(name?.sources)) name.sources.forEach((id) => cite(id, field(where, "sources")));
         cite(name?.meaningSource, field(where, "meaningSource"));
+        cite(name?.pronunciationSource, field(where, "pronunciationSource"));
         if (Array.isArray(name?.otherMeanings)) {
             name.otherMeanings.forEach((other, index) =>
                 cite(

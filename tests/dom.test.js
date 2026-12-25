@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { button, element, iconButton, renderBookmark, renderButtonWord, switchOff, wordButton } from "../js/dom.js";
+import { readPage } from "./helpers/files.js";
 
 beforeEach(() => {
     document.body.replaceChildren();
@@ -20,6 +21,14 @@ describe("page building blocks", () => {
             "Go to saved names",
             1
         ]);
+    });
+
+    it("hides an icon from screen readers, since its button says what it does", () => {
+        const node = iconButton("name-list-remove", "close", "Remove", () => {});
+        expect(node.querySelector("svg").getAttribute("aria-hidden")).toBe("true");
+        const page = new DOMParser().parseFromString(readPage(), "text/html");
+        const heard = [...page.querySelectorAll("button svg")].filter((svg) => !svg.closest('[aria-hidden="true"]'));
+        expect(heard.map((svg) => svg.closest("button").id)).toEqual([]);
     });
 
     it("gives an icon button the sprite's icon and its label as a tooltip", () => {

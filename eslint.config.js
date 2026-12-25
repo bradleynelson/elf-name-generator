@@ -6,7 +6,7 @@ import globals from "globals";
 const importOf = (names, message) => ({ regex: `(^|/)(${names})\\.js(\\?.*)?$`, message });
 const CORE_IMPORT_PATTERNS = [
     importOf(
-        "app|ui|dom|messages|sourcesPanel|nameLists|nameListsView|favorites|analytics",
+        "app|ui|dom|messages|sourcesPanel|lore|nameLists|nameListsView|favorites|analytics",
         "Core code never imports the app, UI, storage or analytics modules."
     )
 ];
@@ -40,8 +40,10 @@ export default [
             "js/core/joiningLetters.js",
             "js/core/spelling.js",
             "js/core/nameTables.js",
+            "js/core/FirstNamePools.js",
             "js/core/nameRolls.js",
-            "js/core/PublishedFirstNames.js"
+            "js/core/PublishedFirstNames.js",
+            "js/core/PeoplesFirstNames.js"
         ],
         rules: restrictImports([
             ...CORE_IMPORT_PATTERNS,
@@ -61,7 +63,7 @@ export default [
     },
     // The page modules draw what they are given: they never read storage or reach back into the app.
     {
-        files: ["js/ui.js", "js/dom.js", "js/messages.js", "js/sourcesPanel.js", "js/nameListsView.js"],
+        files: ["js/ui.js", "js/dom.js", "js/messages.js", "js/sourcesPanel.js", "js/nameListsView.js", "js/lore.js"],
         rules: restrictImports([
             importOf(
                 "app|nameLists|favorites",

@@ -1,7 +1,7 @@
 // Node's test runner (`npm run test:release`).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { summarizeMutationReport } from "./mutation-summary.js";
+import { combineReports, summarizeMutationReport } from "./mutation-summary.js";
 
 const mutant = (status, line = 1, mutatorName = "BooleanLiteral", replacement = "false") => ({
     status,
@@ -10,6 +10,18 @@ const mutant = (status, line = 1, mutatorName = "BooleanLiteral", replacement = 
     location: { start: { line, column: 5 }, end: { line, column: 9 } }
 });
 const mutants = (...statuses) => ({ mutants: statuses.map((status) => mutant(status)) });
+
+test("the parts of a split run are judged as one report", () => {
+    const combined = combineReports([
+        { schemaVersion: "2", files: { "js/core/a.js": mutants("Survived") } },
+        { schemaVersion: "2", files: { "js/core/b.js": mutants("Killed", "Survived") } }
+    ]);
+    assert.equal(combined.schemaVersion, "2");
+    assert.deepEqual(Object.keys(combined.files), ["js/core/a.js", "js/core/b.js"]);
+    const { problems } = summarizeMutationReport(combined, { "js/core/a.js": 1 });
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /^js\/core\/b\.js: 1 missed mutants, ceiling 0/);
+});
 
 test("the mutation summary scores timeouts as caught, leaves excused mutants out, and lists the weakest file first", () => {
     const report = {

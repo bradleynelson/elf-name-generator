@@ -6,13 +6,13 @@ import { scriptImportPattern, stampText, stampedFiles, stampedVersion } from "./
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 
 // Only website assets can be approved; directory globs and private or tooling paths are forbidden. fonts/ holds the
-// self-hosted OFL fonts and their licence, which the OFL requires to ship with them.
+// self-hosted fonts, and the license the OFL requires to ship with those under it.
 const APPROVED_PATHS = [
     /^(?:index\.html|style\.css|CNAME|LICENSE|robots\.txt|sitemap\.xml)$/,
     /^(?:favicon\.(?:ico|png)|apple-touch-icon\.png|share-card\.png|contours\.svg)$/,
     /^js\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.js$/,
     /^data\/[A-Za-z0-9_-]+\.json$/,
-    /^fonts\/[a-z0-9-]+\.(?:otf|woff2)$/,
+    /^fonts\/[a-z0-9-]+\.(?:otf|ttf|woff2)$/,
     /^fonts\/OFL\.txt$/
 ];
 

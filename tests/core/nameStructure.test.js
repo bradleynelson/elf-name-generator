@@ -14,6 +14,7 @@ import {
     slotPart,
     tablePart,
     getAvailableControls,
+    givenPartsOf,
     getChangedShape,
     getKeptParts,
     getLocks,
@@ -503,5 +504,25 @@ describe("getAvailableControls", () => {
             ["given", { expanded: true, locked }],
             ["compound", { expanded: true, locked }]
         ]);
+    });
+});
+
+describe("givenPartsOf", () => {
+    const part = (text, section, role = "name") => ({ text, section, role });
+    const space = part(" ", SECTION.GIVEN, "space");
+    const textOf = (...parts) => givenPartsOf({ parts }).map((p) => p.text);
+
+    it("keeps the space inside a two-word first name but none around it", () => {
+        const family = part("Ko", SECTION.FAMILY);
+        expect(textOf(family, space, part("Lei", SECTION.GIVEN), space, part("Minh", SECTION.GIVEN))).toEqual([
+            "Lei",
+            " ",
+            "Minh"
+        ]);
+        expect(textOf(part("Lei", SECTION.GIVEN), space, family)).toEqual(["Lei"]);
+    });
+
+    it("gives nothing for a name with no first name", () => {
+        expect(textOf(part("Ko", SECTION.FAMILY))).toEqual([]);
     });
 });

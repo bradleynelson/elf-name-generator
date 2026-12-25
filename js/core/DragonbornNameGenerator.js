@@ -1,15 +1,8 @@
-import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.6.1";
-import { selectRandom } from "./random.js?v=4.6.1";
-import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.6.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
-import {
-    generateWithPart,
-    givenPartsOf,
-    publishedMeanings,
-    publishedPart,
-    SECTION,
-    structurePart
-} from "./nameStructure.js?v=4.6.1";
+import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.7.0";
+import { selectRandom } from "./random.js?v=4.7.0";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
+import { generateWithPart, givenPartsOf, publishedNamePart, SECTION, structurePart } from "./nameStructure.js?v=4.7.0";
 
 const CLAN_KEY = "clan";
 
@@ -21,7 +14,7 @@ export class DragonbornNameGenerator {
     /** Whether the published names for this style are few enough that they repeat often. */
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./dragonbornLineages.js?v=4.6.1").DragonbornLineageRules} rules */
+    /** @param {import("./dragonbornLineages.js?v=4.7.0").DragonbornLineageRules} rules */
     constructor({ names, split, sources }, rules) {
         this.rules = rules;
         this.firstNames = new PublishedFirstNames({ names, split, sources }, rules.spelling);
@@ -52,9 +45,7 @@ export class DragonbornNameGenerator {
 
     optionsFor = getPartOptions;
 
-    getPartTabs(result, key, locked = new Set(), options = {}) {
-        return this.firstNames.getTabs(result, key, locked, { ...options, own: () => this.optionsFor(result, key) });
-    }
+    getPartTabs = getFirstNamePartTabs;
 
     generateKindChange(result, key, choice, { random = Math.random } = {}) {
         const given = this.firstNames.generateOfKind(result.sex, choice, random);
@@ -70,9 +61,9 @@ export class DragonbornNameGenerator {
         return null;
     }
 
-    _candidatesFor(result, key) {
+    _candidatesFor(result, key, options) {
         if (key === CLAN_KEY) return this.clans;
-        if (key === GIVEN_KEY) return this.firstNames.getPublishedParts(result.sex);
+        if (key === GIVEN_KEY) return this.firstNames.getPublishedChoices(result, options);
         return this.firstNames.isBuiltKey(key) ? this.firstNames.getSlotCandidates(result, key) : [];
     }
 
@@ -95,8 +86,4 @@ const dragonbornPartsOf = (result) => ({
 });
 
 // Sourced: a meaning Erin M. Evans gave a clan on her blog (Kepeshkmolik, Verthisathurgiesh); other clans have none
-const publishedClan = (c) => ({
-    ...publishedPart(c, CLAN_KEY, "clan name", SECTION.FAMILY),
-    form: c.form,
-    ...publishedMeanings(c)
-});
+const publishedClan = (c) => publishedNamePart(c, CLAN_KEY, "clan name", SECTION.FAMILY);

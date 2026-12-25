@@ -12,6 +12,7 @@ const $ = (id) => document.getElementById(id);
 const GNOME = {
     label: "gnome",
     plural: "gnomes",
+    adjective: "Gnomish",
     analytics: "gnome",
     sexes: ["neutral", "female", "male"],
     dataFile: "data/gnomeNames.json",
@@ -116,6 +117,9 @@ describe("a new lineage through the registry and display path", () => {
         expect($("nameScript").dataset.script).toBe("dalelands");
         expect($("nameScriptLabel").textContent).toBe("Written in the test script");
         expect($("nameSources").querySelector(".name-sources-from").textContent).toBe("Test book");
+        expect($("nameSources").querySelector(".name-sources-lore a").textContent).toBe(
+            "Gnomish Etymology & Realmslore"
+        );
         $("saveButton").click();
         const [saved] = JSON.parse(localStorage.getItem("faerunNameFavorites"));
         expect(saved.result.subrace).toBe("rock-gnome");
@@ -137,7 +141,15 @@ describe("the app, page and storage", () => {
         ...Object.keys(species.lineageWords)
     ]);
 
-    it.each(["js/app.js", "js/ui.js", "js/favorites.js"])("%s names no species or lineage", (file) => {
+    it.each([
+        "js/app.js",
+        "js/ui.js",
+        "js/favorites.js",
+        "js/lore.js",
+        "js/nameLists.js",
+        "js/nameListsView.js",
+        "js/sourcesPanel.js"
+    ])("%s names no species or lineage", (file) => {
         // "Wild Magic" is the setting's name, not the wild dwarf lineage
         const found = strings(file)
             .map((text) => text.replaceAll("Wild Magic", ""))

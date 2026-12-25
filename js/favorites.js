@@ -6,9 +6,10 @@ import {
     groupWords,
     KIND,
     METHOD,
-    SECTION
-} from "./core/nameStructure.js?v=4.6.1";
-import { getLineage } from "./core/species.js?v=4.6.1";
+    SECTION,
+    withWordKeys
+} from "./core/nameStructure.js?v=4.7.0";
+import { getLineage } from "./core/species.js?v=4.7.0";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
@@ -51,6 +52,7 @@ const isText = (value) => typeof value === "string" && value !== "";
 const isCount = (value) => value === undefined || (Number.isInteger(value) && value >= 0);
 const isTextList = (items) => Array.isArray(items) && items.every(isText);
 const isSourceList = (sources) => Array.isArray(sources) && sources.every((source) => isText(source?.title));
+const isCitedIn = (sources) => isSourceList(sources) && sources.length > 0;
 const hasEvidence = (word) => isTextList(word.names) && isSourceList(word.sources);
 const hasNoEvidence = (word) => word.names === undefined && word.sources === undefined;
 
@@ -60,19 +62,17 @@ const PART_CHECKS = {
         (part.from === undefined ? part.fromTotal === undefined : isTextList(part.from)) &&
         isCount(part.fromTotal) &&
         isCount(part.sourcesTotal),
-    published: (part) => isSourceList(part.sources) && part.sources.length > 0 && hasCitedMeanings(part.otherMeanings),
-    derived: (part) =>
-        isText(part.from) &&
-        isText(part.rule) &&
-        isText(part.basis) &&
-        isSourceList(part.sources) &&
-        part.sources.length > 0,
+    published: (part) => isCitedIn(part.sources) && hasCitedMeanings(part.otherMeanings) && hasTextPronunciation(part),
+    derived: (part) => isText(part.from) && isText(part.rule) && isText(part.basis) && isCitedIn(part.sources),
     composed: ({ words }) =>
         Array.isArray(words) &&
         words.length === 2 &&
         words.every((word) => isText(word?.text)) &&
         (words.every(hasEvidence) || words.every(hasNoEvidence))
 };
+const isOptionalText = (value) => value === undefined || isText(value);
+const hasTextPronunciation = ({ pronunciation, pronunciationSource }) =>
+    isOptionalText(pronunciation) && isOptionalText(pronunciationSource);
 // a name's further meanings are each drawn with their source (the sources panel)
 const hasCitedMeanings = (meanings) =>
     meanings === undefined ||
@@ -101,9 +101,10 @@ function validateResult(result) {
             result.parts.every((part) => isText(part?.key) && isText(part.role) && typeof part.text === "string");
         if (!isUsable) return null;
         const placed = result.parts.every((part) => part.section && part.kind) ? result : fillStoredResult(result);
-        const filled = { ...placed, parts: placed.parts.map(toWordRecords) };
+        const filled = { ...placed, parts: withWordKeys(placed.parts.map(toWordRecords)) };
         const isDrawable =
-            (filled.published?.sources === undefined || isSourceList(filled.published.sources)) &&
+            (filled.published?.sources === undefined || isCitedIn(filled.published.sources)) &&
+            hasTextPronunciation(filled.published ?? {}) &&
             filled.parts.every(canRenderPart) &&
             groupWords(filled.parts).every((word) => word.length > 0);
         return isDrawable ? filled : null;

@@ -1,23 +1,23 @@
-import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.6.1";
-import { createCompleter, generateBuiltName } from "./builtNames.js?v=4.6.1";
-import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.6.1";
+import { RecentNames, generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.7.0";
+import { createCompleter, generateBuiltName } from "./builtNames.js?v=4.7.0";
+import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.7.0";
 import {
     createPublishedLookup,
     filterPartOptions,
     generateName,
     takesPublishedFamily,
     weightByLineage
-} from "./nameRolls.js?v=4.6.1";
+} from "./nameRolls.js?v=4.7.0";
 import {
     hasTripleLetter,
     isLongWord,
     keepsEveryLength,
     keepsLengthOnRoll,
     validateSpelling
-} from "./spelling.js?v=4.6.1";
-import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.6.1";
-import { SEX, SEX_BY_STYLE } from "./species.js?v=4.6.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
+} from "./spelling.js?v=4.7.0";
+import { SplitComponents, VOWELS, sourcesInOrder } from "./splitComponents.js?v=4.7.0";
+import { SEX, SEX_BY_STYLE } from "./species.js?v=4.7.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
 import {
     filterEntriesFor,
     formsFor,
@@ -25,7 +25,7 @@ import {
     mainSpelling,
     readTable,
     tableTextsOf
-} from "./nameTables.js?v=4.6.1";
+} from "./nameTables.js?v=4.7.0";
 import {
     capitalize,
     formatSectionText,
@@ -39,7 +39,7 @@ import {
     KIND,
     METHOD,
     NAME_STRUCTURE_CONTROL,
-    publishedMeanings,
+    publishedNamePart,
     publishedPart,
     STRUCTURE_CONTROLS,
     SECTION,
@@ -51,7 +51,7 @@ import {
     tablePart,
     wholeSection,
     wordsOf
-} from "./nameStructure.js?v=4.6.1";
+} from "./nameStructure.js?v=4.7.0";
 
 // Sent as analytics values (`part_kind`), so keep them stable.
 const PERSONAL = { section: SECTION.GIVEN, rolePrefix: "", shapeKey: "shape", splitsBySex: true };
@@ -65,7 +65,7 @@ const FAMILY = {
 const TABLE_OF = { [KIND.PREFIX]: "prefixes", [KIND.SUFFIX]: "suffixes" };
 // Chosen: more than three vowels in a row at a join reads as a typo.
 const VOWEL_PILE = new RegExp(`[${VOWELS}]{4}`);
-// Inferred: none of the 520 published elf names has "yy" (doubled a, e, i and o do occur), so a join such as -cy + yth
+// Inferred: one of 1,933 published surface-elf first names has "yy" (Goronyyv), so a join such as -cy + yth
 // that would make one is rebuilt.
 const DOUBLED_Y = /yy/i;
 const LETTER_JOIN = {
@@ -131,7 +131,7 @@ function readNames({ names, tables, words, split, sources }) {
 export class ElfNameGenerator {
     /**
      * @param {Object} data - the lineage's share of the species data (generators.js)
-     * @param {import("./elfLineages.js?v=4.6.1").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.7.0").ElfLineageRules} rules
      */
     constructor(data, rules) {
         Object.assign(this, readNamesOnce(data));
@@ -634,14 +634,9 @@ function genderedMeaning(entry, sex) {
 
 const WHOLE_FAMILY = { key: "family", role: "family name", section: SECTION.FAMILY, kind: KIND.WHOLE };
 const publishedFamilyPart = (f) =>
-    f && {
-        ...publishedPart(f, WHOLE_FAMILY.key, WHOLE_FAMILY.role, SECTION.FAMILY),
-        // "elvish" or "common" (already English, like Morninglight)
-        form: f.form,
-        // Sourced: a translation published with the name (PHB: Galanodel = Moonwhisper); other names have none
-        ...publishedMeanings(f),
-        ...(f.note ? { note: f.note } : {})
-    };
+    // form: "elvish" or "common" (already English, like Morninglight). Sourced: a translation published with the name
+    // (PHB: Galanodel = Moonwhisper); other names have none
+    f && publishedNamePart(f, WHOLE_FAMILY.key, WHOLE_FAMILY.role, SECTION.FAMILY);
 
 // Inferred from the published family names: the lineage's share of Common-form names (all of them for any surface
 // elf). Chosen: rounded to two places, as first measured; a lineage no family name is tied to gets none.

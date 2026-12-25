@@ -61,6 +61,119 @@ describe("renderResult", () => {
         expect(wordMeanings()).toEqual(["", "", "Blessed by fell powers"]);
     });
 
+    it("offers a part before the surname in front of the word that leads into it", () => {
+        const space = (key) => ({ key, role: "space", text: " ", kind: "joint" });
+        const name = (key, text, section) => ({ key, role: "name", text, method: "published", kind: "whole", section });
+        const mac = { key: "p2", role: "phrase word", text: "mac", kind: "joint", section: "phrase" };
+        const result = {
+            name: "Bredna mac Hilda",
+            subrace: "shield-dwarf",
+            parts: [name("given", "Bredna", "given"), space("s1"), mac, space("s3"), name("clan", "Hilda", "family")]
+        };
+        const spec = { control: "optional_before_family", on: false, addLabel: "Add", removeLabel: "Remove" };
+        renderResult(result, new Set(), { ...handlers, structure: { controls: [spec], onChange: vi.fn() } });
+        const steps = document.querySelectorAll('[data-control="optional_before_family"]');
+        expect(steps).toHaveLength(1);
+        expect(steps[0].nextElementSibling.textContent).toBe("mac");
+    });
+
+    it("shows a particle's meaning over it, and nothing over the English words of a phrase", () => {
+        const joint = (key, text, gloss) => ({
+            key,
+            role: "phrase word",
+            text,
+            kind: "joint",
+            section: "phrase",
+            ...gloss
+        });
+        const space = (key) => ({ key, role: "space", text: " ", kind: "joint" });
+        const name = (key, text, section) => ({ key, role: "name", text, method: "published", kind: "whole", section });
+        const withPhrase = (connector) => ({
+            name: `Cuva ${connector.text} Grumm`,
+            subrace: "duergar",
+            parts: [
+                name("given", "Cuva", "given"),
+                space("s1"),
+                connector,
+                space("s3"),
+                name("parent", "Grumm", "phrase")
+            ]
+        });
+        renderResult(withPhrase(joint("p2", "Than", { meaning: "child of" })), new Set(), handlers);
+        expect(wordMeanings()).toEqual(["", "child of", ""]);
+        renderResult(withPhrase(joint("p2", "son of")), new Set(), handlers);
+        expect(wordMeanings()).toEqual(["", "", ""]);
+    });
+
+    it("gives the word that brings a phrase in a lock and no picker, and other joints neither", () => {
+        const word = (key, text) => ({ key, role: "phrase word", text, kind: "joint", section: "phrase" });
+        const space = (key) => ({ key, role: "space", text: " ", kind: "joint" });
+        const name = (key, text, section) => ({ key, role: "name", text, method: "published", kind: "whole", section });
+        const result = {
+            name: "Bredna, daul of Hilda",
+            subrace: "shield-dwarf",
+            parts: [
+                name("given", "Bredna", "given"),
+                word("p1", ","),
+                space("s2"),
+                word("parent_word", "daul of"),
+                space("s4"),
+                name("parent", "Hilda", "phrase")
+            ]
+        };
+        const lockOf = (key) => document.querySelector(`[data-key="${key}"] .name-part-lock`);
+        const onToggleLock = vi.fn();
+        renderResult(result, new Set(), { ...handlers, onToggleLock });
+        expect(shownWords()).toEqual(["Bredna,", "daul of", "Hilda"]);
+        expect(document.querySelectorAll(".name-part-lock")).toHaveLength(3);
+        const lock = lockOf("parent_word");
+        expect(lock.getAttribute("aria-label")).toBe("Lock the word “daul of”");
+        expect(lock.getAttribute("aria-pressed")).toBe("false");
+        expect(document.querySelector('[data-key="parent_word"] .name-part-text')).toBeNull();
+        lock.click();
+        expect(onToggleLock).toHaveBeenCalledWith("parent_word");
+        renderResult(result, new Set(["parent_word"]), handlers);
+        expect(lockOf("parent_word").getAttribute("aria-pressed")).toBe("true");
+        expect(lockOf("parent_word").closest(".is-locked")).not.toBeNull();
+        expect(lockOf("parent").closest(".is-locked")).toBeNull();
+    });
+
+    it("puts a whole word's caption over its letters alone, clear of the + or - in its row", () => {
+        const captionedBy = (control, result) => {
+            const spec = { control, on: true, addLabel: "Add", removeLabel: "Remove" };
+            renderResult(result, new Set(), { ...handlers, structure: { controls: [spec], onChange: vi.fn() } });
+            const step = document.querySelector(`[data-control="${control}"]`);
+            const caption = [...step.closest(".name-word").querySelectorAll(".name-word-meaning")].find(
+                (m) => m.textContent
+            );
+            expect(caption.parentElement.contains(step)).toBe(false);
+            const letters = caption.parentElement.querySelectorAll(".name-part-text, .name-part-joint");
+            return [caption.textContent, [...letters].map((n) => n.textContent).join("")];
+        };
+        const whole = (key, text, section) => ({
+            key,
+            role: "name",
+            text,
+            method: "published",
+            kind: "whole",
+            section
+        });
+        const space = (key) => ({ key, role: "space", text: " ", kind: "joint" });
+        const mac = { key: "parent_surname_word", role: "phrase word", text: "mac", kind: "joint", section: "phrase" };
+        const earthfast = {
+            name: "Bredna mac Hilda",
+            subrace: "shield-dwarf",
+            parts: [
+                whole("given", "Bredna", "given"),
+                space("s1"),
+                { ...mac, meaning: "daughter of" },
+                space("s3"),
+                whole("parent_surname", "Hilda", "family")
+            ]
+        };
+        expect(captionedBy("optional_before_family", earthfast)).toEqual(["daughter of", "mac"]);
+    });
+
     it("captions every list word, a lone word capitalized and ux shown as printed", () => {
         renderResult(bahamut, new Set(), handlers);
         expect(shownWords()).toEqual(["Vythjhank", "ux", "Thurirl"]);
@@ -174,7 +287,7 @@ describe("renderResult", () => {
             document.getElementById("nameScriptLabel").textContent
         ];
         renderResult(drow, new Set(), handlers);
-        expect(script()).toEqual(["high-drowic", "Written in the High Drowic font"]);
+        expect(script()).toEqual(["espruar", "Written in Espruar, the elven alphabet"]);
         renderResult(elf, new Set(), handlers);
         expect(script()).toEqual(["espruar", "Written in Espruar, the elven alphabet"]);
         renderResult({ ...elf, subrace: "shield-dwarf" }, new Set(), handlers);
