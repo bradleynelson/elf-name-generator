@@ -4,6 +4,7 @@ import {
     formatPartLabel,
     groupWords,
     hasListMeaning,
+    isLockableWord,
     isSlotComponent,
     isSamePart,
     isSurnamePart,
@@ -12,8 +13,8 @@ import {
     NAME_STRUCTURE_CONTROL,
     SECTION,
     surnameStart
-} from "./core/nameStructure.js?v=4.6.1";
-import { getLineage } from "./core/species.js?v=4.6.1";
+} from "./core/nameStructure.js?v=4.7.0";
+import { getLineage } from "./core/species.js?v=4.7.0";
 import {
     $,
     button,
@@ -23,9 +24,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.6.1";
-import { announce } from "./messages.js?v=4.6.1";
-import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.6.1";
+} from "./dom.js?v=4.7.0";
+import { announce } from "./messages.js?v=4.7.0";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.7.0";
 
 function displayTexts(parts) {
     let wordStart = true;
@@ -46,10 +47,12 @@ function displayTexts(parts) {
 // "Infested, plague" -> "Infested": the first gloss of each part
 const firstGloss = (meaning) => meaning.split(", ")[0];
 
-// `whole` is shown over the word (a built house's phrase), `byPart` over each component or name, centered on its letters
+// `whole` is shown over the word (a built house's phrase, a particle), `byPart` over each component or name, centered on its letters
 function wordMeaning(parts) {
     const phrase = parts.find((p) => p.wordMeaning);
     if (phrase) return { whole: { text: phrase.wordMeaning } };
+    const particle = parts.find((p) => p.kind === KIND.JOINT && p.meaning);
+    if (particle) return { whole: { text: particle.meaning } };
     const named = parts.filter((p) => p.kind !== KIND.JOINT);
     return named.length ? { byPart: new Map(named.map((p) => [p, knownMeaningOf(p)])) } : {};
 }
@@ -94,6 +97,7 @@ function renderWords(result, locked, handlers) {
     const { COMPOUND_NAME, OPTIONAL_PART, OPTIONAL_PART_BEFORE_FAMILY } = NAME_STRUCTURE_CONTROL;
     const isCompoundMissing = steps.get(COMPOUND_NAME)?.on === false;
     const words = groupWords(result.parts);
+    const leadIn = leadInOf(words, result.parts);
     let givenWords = 0;
     const elements = words.flatMap((indexes, index) => {
         const isSurname = isSurnamePart(result.parts[indexes[0]]);
@@ -104,13 +108,20 @@ function renderWords(result, locked, handlers) {
             ...(index === words.length - 1 ? stepFor(OPTIONAL_PART) : [])
         ];
         // an optional part before the surname is added, and then taken away, in front of it, wrapping with it
-        const before = isSurname ? stepFor(OPTIONAL_PART_BEFORE_FAMILY) : [];
+        const before = index === leadIn ? stepFor(OPTIONAL_PART_BEFORE_FAMILY) : [];
         const shown = indexes.map((i) => ({ part: result.parts[i], text: texts[i] }));
         const word = renderWord(shown, { before, after }, { locked, handlers });
         return isSurname && isCompoundMissing ? [...stepFor(COMPOUND_NAME), word] : [word];
     });
     const tailStart = words.findLastIndex(isNamedWord(result.parts)) + 1;
     $("nameDials").replaceChildren(...groupTail(elements, tailStart));
+}
+
+// where the surname starts for the reader: its word, or the particles just before it ("mac" in "mac Hilda")
+function leadInOf(words, parts) {
+    let start = words.findIndex((indexes) => isSurnamePart(parts[indexes[0]]));
+    while (start > 1 && words[start - 1].every((i) => parts[i].kind === KIND.JOINT)) start--;
+    return start;
 }
 
 // a first name's or surname's word; the words after the last of them are a phrase ("of Citadel Adbar")
@@ -135,16 +146,25 @@ function controlOfWord(isSurname, givenWordIndex) {
 /** One word: its meaning above, then its parts with their own meanings, between the + / - buttons it carries. */
 function renderWord(shown, steps, { locked, handlers }) {
     const { whole, byPart } = wordMeaning(shown.map(({ part }) => part));
-    const row = element("span", `name-word-parts${byPart ? " has-part-meanings" : ""}`);
-    row.append(...steps.before);
-    shown.forEach(({ part, text }) => {
+    const parts = shown.map(({ part, text }) => {
         const meaning = byPart && renderMeaning("name-part-meaning", byPart.get(part));
-        row.append(renderPart(part, text, locked.has(part.key), handlers, meaning));
+        return renderPart(part, text, locked.has(part.key), handlers, meaning);
     });
-    row.append(...steps.after);
+    const captionClass = (byPart && " has-part-meanings") || (whole && " has-word-meaning") || "";
+    const row = element("span", `name-word-parts${captionClass}`);
+    row.append(...steps.before, ...(whole ? [renderCaptioned(whole, parts)] : parts), ...steps.after);
     const word = element("span", "name-word");
-    word.append(renderMeaning("name-word-meaning", byPart ? null : whole), row);
+    word.append(...(whole ? [] : [renderMeaning("name-word-meaning")]), row);
     return word;
+}
+
+/** A word's letters under their one caption, apart from its + / -, which would pull the caption off center. */
+function renderCaptioned(meaning, parts) {
+    const letters = element("span", "name-word-letters");
+    letters.append(...parts);
+    const captioned = element("span", "name-word-captioned");
+    captioned.append(renderMeaning("name-word-meaning", meaning), letters);
+    return captioned;
 }
 
 function renderMeaning(className, segment) {
@@ -170,20 +190,29 @@ function renderScript(result) {
 }
 
 function renderPart(part, text, isLocked, { onToggleLock, onChoose }, meaning) {
+    const lockable = (label, ...shown) => {
+        const wrapper = element("span", `name-part${isLocked ? " is-locked" : ""}`);
+        wrapper.dataset.key = part.key;
+        wrapper.append(
+            ...shown,
+            renderLock(label, isLocked, () => onToggleLock(part.key))
+        );
+        return wrapper;
+    };
     if (part.kind === KIND.JOINT) {
-        return element("span", `name-part-joint name-part-${part.role.replace(" ", "-")}`, text);
+        const joint = element("span", `name-part-joint name-part-${part.role.replace(" ", "-")}`, text);
+        return isLockableWord(part) ? lockable(`word “${text}”`, joint) : joint;
     }
     const label = formatPartLabel(part);
-    const wrapper = element("span", `name-part${isLocked ? " is-locked" : ""}`);
-    wrapper.dataset.key = part.key;
     const choose = button("name-part-text", text, `Choose the ${label}: ${text}`, () => onChoose(part.key));
     choose.setAttribute("aria-haspopup", "dialog");
-    const lock = iconButton("name-part-lock", isLocked ? "lock" : "unlock", `Lock the ${label}`, () =>
-        onToggleLock(part.key)
-    );
+    return lockable(label, ...(meaning ? [meaning] : []), choose);
+}
+
+function renderLock(label, isLocked, onToggle) {
+    const lock = iconButton("name-part-lock", isLocked ? "lock" : "unlock", `Lock the ${label}`, onToggle);
     lock.setAttribute("aria-pressed", String(isLocked));
-    wrapper.append(...(meaning ? [meaning] : []), choose, lock);
-    return wrapper;
+    return lock;
 }
 
 // the controls that add a whole word, whose + shows as an empty slot where the word would go; a + beside a word adds
@@ -242,7 +271,7 @@ export function renderPickers({ speciesName, lineages, styles, subrace, style, e
     renderNote($("settingsNote"), settingsNote);
 }
 
-// only the genders the species offers (dwarves: female and male)
+// only the genders the lineage offers, and the shown name's own
 function renderSexChoices(styles) {
     for (const option of $("pickerSex").options) {
         const isOffered = styles.includes(option.value);
@@ -312,8 +341,8 @@ export function renderCardConfirmation(buttonId, word, iconName) {
 /** Confirms on any other button, such as a Copy all. */
 export const renderConfirmation = (buttonId, word, iconName) => renderButtonConfirmation($(buttonId), word, iconName);
 
-/** Glints a name (style.css) once, like a shutter; pressing again starts over. */
-export function renderGlint(node) {
+/** Glints a name or a heading (style.css) once, for `duration` ms; again starts over. */
+export function renderGlint(node, duration = GLINT_MS) {
     clearTimeout(glinting.get(node));
     node.removeAttribute("data-glinting");
     // the layout read restarts the animation
@@ -321,7 +350,7 @@ export function renderGlint(node) {
     node.toggleAttribute("data-glinting", true);
     glinting.set(
         node,
-        setTimeout(() => endGlint(node), GLINT_MS)
+        setTimeout(() => endGlint(node), duration)
     );
 }
 

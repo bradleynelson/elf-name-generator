@@ -2,7 +2,7 @@
 // real data as a lineage's rule set reads it, and builders for small fixtures in the same shape.
 import { expect } from "vitest";
 import { RULE_SETS, createGeneratorFor } from "../../js/core/generators.js";
-import { SPECIES, getSpeciesName, getStylesFor } from "../../js/core/species.js";
+import { SPECIES, getStylesFor } from "../../js/core/species.js";
 import { loadSpeciesData } from "../../js/core/speciesData.js";
 import { readJson } from "./files.js";
 import { seededRandom } from "./random.js";
@@ -129,7 +129,7 @@ export function expectBooksOfItsNames(splits, namesOf) {
  * The styles the page offers for a lineage. Taken from the species, not from what the generator accepts: a generator
  * that wrongly accepted a style would otherwise have the tests roll it as if it were offered.
  */
-export const stylesOf = (subrace) => getStylesFor(getSpeciesName(subrace));
+export const stylesOf = (subrace) => getStylesFor(subrace);
 
 const letters = (text) => text.toLowerCase().replace(/\s/g, "");
 

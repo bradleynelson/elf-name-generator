@@ -1,6 +1,14 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.6.1";
-import { createGeneratorFor } from "./core/generators.js?v=4.6.1";
-import { capitalize, getLocks, isEveryPartLocked, METHOD, SECTION_ANALYTICS } from "./core/nameStructure.js?v=4.6.1";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.7.0";
+import { createGeneratorFor } from "./core/generators.js?v=4.7.0";
+import { generateForList } from "./core/nameRolls.js?v=4.7.0";
+import {
+    capitalize,
+    getLocks,
+    isEveryPartLocked,
+    isFirstNameLocked,
+    METHOD,
+    SECTION_ANALYTICS
+} from "./core/nameStructure.js?v=4.7.0";
 import {
     DEFAULT_SPECIES,
     formatNameWithKind,
@@ -12,10 +20,11 @@ import {
     getStylesFor,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.6.1";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.6.1";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.6.1";
-import { announce, renderMessage } from "./messages.js?v=4.6.1";
+} from "./core/species.js?v=4.7.0";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.7.0";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.7.0";
+import { wireLore } from "./lore.js?v=4.7.0";
+import { announce, renderMessage } from "./messages.js?v=4.7.0";
 import {
     copyToClipboard,
     renderListMessage,
@@ -26,7 +35,7 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.6.1";
+} from "./nameLists.js?v=4.7.0";
 import {
     focusPart,
     focusStructure,
@@ -45,7 +54,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.6.1";
+} from "./ui.js?v=4.7.0";
 
 const LIST_SIZE = 10;
 // after a failed try, the name lists are tried again after each wait (or when the connection returns), then it gives up
@@ -89,25 +98,27 @@ async function loadJson(path, decode) {
 }
 
 const isReady = () => Boolean(state.generatorFor);
-// Wild Magic is offered unless every name of the lineage is already built; the saved choice is kept for the others
-const hasWildMagic = () => !isReady() || !state.generatorFor(state.settings.subrace).isAlwaysBuilt;
+// Wild Magic is offered unless the lineage says why not; the saved choice is kept for the others
+const getWildMagicOff = () => getLineage(state.settings.subrace).wildMagicOff;
+const hasWildMagic = () => !getWildMagicOff();
 const options = () => ({ ...state.settings, expanded: state.settings.expanded && hasWildMagic() });
 const notReady = () => (state.gaveUp ? LISTS_FAILED : WAITING_FOR_LISTS);
 const renderNoNameMessage = () => renderCardMessage(isReady() ? NO_NAME : notReady());
 function formatSettingsNote() {
     const { subrace, style, expanded } = options();
+    if (!hasWildMagic()) return getWildMagicOff();
     if (!isReady()) return "";
-    if (!hasWildMagic()) {
-        return `${capitalize(getLineage(subrace).label)} names are constructed directly from vocabulary rather than a pool of published names, so Wild Magic has no additional components to extract.`;
-    }
     const who = capitalize(formatPluralKind({ sex: SEX_BY_STYLE[style], subrace }));
     if (expanded || !state.generatorFor(subrace).hasSmallPool?.(style)) return "";
     return `${who} have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety.`;
 }
 
-// The note is plain text, so screen readers hear it only when a choice brings it up, through the one announcer
-function announceSettingsNote() {
-    const text = formatSettingsNote();
+// The note is plain text, so screen readers hear it only when a choice brings it up, through the one announcer; with
+// it, a gender the choice changed
+function announceSettings({ previousStyle = state.settings.style } = {}) {
+    const { style } = state.settings;
+    const change = style === previousStyle ? "" : `Gender changed to ${SEX_BY_STYLE[style]}.`;
+    const text = [change, formatSettingsNote()].filter(Boolean).join(" ");
     if (text) announce(text);
 }
 
@@ -118,7 +129,7 @@ function renderSettings() {
     renderPickers({
         speciesName,
         lineages: getOfferedLineages(speciesName, subrace),
-        styles: getStylesFor(speciesName),
+        styles: getStylesFor(subrace, style),
         subrace,
         style,
         expanded,
@@ -263,16 +274,26 @@ function renderEveryPartLocked(explain) {
     renderLockNudge();
 }
 
-// A restored name of a retired lineage is shown with it, but no new name is rolled from it
-function leaveRetiredLineage() {
-    const { subrace } = state.settings;
-    if (!getLineage(subrace).retired) return;
-    state.settings.subrace = getOfferedLineages(getSpeciesName(subrace))[0].value;
+// A restored name is shown with its lineage and gender even when they are no longer offered, but no new name is rolled
+// from them
+function leaveRetiredChoices() {
+    const { subrace, style } = state.settings;
+    const isRetired = getLineage(subrace).retired;
+    if (!isRetired && getStylesFor(subrace).includes(style)) return;
+    chooseLineage(isRetired ? getOfferedLineages(getSpeciesName(subrace))[0].value : subrace);
     renderSettings();
+    announceSettings({ previousStyle: style });
+}
+
+// a gender the lineage does not offer moves to the first it does
+function chooseLineage(subrace) {
+    const styles = getStylesFor(subrace);
+    state.settings.subrace = subrace;
+    if (!styles.includes(state.settings.style)) state.settings.style = styles[0];
 }
 
 function generate() {
-    leaveRetiredLineage();
+    leaveRetiredChoices();
     const result = attempt(() =>
         pickedGenerator().generate({ ...options(), reshape: true, locks: getLocks(state.result, state.locked) })
     );
@@ -329,7 +350,7 @@ function handlePartChoice(key) {
 function getPartTabs(generator, current, key) {
     const tabs = generator.getPartTabs?.(current, key, state.locked, options()) ?? [];
     if (tabs.length) return tabs;
-    return [{ options: attempt(() => generator.optionsFor(current, key)) || [], isCurrent: true }];
+    return [{ options: attempt(() => generator.optionsFor(current, key, options())) || [], isCurrent: true }];
 }
 
 const choosePart = (generator, current, part) => (choice) => {
@@ -366,12 +387,14 @@ function handleRollList() {
         setMoreNames([]);
         return renderEveryPartLocked(renderListMessage);
     }
-    leaveRetiredLineage();
+    leaveRetiredChoices();
     const locks = getLocks(state.result, state.locked);
+    const roll = () => pickedGenerator().generate({ ...options(), reshape: true, locks });
+    const keepsFirstName = isFirstNameLocked(state.result, state.locked);
     const results = [];
     renderListMessage(null);
     for (let i = 0; i < LIST_SIZE; i++) {
-        const result = attempt(() => pickedGenerator().generate({ ...options(), reshape: true, locks }));
+        const result = attempt(() => generateForList(roll, results, { keepsFirstName }));
         if (!result) {
             renderRollFailure(renderListMessage);
             break;
@@ -403,39 +426,44 @@ function wireControls() {
     state.settings.expanded = loadSetting("expandedVariety", false) === true;
     renderSettings();
     wireAboutColumn();
+    wireLore({ onLinkClick: guarded(() => track("lore_link_opened", usage())) });
     wireCardControls(
         guardedAll({
             onSexChange: (style) => {
                 state.settings.style = style;
+                leaveRetiredChoices();
                 renderSettings();
                 changeSetting("gender", SEX_BY_STYLE[style]);
-                announceSettingsNote();
+                announceSettings();
             },
-            // a species starts at its first lineage, and a gender it does not offer moves to the first it does
+            // a species starts at its first lineage
             onSpeciesChange: (speciesName) => {
-                const styles = getStylesFor(speciesName);
-                state.settings.subrace = getOfferedLineages(speciesName)[0].value;
-                if (!styles.includes(state.settings.style)) state.settings.style = styles[0];
+                const previousStyle = state.settings.style;
+                chooseLineage(getOfferedLineages(speciesName)[0].value);
                 renderSettings();
                 track("species_changed", usage());
                 fresh();
-                announceSettingsNote();
+                announceSettings({ previousStyle });
             },
             onLineageChange: (subrace) => {
-                state.settings.subrace = subrace;
+                const previousStyle = state.settings.style;
+                chooseLineage(subrace);
                 renderSettings(); // a retired lineage shown for a restored name leaves the list once another is chosen
                 changeSetting("lineage", getLineage(subrace).analytics);
-                announceSettingsNote();
+                announceSettings({ previousStyle });
             },
             // switched off, it only says why, keeping the saved choice and the locks
             onExpandedToggle: () => {
-                if (!hasWildMagic()) return announceSettingsNote();
+                if (!hasWildMagic()) return announceSettings();
+                const previousStyle = state.settings.style;
+                leaveRetiredChoices();
                 const isOn = !state.settings.expanded;
                 state.settings.expanded = isOn;
                 renderSettings();
                 saveSetting("expandedVariety", isOn);
                 track("expanded_variety_changed", usage({ setting_value: isOn ? "on" : "off" }));
                 fresh();
+                announceSettings({ previousStyle });
             },
             onRollPress: handleRollPress,
             onRoll: handleRoll,

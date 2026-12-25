@@ -1,5 +1,5 @@
 // The page's messages and its one live region.
-import { $, button, element, icon } from "./dom.js?v=4.6.1";
+import { $, button, element, icon } from "./dom.js?v=4.7.0";
 
 /** Says a message to screen readers through the page's one live region; a repeated message is said again. */
 export function announce(text) {
@@ -44,9 +44,7 @@ function messageBox({ kind, title, text, action, copyText }) {
     if (action) body.append(" ", button("message-box-action", action.label, undefined, action.onClick));
     if (copyText) body.append(element("span", "message-box-copy", copyText));
     const box = element("div", `message-box is-${kind}`);
-    const symbol = icon(kind);
-    symbol.setAttribute("aria-hidden", "true");
-    box.append(symbol, body);
+    box.append(icon(kind), body);
     return box;
 }
 

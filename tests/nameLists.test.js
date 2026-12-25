@@ -1059,6 +1059,41 @@ describe("sorting and filtering Saved Names", () => {
         expect(JSON.parse(localStorage.getItem(KEY)).map((r) => r.name)).toEqual(elvesAndDwarves.map((r) => r.name));
     });
 
+    describe("when another tab changes the species saved", () => {
+        const saveElsewhere = (records) => {
+            localStorage.setItem(KEY, JSON.stringify(records));
+            window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
+        };
+        const withAnOrc = [...elvesAndDwarves, record("Korgul", 500, "orc")];
+        const box = (species) => document.querySelector(`#savedSpeciesField input[value="${species}"]`);
+        const chip = (species) => document.querySelector(`#savedChipList [data-species="${species}"]`);
+
+        it("keeps focus on the species checkbox in use", async () => {
+            await visitWith(elvesAndDwarves);
+            $("savedArrangeToggle").click();
+            box("dwarf").focus();
+            saveElsewhere(withAnOrc);
+            expect(box("orc")).not.toBeNull();
+            expect(document.activeElement).toBe(box("dwarf"));
+        });
+
+        it("keeps focus on the species chip in use", async () => {
+            await visitWith(elvesAndDwarves);
+            tick("dwarf");
+            chip("dwarf").focus();
+            saveElsewhere(withAnOrc);
+            expect(document.activeElement).toBe(chip("dwarf"));
+        });
+
+        it("moves focus to Sort & filter when the checkbox in use is gone", async () => {
+            await visitWith(withAnOrc);
+            $("savedArrangeToggle").click();
+            box("orc").focus();
+            saveElsewhere(elvesAndDwarves);
+            expect(document.activeElement).toBe($("savedArrangeToggle"));
+        });
+    });
+
     it("hides Sort & filter, and moves focus to the heading, when another tab leaves one saved name", async () => {
         await visitWith(elvesAndDwarves);
         $("savedArrangeToggle").focus();

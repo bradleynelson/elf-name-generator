@@ -2,16 +2,17 @@
 import {
     capitalize,
     formatPartLabel,
+    givenPartsOf,
     groupWords,
     hasKnownMeaning,
     hasListMeaning,
     KIND,
     METHOD,
     SECTION
-} from "./core/nameStructure.js?v=4.6.1";
-import { getLineage } from "./core/species.js?v=4.6.1";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.6.1";
-import { $, button, element } from "./dom.js?v=4.6.1";
+} from "./core/nameStructure.js?v=4.7.0";
+import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.7.0";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.7.0";
+import { $, button, element } from "./dom.js?v=4.7.0";
 
 const ED_GREENWOOD = "Ed Greenwood";
 // creators whose titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans); any other creator source is Ed's
@@ -32,7 +33,18 @@ export function renderSources(result) {
     // a species whose published names carry no meanings says so, so an empty meaning is not taken for a fault
     const { meaningsNote } = getLineage(result.subrace)?.species ?? {};
     const note = meaningsNote && !result.parts.some(hasKnownMeaning) ? [element("p", "panel-note", meaningsNote)] : [];
-    $("nameSources").replaceChildren(...note, ...formatSourceRows(result).map(renderRow));
+    $("nameSources").replaceChildren(...note, ...formatSourceRows(result).map(renderRow), ...renderLoreLink(result));
+}
+
+// a record with a lineage no species offers (saved by another version) has no lore to point to
+function renderLoreLink({ subrace }) {
+    const speciesName = getSpeciesName(subrace);
+    if (!speciesName) return [];
+    const link = element("a", null, formatLoreLinkText(speciesName));
+    link.href = `#${getLoreId(speciesName)}`;
+    const node = element("p", "name-sources-lore");
+    node.append(link);
+    return [node];
 }
 
 function renderRow(row) {
@@ -62,12 +74,13 @@ function renderCutFrom(text, { names, sample }) {
     text.append(` cut from ${totals}; examples: `, ...renderList(names, (name) => name, EXAMPLE_LIST));
 }
 
-function renderSourceLine({ sources, meaningFrom, meaningsFrom = [], ruleFrom, sample }) {
+function renderSourceLine({ sources, pronunciationFrom, meaningFrom, meaningsFrom = [], ruleFrom, sample }) {
     const line = element("p", "name-sources-from");
     const books = element("span", "name-sources-books");
     if (sample) books.append("in the examples: ");
     books.append(...renderList(sources, (source) => element("cite", null, formatSourceTitle(source)), SOURCE_LIST));
     line.append(books);
+    if (pronunciationFrom) line.append(" · pronunciation from ", element("cite", null, pronunciationFrom));
     if (meaningFrom) line.append(" · meaning from ", element("cite", null, meaningFrom));
     if (meaningsFrom.length) {
         line.append(" · meanings from ");
@@ -119,9 +132,13 @@ function formatSourceRows(result) {
             .slice(0, start)
             .map((p) => p.text)
             .join("").length;
-        const firstName = result.parts.slice(start).filter((p) => p.section === SECTION.GIVEN);
-        const personal = result.name.slice(before, before + firstName.map((p) => p.text).join("").length);
-        rows.unshift({ label: "Published name", text: personal, sources: result.published.sources });
+        const { length } = givenPartsOf(result)
+            .map((p) => p.text)
+            .join("");
+        const personal = result.name.slice(before, before + length);
+        const { sources } = result.published;
+        const spoken = formatPronunciation({ ...result.published, text: personal });
+        rows.unshift({ label: "Published name", text: personal, sources, ...spoken });
     }
     return rows.filter(Boolean);
 }
@@ -136,6 +153,20 @@ function formatSample({ from, fromTotal, sourcesTotal }) {
 
 const AFFIXED = { [KIND.PREFIX]: (text) => `${text}-`, [KIND.SUFFIX]: (text) => `-${text}` };
 
+// one book is named only when it is not the one shown first
+const otherBook = (title, { sources }) => (title !== sources[0]?.title ? title : undefined);
+
+// a printed "AT-ee-ah" with a dot between narrow spaces that do not break, so it stays on one line
+const dotSyllables = (pronunciation) => pronunciation.replaceAll("-", "\u202f·\u202f");
+
+const formatPronunciation = (part) =>
+    part.pronunciation
+        ? {
+              text: `${part.text} (${dotSyllables(part.pronunciation)})`,
+              pronunciationFrom: otherBook(part.pronunciationSource, part)
+          }
+        : {};
+
 const ROWS_BY_METHOD = {
     [METHOD.SPLIT]: (part, label, shown) => ({
         label,
@@ -145,17 +176,14 @@ const ROWS_BY_METHOD = {
         sample: formatSample(part)
     }),
     [METHOD.PUBLISHED]: (part, label) => {
-        const row = { label, text: part.text, note: part.note, sources: part.sources };
+        const row = { label, text: part.text, note: part.note, sources: part.sources, ...formatPronunciation(part) };
         if (!part.meaningSource) return row;
-        if (!part.otherMeanings) {
-            // one meaning names its book only when it is another
-            const meaningFrom = part.meaningSource !== part.sources[0]?.title ? part.meaningSource : undefined;
-            return { ...row, text: `${part.text} means "${part.meaning}"`, meaningFrom };
-        }
-        // several meanings name their books in the same order, so a reader can tell which source says which
-        const meanings = [{ meaning: part.meaning, meaningSource: part.meaningSource }, ...part.otherMeanings];
-        const said = meanings.map(({ meaning }) => `"${meaning}"`).join(" or ");
-        return { ...row, text: `${part.text} means ${said}`, meaningsFrom: meanings.map((m) => m.meaningSource) };
+        const meanings = [part, ...(part.otherMeanings ?? [])];
+        const text = `${row.text} means ${meanings.map(({ meaning }) => `"${meaning}"`).join(" or ")}`;
+        const titles = meanings.map(({ meaningSource }) => meaningSource);
+        // meanings from different books name them in the same order, so a reader can tell which source says which
+        if (new Set(titles).size > 1) return { ...row, text, meaningsFrom: titles };
+        return { ...row, text, meaningFrom: otherBook(titles[0], part) };
     },
     [METHOD.COMPOSED]: formatComposedRows,
     [METHOD.DERIVED]: (part, label) => ({
@@ -174,6 +202,10 @@ function formatPartRows(part, shown) {
     if (part.role === "joining letter") {
         const text = `-${part.text}- added so the components join smoothly`;
         return { label: "Joining letter", text, ruleFrom: part.basis };
+    }
+    // a particle of the names' own language ("yn"); the English words of a phrase carry no meaning
+    if (part.kind === KIND.JOINT && part.meaning) {
+        return { label, text: `${part.text} means "${part.meaning}"`, sources: part.sources };
     }
     return hasListMeaning(part) ? { label, text: `${shown} means "${part.meaning}"`, sources: part.sources } : null;
 }

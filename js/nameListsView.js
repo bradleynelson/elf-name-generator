@@ -1,8 +1,8 @@
 // The lists of names on the page (More Names, History and Saved Names), each row with its tools.
-import { formatNameKind } from "./core/species.js?v=4.6.1";
-import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.6.1";
-import { renderMessageIn } from "./messages.js?v=4.6.1";
-import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.6.1";
+import { formatNameKind } from "./core/species.js?v=4.7.0";
+import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.7.0";
+import { renderMessageIn } from "./messages.js?v=4.7.0";
+import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.7.0";
 
 // what a row's button does (its data-action) and the handler it calls
 const HANDLER_OF = {
@@ -321,7 +321,6 @@ function speciesChip({ value, label }) {
     chip.dataset.species = value;
     const cross = icon("close");
     cross.classList.add("saved-chip-cross");
-    cross.setAttribute("aria-hidden", "true");
     chip.append(cross);
     const item = element("li");
     item.append(chip);
@@ -358,8 +357,14 @@ export function renderSavedArrange({ canArrange, sort, speciesOptions, species }
     const isLosingFocus = ["savedArrange", "savedChips", "savedFilterClear", "savedArrangeToggle"].some(
         (id) => ($(id).hidden || $(id).hasAttribute("inert")) && $(id).contains(focused)
     );
-    if (isLosingFocus) (canArrange ? toggle : $("favoritesTitle")).focus();
+    if (isLosingFocus) return (canArrange ? toggle : $("favoritesTitle")).focus();
+    if (!focused.isConnected) (redrawnControlFor(focused) ?? toggle).focus();
 }
+
+const redrawnControlFor = (removed) =>
+    removed.matches(".saved-chip")
+        ? chipsShown().find((chip) => chip.dataset.species === removed.dataset.species)
+        : speciesBoxes().find((box) => box.value === removed.value);
 
 // redrawn only when the species offered change, so a ticked checkbox keeps focus
 function renderSpeciesBoxes(speciesOptions, species) {

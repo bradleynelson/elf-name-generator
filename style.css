@@ -23,22 +23,27 @@
     }
     @font-face {
         font-family: "Espruar";
-        src: url("fonts/espruar.otf") format("opentype");
-        font-display: swap;
-    }
-    @font-face {
-        font-family: "High Drowic";
-        src: url("fonts/high-drowic.otf") format("opentype");
+        src: url("fonts/espruar.ttf") format("truetype");
         font-display: swap;
     }
     @font-face {
         font-family: "Dethek";
-        src: url("fonts/dethek.otf") format("opentype");
+        src: url("fonts/dethek.ttf") format("truetype");
         font-display: swap;
     }
     @font-face {
         font-family: "Iokharic";
-        src: url("fonts/iokharic.otf") format("opentype");
+        src: url("fonts/iokharic.ttf") format("truetype");
+        font-display: swap;
+    }
+    @font-face {
+        font-family: "Thorass";
+        src: url("fonts/thorass.ttf") format("truetype");
+        font-display: swap;
+    }
+    @font-face {
+        font-family: "Celestial";
+        src: url("fonts/celestial.otf") format("opentype");
         font-display: swap;
     }
 
@@ -165,9 +170,10 @@
         --font-ui: "Lato", system-ui, sans-serif;
         --font-name: "Dalelands Uncial", Georgia, serif;
         --font-espruar: "Espruar", var(--font-name);
-        --font-high-drowic: "High Drowic", var(--font-name);
         --font-dethek: "Dethek", var(--font-name);
         --font-iokharic: "Iokharic", var(--font-name);
+        --font-thorass: "Thorass", var(--font-name);
+        --font-celestial: "Celestial", var(--font-name);
         --weight-regular: 400;
         --weight-bold: 700;
         --style-italic: italic;
@@ -177,7 +183,7 @@
         /* the word over the title: two fifths of it, never under Small */
         --text-title-kicker: var(--weight-regular) max(0.9rem, 0.4em) / 1 var(--font-name); /* not large */
         --text-name: clamp(1.8rem, 4.1cqw, 2.8rem) / 1.2 var(--font-name); /* large */
-        --text-script: 1.4rem / 1.2 var(--font-espruar); /* not large */
+        --text-script: 1.7rem / 1.2 var(--font-espruar); /* large */
         --text-heading: var(--weight-bold) 1.25rem / 1.2 var(--font-ui); /* large */
         --text-lead: var(--weight-regular) 1.2rem / 1.4 var(--font-ui); /* not large */
         --text-body: var(--weight-regular) 1rem / 1.6 var(--font-ui); /* not large */
@@ -245,8 +251,6 @@
             --heading-foot: var(--color-bronze-deep);
             --caret-light: var(--trim-dark);
             --caret-dark: var(--color-bronze);
-            /* the runes' thin strokes faded on parchment: a hairline stroke thickens them */
-            --rune-stroke: 0.4px var(--color-bronze);
             /* paper keeps metal textures of its own: dark mode's pale-lit shapes melted into it; this edge is gold at the
                lit corner with one small glint, then shades down toward the words' bronze */
             --metal-edge: linear-gradient(
@@ -306,6 +310,12 @@
         box-sizing: border-box;
     }
 
+    /* links within the page glide there, so the reader sees which way they went */
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
     body {
         margin: 0;
         background: var(--color-page);
@@ -333,7 +343,8 @@
     }
 
     button,
-    select {
+    select,
+    .lore-back {
         font: inherit;
         color: var(--control-ink);
         /* the fill covers the inside; the metal shows only through the transparent border; a state's border color
@@ -368,13 +379,15 @@
     /* print drops backgrounds and forced colors override them, so the edge falls back to a plain line */
     @media print {
         button,
-        select {
+        select,
+        .lore-back {
             border-color: var(--color-border);
         }
     }
     @media (forced-colors: active) {
         button,
-        select {
+        select,
+        .lore-back {
             border-color: ButtonText;
         }
         /* forced colours drop the gradient arrow, so the browser's own comes back */
@@ -909,6 +922,7 @@
     /* --- Name card --- */
     .name-card {
         --name-card-ring: 5px;
+        scroll-margin-block-start: var(--space);
         /* from the inner ring to the content */
         --name-card-gutter: calc(var(--space) - var(--name-card-ring));
         position: relative;
@@ -956,19 +970,36 @@
         width: 8.75rem;
     }
     .name-picker-lineage {
-        width: 8.5rem;
+        width: 9.25rem;
     }
     .name-picker-sex {
         width: 6.25rem;
     }
     .settings-note {
+        display: flex;
+        gap: 0.4rem;
         width: fit-content;
         margin: 0.75rem auto 0;
-        padding-inline-start: 0.75rem;
-        border-inline-start: 3px solid var(--color-locked);
         color: color-mix(in srgb, var(--color-locked) 40%, var(--color-text));
         font: var(--text-small);
         text-align: start;
+    }
+    .settings-note::before {
+        content: "";
+        flex: none;
+        inline-size: 0.42em;
+        block-size: 1.26em;
+        margin-block-start: 0.1em;
+        background: var(--color-locked);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 18'%3E%3Cpath d='M.6 1.2Q3-.6 5.4 1.2L4.1 11.6H1.9z'/%3E%3Ccircle cx='3' cy='15.6' r='2.1'/%3E%3C/svg%3E")
+            center / contain no-repeat;
+        print-color-adjust: exact;
+    }
+    @media (forced-colors: active) {
+        .settings-note::before {
+            forced-color-adjust: none;
+            background: CanvasText;
+        }
     }
     .expanded {
         display: inline-flex;
@@ -1037,7 +1068,10 @@
        words stack (container query below). */
         --name-word-gap: 0.35em;
         column-gap: var(--name-word-gap);
-        --caption-line: calc(0.9rem * 1.3 + 0.15rem);
+        /* one height for every caption, empty or not, so all the words keep one baseline */
+        --caption-height: 1.17rem;
+        --caption-gap: 0.15rem;
+        --caption-line: calc(var(--caption-height) + var(--caption-gap));
     }
     /* narrow cards always put the last name on its own line, so the layout does not jump */
     @container (max-width: 36rem) {
@@ -1049,30 +1083,46 @@
         .name-card-dials > .name-structure-step.is-slot {
             align-self: center;
         }
-        /* a slot inside a word's row takes a line of its own above or below that word: margins of half the row less
-       half the slot fill the line */
-        .name-word-parts:has(> .name-structure-step.is-slot:is(:first-child, :last-child)) {
+        /* a slot after a word in its row takes the line below it: margins of half the row less half the slot fill the line */
+        .name-word-parts:has(> .name-structure-step.is-slot:last-child) {
             flex-wrap: wrap;
             justify-content: center;
         }
-        .name-card-dials .name-word-parts > .name-structure-step.is-slot:is(:first-child, :last-child) {
+        .name-card-dials .name-word-parts > .name-structure-step.is-slot:last-child {
             margin-inline: calc(50% - 0.8rem);
+        }
+        /* a slot or - before a word takes a line above the word's caption, which is outside the row: placed, not wrapped */
+        .name-word:has(> .name-word-parts > .name-structure-step:first-child) {
+            position: relative;
+            padding-block-start: 1.9rem;
+        }
+        .name-card-dials .name-word > .name-word-parts > .name-structure-step:first-child {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline: 0;
+            margin: 0 auto;
         }
         /* the words stack one to a line, so a phrase's words stack too */
         .name-card-dials .name-word-group {
             display: contents;
         }
     }
-    .name-word {
+    .name-word,
+    .name-word-captioned {
         display: inline-flex;
         flex-direction: column;
         align-items: center;
     }
+    /* centered beside a taller + or -, the word would drop below the name's line */
+    .name-word-captioned {
+        align-self: flex-start;
+    }
     .name-word-meaning,
     .name-part-meaning {
-        min-height: 1.3em;
-        margin-block-end: 0.15rem;
+        min-height: var(--caption-height);
+        margin-block-end: var(--caption-gap);
         font: var(--text-small);
+        line-height: var(--caption-height);
         color: var(--color-text-muted);
     }
     .name-part-meaning {
@@ -1098,10 +1148,11 @@
     .name-word-parts.has-part-meanings .name-part-joint {
         margin-block-start: var(--caption-line);
     }
-    .name-word-parts.has-part-meanings .name-structure-step:not(.is-slot) {
+    .name-word-parts:is(.has-part-meanings, .has-word-meaning) .name-structure-step:not(.is-slot) {
         margin-block-start: calc(0.55em + var(--caption-line));
     }
-    .name-word-parts {
+    .name-word-parts,
+    .name-word-letters {
         display: inline-flex;
         align-items: center;
     }
@@ -1124,6 +1175,11 @@
         border: var(--step-border) solid transparent;
         border-radius: 50%;
         color: var(--color-text-muted);
+    }
+    /* it takes away the words before it, so it stands by them and leaves the word gap before the surname */
+    .name-word-parts > .name-structure-step:first-child:not(.is-slot) {
+        margin-inline-start: calc(0.15em - var(--name-word-gap));
+        margin-inline-end: var(--name-word-gap);
     }
     /* an empty slot keeps its plain dashes: the metal would fill the gaps */
     .name-structure-step.is-slot {
@@ -1149,9 +1205,8 @@
     .name-card-script {
         font: var(--text-script);
         margin: 0.5rem 0 0;
-    }
-    .name-card-script[data-script="high-drowic"] {
-        font-family: var(--font-high-drowic);
+        /* letters past the edge are not painted, so a word too long for a 320px phone breaks instead */
+        overflow-wrap: anywhere;
     }
     .name-card-script[data-script="dethek"] {
         font-family: var(--font-dethek);
@@ -1159,17 +1214,26 @@
     .name-card-script[data-script="iokharic"] {
         font-family: var(--font-iokharic);
     }
+    .name-card-script[data-script="thorass"] {
+        font-family: var(--font-thorass);
+    }
+    .name-card-script[data-script="celestial"] {
+        font-family: var(--font-celestial);
+    }
     /* metal lettering, guarded as the title's is */
     @supports (background-clip: text) or (-webkit-background-clip: text) {
         @media screen and (not (forced-colors: active)) {
             .name-card-script {
-                -webkit-text-stroke: var(--rune-stroke, 0);
                 background: var(--metal-rune);
                 /* a text shadow would paint over the clipped letters */
                 text-shadow: none;
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
+            }
+            /* hairline letters: the clear stroke widens what the metal shows through */
+            .name-card-script[data-script="celestial"] {
+                -webkit-text-stroke: 0.5px transparent;
             }
         }
     }
@@ -1242,7 +1306,8 @@
         font-weight: var(--weight-bold);
     }
     .name-sources-text,
-    .name-sources-from {
+    .name-sources-from,
+    .name-sources-lore {
         margin: 0;
     }
     .name-sources-from {
@@ -1302,9 +1367,15 @@
             height: 2.75rem;
         }
     }
+    /* joining letters and words cannot be chosen: gray, with no line under them */
     .name-part-joint {
         align-self: flex-start;
-        opacity: 0.85;
+        color: var(--color-text-muted);
+    }
+    /* a word with a lock: the clear line keeps its lock level with the others */
+    .name-part > .name-part-joint {
+        align-self: center;
+        border-block-end: 2px solid transparent;
     }
     /* the kept gold and the hover line need the plain border back, so the metal steps aside */
     .name-part.is-locked .name-part-text {
@@ -1312,7 +1383,7 @@
         border-block-end-color: var(--color-on-strong);
         border-image: none;
     }
-    .name-part.is-locked .name-part-lock {
+    .name-part.is-locked :is(.name-part-lock, .name-part-joint) {
         color: var(--color-on-strong);
     }
     /* after the locked state, which it overrides */
@@ -1677,13 +1748,20 @@
         opacity: 1;
         color: var(--color-text-muted);
     }
-    /* nothing sits beside the info button, so its word rises there, level with it */
+    /* the info button's word starts level with its start edge, so it rises clear of the lineage picker */
     .expanded-info {
         --button-word-x: 0;
     }
     .expanded-info .button-word {
-        inset-block-end: auto;
-        inset-inline-start: calc(100% + 0.2rem);
+        inset-inline-start: 0;
+    }
+    /* nothing sits beside the button, so the word rises there, level with it, where the screen has room: a word past
+       the edge widens the page even while hidden */
+    @media (min-width: 23rem) {
+        .expanded-info .button-word {
+            inset-block-end: auto;
+            inset-inline-start: calc(100% + 0.2rem);
+        }
     }
     @media (prefers-reduced-motion: reduce) {
         [data-word] {
@@ -2407,7 +2485,7 @@
         width: min(26rem, 92vw);
         max-height: 80vh;
     }
-    /* only when a surname can switch kinds */
+    /* only when a part can switch kinds */
     .part-picker-tabs {
         display: flex;
         gap: 0.5rem;
@@ -2843,6 +2921,33 @@
     .lore details details > summary {
         font-weight: var(--weight-regular);
     }
+    /* a link to a section stops with its heading below the top edge, so what comes before it shows where it is */
+    .lore details[id] {
+        scroll-margin-block-start: 20vh;
+    }
+    /* a gold band on the heading a link lands on; with reduced motion it does not fade */
+    .lore summary[data-glinting] {
+        border-radius: var(--radius);
+        animation: name-list-glint 1.5s ease-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .lore summary[data-glinting] {
+            animation: none;
+            background: color-mix(in srgb, var(--color-locked) 35%, transparent);
+        }
+    }
+    /* a link drawn as an icon button: its border comes from the base button rule */
+    .lore-back {
+        --button-word-x: 0;
+        height: 2rem;
+        margin-inline-start: auto;
+        text-decoration: none;
+    }
+    .lore-back .button-word {
+        inset-block-end: auto;
+        inset-inline-start: auto;
+        inset-inline-end: calc(100% + 0.5rem);
+    }
 
     /* --- Footer --- */
     .site-footer {
@@ -2872,6 +2977,10 @@
         padding: var(--space);
         background: var(--color-surface);
         border-block-start: var(--groove-height) solid var(--divider-line, transparent);
+    }
+    /* a text selection dragged over the banner stays in the page: the banner comes last, so it would take in the footer */
+    .site-frame:active ~ .cookie-banner {
+        pointer-events: none;
     }
     .cookie-banner p {
         margin: 0;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     createPublishedLookup,
     filterPartOptions,
+    generateForList,
     generateName,
     isSmallPool,
     LockedNameRolls,
@@ -47,8 +48,11 @@ describe("createPublishedLookup", () => {
         expect(findPublished("Aelara")).toEqual({});
     });
 
-    it("carries only the published name's sources", () => {
+    it("carries only the published name's sources, and its pronunciation when a source prints one", () => {
         expect(Object.keys(findPublished("Aelar").published)).toEqual(["sources"]);
+        const spoken = { pronunciation: "AT-ee-ah", pronunciationSource: "Book" };
+        const find = createPublishedLookup([{ text: "Atia", sources, meaning: "a meaning", ...spoken }]);
+        expect(find("atia")).toEqual({ published: { sources, ...spoken } });
     });
 });
 
@@ -95,6 +99,66 @@ describe("isSmallPool", () => {
     });
 });
 
+describe("generateForList", () => {
+    const named = (first, family) => ({
+        name: `${first} ${family}`,
+        parts: [
+            { key: "given", role: "first name", text: first, section: "given" },
+            { key: "s1", role: "space", text: " ", section: "given" },
+            { key: "family", role: "family name", text: family, section: "family" }
+        ]
+    });
+    const listed = [named("Fodoric", "Tiir")];
+
+    it("rolls past a first name the list has, whatever its family name and capitals", () => {
+        const rolls = [named("Fodoric", "Decirc"), named("fodoric", "Zulthind"), named("Avilda", "Tiir")];
+        expect(generateForList(() => rolls.shift(), listed).name).toBe("Avilda Tiir");
+    });
+
+    it("gives a repeat after a hundred rolls when no other first name comes", () => {
+        let count = 0;
+        const roll = () => named("Fodoric", String(++count));
+        expect(generateForList(roll, listed).name).toBe("Fodoric 100");
+    });
+
+    it("tells first names apart where the family name comes first", () => {
+        const familyFirst = (family, first) => {
+            const [given, space, last] = named(first, family).parts;
+            return { name: `${family} ${first}`, parts: [last, space, given] };
+        };
+        const rolls = [familyFirst("Wan", "Mai"), familyFirst("Lung", "Shui")];
+        expect(generateForList(() => rolls.shift(), [familyFirst("Lung", "Mai")]).name).toBe("Lung Shui");
+    });
+
+    it("compares the whole of a two-word first name", () => {
+        const twoWords = (first, second) => ({
+            name: `${first} ${second}`,
+            parts: [
+                { key: "g0", role: "first word", text: first, section: "given" },
+                { key: "s1", role: "space", text: " ", section: "given" },
+                { key: "g2", role: "second word", text: second, section: "given" }
+            ]
+        });
+        const rolls = [twoWords("ko", "hei"), twoWords("ko", "lin")];
+        expect(generateForList(() => rolls.shift(), [twoWords("ko", "hei")]).name).toBe("ko lin");
+    });
+
+    it("stops at a repeat of its own latest rolls, as the generator has already looked past them", () => {
+        const names = [named("Fodoric", "Tiir"), named("Fodoric", "Decirc")];
+        let count = 0;
+        const roll = () => names[count++ % names.length];
+        expect(generateForList(roll, listed).name).toBe("Fodoric Tiir");
+        expect(count).toBe(3);
+    });
+
+    it("rolls once when the locks keep the first name, since no other can come", () => {
+        let count = 0;
+        const roll = () => named("Fodoric", String(++count));
+        expect(generateForList(roll, listed, { keepsFirstName: true }).name).toBe("Fodoric 1");
+        expect(count).toBe(1);
+    });
+});
+
 describe("LockedNameRolls", () => {
     const rolls = () =>
         new LockedNameRolls(new Set(["given"]), { names: "Dragonborn names", what: "a dragonborn name" });
@@ -115,6 +179,14 @@ describe("LockedNameRolls", () => {
         expect(() => rolls().generate("masculine", locks, () => ({ name: "Arjhan" }))).toThrow(
             "Dragonborn names have no such part. Unlock it."
         );
+    });
+
+    it("refuses a gender the names are not offered in, saying which are: female and male unless told", () => {
+        const make = (sex) => ({ name: "Arjhan", sex });
+        expect(() => rolls().generate("neutral", {}, make)).toThrow("Dragonborn names are female or male. Choose one.");
+        expect(rolls().generate("feminine", {}, make).sex).toBe("female");
+        const kind = { names: "Bahamut names", what: "a Bahamut name", sexes: ["neutral", "female", "male"] };
+        expect(new LockedNameRolls(new Set(["given"]), kind).generate("neutral", {}, make).sex).toBe("neutral");
     });
 
     it("says what it could not make when every attempt breaks a rule", () => {

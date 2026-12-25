@@ -1,6 +1,6 @@
 // The cut items hold every lineage's names, so each generator passes the names of its own pool.
-import { METHOD, slotPart } from "./nameStructure.js?v=4.6.1";
-import { SEX, UNISEX } from "./species.js?v=4.6.1";
+import { METHOD, slotPart } from "./nameStructure.js?v=4.7.0";
+import { SEX, UNISEX } from "./species.js?v=4.7.0";
 
 export const VOWELS = "aeiouyàáâäåèéêëìíîïòóôöùúûü";
 // Every other letter of the name data; the data check fails on a letter in neither list.
@@ -14,9 +14,9 @@ const CONSONANT_RUNS = new RegExp(`[^${VOWELS}]+`, "g");
 const DIGRAPHS = new Set(["th", "sh", "ph", "ch", "kh", "gh", "rh", "lh", "wh", "zh"]);
 // Chosen: an opening keeps at least two letters; an ending always has its consonant and the vowel run after it.
 const SHORTEST_OPENING = 2;
-// Chosen: names with an apostrophe or hyphen are not cut (the tables supply apostrophe forms; a hyphen is no letter),
+// Chosen: names with an apostrophe, hyphen or space are not cut (the tables supply apostrophe forms; the others are no letters),
 // nor Common-form names (Moonwhisper), whose parts would be English, not the species' own language.
-const isCut = (name) => !/['-]/.test(name.text) && name.form !== "common";
+const isCut = (name) => !/['\s-]/.test(name.text) && name.form !== "common";
 
 function letterRuns(name) {
     const runs = [];
@@ -60,6 +60,27 @@ function cutSection(names) {
         }
     }
     return { openings: itemsOf(openings), endings: itemsOf(endings), joins: itemsOf(joins) };
+}
+
+const ONE_SYLLABLE = new RegExp(`^[^${VOWELS}']*[${VOWELS}]+[^${VOWELS}']*$`);
+
+/**
+ * The one-syllable words of published first names, for a lineage whose built names are two whole words: each name's
+ * first word an opening and its last an ending, a one-word name being both. Common-form names give none.
+ * @returns {{ openings: Object[], endings: Object[] }} items as cutPublishedNames gives them
+ */
+export function cutIntoWords(names) {
+    const openings = new Map();
+    const endings = new Map();
+    const add = (words, text, name) => {
+        if (ONE_SYLLABLE.test(text)) words.set(text, (words.get(text) || new Set()).add(name));
+    };
+    for (const { text } of names.filter((name) => name.form !== "common")) {
+        const words = text.toLowerCase().split(/[ -]/);
+        add(openings, words[0], text);
+        add(endings, words.at(-1), text);
+    }
+    return { openings: itemsOf(openings), endings: itemsOf(endings) };
 }
 
 /**
@@ -127,7 +148,7 @@ export class SplitComponents {
      * Components for a slot, each a part with up to five of the published names it was cut from (`from`, of
      * `fromTotal`) and their books (`sources`; `sourcesTotal` counts the books of all the names): openings for a
      * prefix slot, endings for a suffix slot. Endings follow gender (those of names published with it); Chosen: a
-     * neutral name uses only endings found on both female and male names; without a gender, every ending. Throws
+     * neutral name uses only the endings cut from both female and male names; without a gender, every ending. Throws
      * when there is none (ask hasComponentsFor first where that can happen).
      */
     componentsFor(slot, sex) {
@@ -184,15 +205,21 @@ export class SplitComponents {
 
     _endingsFor(sex) {
         if (!sex) return this.endings;
-        const sexes = (names) => new Set(names.flatMap((name) => sexesOf(this.names.get(name))));
-        if (sex === SEX.NEUTRAL) {
-            return this.endings.filter((item) => {
-                const given = sexes(item.from);
-                return given.has(SEX.FEMALE) && given.has(SEX.MALE);
-            });
-        }
+        if (sex === SEX.NEUTRAL) return this._endingsForUnisex();
+        return this._endingsFrom((name) => sexesOf(name).includes(sex));
+    }
+
+    _endingsForUnisex() {
+        return this.endings.filter((item) => {
+            const sexes = item.from.flatMap((name) => sexesOf(this.names.get(name)));
+            return sexes.includes(SEX.FEMALE) && sexes.includes(SEX.MALE);
+        });
+    }
+
+    /** The endings cut from a name the test accepts, each with only those names. */
+    _endingsFrom(accepts) {
         return this.endings
-            .map((item) => ({ text: item.text, from: item.from.filter((name) => sexes([name]).has(sex)) }))
+            .map((item) => ({ text: item.text, from: item.from.filter((name) => accepts(this.names.get(name))) }))
             .filter((item) => item.from.length);
     }
 }

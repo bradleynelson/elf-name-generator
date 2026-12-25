@@ -1,6 +1,6 @@
 // The spelling checks every generator applies to the words it builds. Each lineage gives its own limits and keep chance
 // (`SpellingRules`); the checks themselves live only here.
-import { VOWELS } from "./splitComponents.js?v=4.6.1";
+import { VOWELS } from "./splitComponents.js?v=4.7.0";
 
 const VOWEL_GROUP = new RegExp(`[${VOWELS}]+`, "gi");
 // Inferred: doubled letters are published (Barendd, Torunn), a letter three times in a row never is.
@@ -22,6 +22,12 @@ export const countSyllables = (word) => word.match(VOWEL_GROUP)?.length ?? 0;
 
 export const hasTripleLetter = (text) => TRIPLE_LETTER.test(text);
 
+// Chosen: two words built into one name differ ("Lei Lei" is no name the books print)
+const hasRepeatedWord = (text) => {
+    const words = text.split(" ");
+    return new Set(words).size < words.length;
+};
+
 /** Whether a word is within the rules' letter and syllable limits. */
 export function validateSpelling(word, rules) {
     const { minLetters = 0, maxLetters = Infinity, minSyllables = 0, maxSyllables = Infinity } = rules;
@@ -41,12 +47,16 @@ export const keepsLengthOnRoll = (rules, random) => (word) => !isLongWord(word, 
 export const keepsEveryLength = () => true;
 
 /**
- * The spelling of a built name: its parts' text when it has no apostrophe and no triple letter, is within the limits
- * and passes the length preference; else null.
+ * The spelling of a built name: its parts' text when it has no apostrophe, triple letter or repeated word, is within
+ * the limits and passes the length preference; else null.
  */
 export function validateBuiltName(parts, rules, keepsLength) {
     const text = parts.map((p) => p.text).join("");
     const isAcceptable =
-        !text.includes("'") && !hasTripleLetter(text) && validateSpelling(text, rules) && keepsLength(text);
+        !text.includes("'") &&
+        !hasTripleLetter(text) &&
+        !hasRepeatedWord(text) &&
+        validateSpelling(text, rules) &&
+        keepsLength(text);
     return isAcceptable ? text : null;
 }

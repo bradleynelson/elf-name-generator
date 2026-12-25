@@ -1,7 +1,7 @@
 // Node's test runner (`npm run test:release`).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatMutateRanges, mergeRerun, selectRerunMutants } from "./mutation-run.js";
+import { formatMutateRanges, mergeRerun, selectPart, selectRerunMutants } from "./mutation-run.js";
 
 const mutant = (status, start, end = start, { mutatorName = "BooleanLiteral", replacement = "false" } = {}) => ({
     status,
@@ -11,6 +11,19 @@ const mutant = (status, start, end = start, { mutatorName = "BooleanLiteral", re
 });
 const reportOf = (files) => ({
     files: Object.fromEntries(Object.entries(files).map(([file, list]) => [file, { mutants: list }]))
+});
+
+test("the parts of a split run share out every file once, the largest files spread over different parts", () => {
+    const sizes = { "small.js": 10, "large.js": 100, "medium.js": 60, "other.js": 50 };
+    assert.deepEqual(selectPart(sizes, "1/2"), ["large.js", "small.js"]);
+    assert.deepEqual(selectPart(sizes, "2/2"), ["medium.js", "other.js"]);
+    assert.deepEqual(selectPart(sizes, "1/1").sort(), Object.keys(sizes).sort());
+});
+
+test("a part that does not exist, or would have no files, is refused instead of running everything or nothing", () => {
+    for (const part of ["0/2", "3/2", "2", "a/b", "1/0", "2/3"]) {
+        assert.throws(() => selectPart({ "a.js": 1 }, part), new RegExp(`No part ${part} `), part);
+    }
 });
 
 test("timeouts and worker crashes are picked for the rerun, as whole-line ranges", () => {
