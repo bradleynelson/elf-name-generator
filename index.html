@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Faerûn Name Generator | Elf, Dwarf, Orc and Dragonborn Names from the Forgotten Realms</title>
+        <title>Faerûn Name Generator | Elf, Dwarf, Human, Orc and Dragonborn Names from the Forgotten Realms</title>
         <meta
             name="description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -19,7 +19,7 @@
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Faerûn Name Generator" />
         <meta property="og:url" content="https://espruar.com/" />
-        <meta property="og:title" content="Faerûn Name Generator: Elf, Dwarf, Orc and Dragonborn Names" />
+        <meta property="og:title" content="Faerûn Name Generator: Elf, Dwarf, Human, Orc and Dragonborn Names" />
         <meta
             property="og:description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -34,44 +34,50 @@
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="preload" href="fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="preload" href="fonts/dalelands-uncial.otf" as="font" type="font/otf" crossorigin />
-        <link rel="preload" href="fonts/espruar.otf" as="font" type="font/otf" crossorigin />
-        <link rel="stylesheet" href="style.css?v=4.6.1" />
+        <link rel="preload" href="fonts/espruar.ttf" as="font" type="font/ttf" crossorigin />
+        <link rel="stylesheet" href="style.css?v=4.7.0" />
         <!-- fetch modules in parallel rather than one import at a time -->
-        <link rel="modulepreload" href="js/app.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/analytics.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/favorites.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/ui.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/dom.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/messages.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/nameLists.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/nameListsView.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/random.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/builtNames.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/spelling.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/nameTables.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/PublishedFirstNames.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/species.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/speciesData.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/OrcNameGenerator.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/orcLineages.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/DragonbornNameGenerator.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/BahamutNameGenerator.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/dragonbornLineages.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.6.1" />
-        <link rel="modulepreload" href="js/core/generators.js?v=4.6.1" />
-        <link rel="preload" href="data/elfNames.json?v=4.6.1" as="fetch" crossorigin />
-        <link rel="preload" href="data/dwarfNames.json?v=4.6.1" as="fetch" crossorigin />
-        <link rel="preload" href="data/orcNames.json?v=4.6.1" as="fetch" crossorigin />
-        <link rel="preload" href="data/dragonbornNames.json?v=4.6.1" as="fetch" crossorigin />
+        <link rel="modulepreload" href="js/app.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/analytics.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/favorites.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/ui.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/dom.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/lore.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/messages.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/nameLists.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/nameListsView.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/random.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/builtNames.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/spelling.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/nameTables.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/FirstNamePools.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/PublishedFirstNames.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/nameStructure.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/species.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/speciesData.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/OrcNameGenerator.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/orcLineages.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/DragonbornNameGenerator.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/BahamutNameGenerator.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/HumanNameGenerator.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/PeoplesFirstNames.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/humanLineages.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/dragonbornLineages.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.7.0" />
+        <link rel="modulepreload" href="js/core/generators.js?v=4.7.0" />
+        <link rel="preload" href="data/elfNames.json?v=4.7.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/dwarfNames.json?v=4.7.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/humanNames.json?v=4.7.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/orcNames.json?v=4.7.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/dragonbornNames.json?v=4.7.0" as="fetch" crossorigin />
         <script type="application/ld+json">
             {
                 "@context": "https://schema.org",
@@ -112,6 +118,16 @@
                     stroke-width="2.4"
                     stroke-linecap="round"
                     d="M4 4l16 16M20 4L4 20"
+                />
+            </symbol>
+            <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+                <path
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 19V5M5.5 11.5L12 5l6.5 6.5"
                 />
             </symbol>
             <symbol id="icon-plus" viewBox="0 0 24 24">
@@ -229,7 +245,7 @@
             </header>
 
             <main id="main" class="page">
-                <section class="name-card" aria-labelledby="nameText">
+                <section class="name-card" id="nameCard" tabindex="-1" aria-labelledby="nameText">
                     <div class="name-card-controls">
                         <form class="name-picker" id="namePicker">
                             <span>I want to make a</span>
@@ -275,16 +291,17 @@
                                 aria-controls="expandedDrawer"
                                 data-word="How It Works"
                             >
-                                <svg><use href="#icon-info" /></svg>
+                                <svg aria-hidden="true"><use href="#icon-info" /></svg>
                                 <span class="button-word">How It Works</span>
                             </button>
                         </div>
                         <div class="drawer" id="expandedDrawer" inert>
                             <div class="drawer-clip">
                                 <p class="expanded-hint" id="expandedHint">
-                                    Wild Magic Mode expands the pool of name components by extracting them from
-                                    published names and incorporating additional naming tables where available, all
-                                    while preserving lore accuracy.
+                                    Wild Magic Mode taps into the raw magic of the Weave to conjure more naming
+                                    possibilities. Where available, it draws upon components extracted from published
+                                    names, additional naming tables, and names of unspecified gender, all while
+                                    remaining grounded in published lore.
                                 </p>
                             </div>
                         </div>
@@ -576,7 +593,7 @@
                                 aria-disabled="true"
                                 data-word="Save"
                             >
-                                <svg><use href="#icon-bookmark" /></svg>
+                                <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
                                 <span class="button-word">Save</span>
                             </button>
                             <button
@@ -587,7 +604,7 @@
                                 aria-disabled="true"
                                 data-word="Copy"
                             >
-                                <svg><use href="#icon-copy" /></svg>
+                                <svg aria-hidden="true"><use href="#icon-copy" /></svg>
                                 <span class="button-word">Copy</span>
                             </button>
                         </span>
@@ -595,7 +612,7 @@
                     <div class="message-slot" id="cardMessage"></div>
 
                     <details class="name-card-sources">
-                        <summary id="nameSourcesSummary">Name Meanings and Sources</summary>
+                        <summary id="nameSourcesSummary">Name Origins &amp; Sources</summary>
                         <div class="name-sources" id="nameSources"></div>
                     </details>
                 </section>
@@ -707,7 +724,7 @@
                                 data-word="Sort &amp; filter"
                                 hidden
                             >
-                                <svg><use href="#icon-filter" /></svg>
+                                <svg aria-hidden="true"><use href="#icon-filter" /></svg>
                                 <span class="button-word">Sort &amp; filter</span>
                             </button>
                         </span>
@@ -740,7 +757,7 @@
                     <ul class="name-list favorites-list" id="favoritesList"></ul>
                 </section>
 
-                <section class="lore" aria-labelledby="loreTitle">
+                <section class="lore" id="lore" aria-labelledby="loreTitle">
                     <h2 id="loreTitle">Etymology &amp; Realmslore</h2>
                     <details>
                         <summary>Sources and Canon</summary>
@@ -775,6 +792,385 @@
                         </p>
                     </details>
                     <details>
+                        <summary>Naming Methodology</summary>
+                        <details>
+                            <summary>Name Origins &amp; Sources</summary>
+                            <p>
+                                This generator draws from published naming tables, documented character names, and
+                                established naming conventions. Where available, each name component is accompanied by
+                                its meaning, pronunciation, and source.
+                            </p>
+                            <p>
+                                Where published material provides naming examples but does not explicitly document
+                                naming conventions, the generator draws on observed patterns in those names. These
+                                patterns inform how names are generated but should not be interpreted as established
+                                rules of Realmslore.
+                            </p>
+                            <p>
+                                If a constructed name matches that of a published character, it is flagged accordingly.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Wild Magic Mode</summary>
+                            <p>
+                                Toggling on Wild Magic Mode taps into the raw magic of the Weave to conjure more naming
+                                options by drawing from additional naming tables, extracting components from published
+                                names, and incorporating names of undocumented gender, where available.
+                            </p>
+                            <p>
+                                Components extracted from published names do not necessarily have documented meanings.
+                            </p>
+                            <p>
+                                Some lineages have relatively few published names, so names may repeat more frequently.
+                                Wild Magic Mode provides additional variety for these lineages. It is unavailable for
+                                the Dragonborn of Bahamut, whose names are built directly from Draconic vocabulary.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Gender</summary>
+                            <p>
+                                Names and components that a source identifies as masculine or feminine are used only for
+                                that gender, with one exception: a female drow name may occasionally use a masculine
+                                component. Names published for both can appear for either.
+                            </p>
+                            <p>
+                                Many published names have no documented gender. Because undocumented is not the same as
+                                unisex, these names appear only with Wild Magic Mode on, where they can be generated for
+                                either gender. Duergar are the exception: one source states that their names do not
+                                differ by gender, so their names of undocumented gender are always available for both.
+                            </p>
+                            <p>
+                                A separate unisex option is offered for elves, duergar and the Dragonborn of Bahamut.
+                                Elven and Bahamut names can be built from components that do not imply a gender; duergar
+                                names come from those available for both. This is the generator’s choice, not a rule
+                                stated in the sources.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Saved Names</summary>
+                            <p>
+                                As research continues, a name or component may be removed, for example because its
+                                source proves not to be canonical to the Forgotten Realms or setting-neutral. Names you
+                                have already saved will still open, but a removed component is no longer offered, so it
+                                cannot be chosen again once replaced.
+                            </p>
+                        </details>
+                    </details>
+                    <details>
+                        <summary>Faerûn (Pronunciation &amp; Etymology)</summary>
+                        <p>
+                            The original <cite>Forgotten Realms Campaign Set</cite> (1e) gives the pronunciation as
+                            FAY&#8239;·&#8239;er&#8239;·&#8239;OON and explains that the name meant “home” in a now-lost
+                            human language. The <cite>Forgotten Realms Campaign Setting</cite> (2e) and
+                            <cite>Complete Starter Set</cite> (2e) give the pronunciation as fay&#8239;·&#8239;ROON. Ed
+                            Greenwood, creator of the Forgotten Realms,
+                            <a
+                                href="https://x.com/TheEdVerse/status/1078840755031076864"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                >personally pronounces it FAY&#8239;·&#8239;er&#8239;·&#8239;ROON</a
+                            >.
+                        </p>
+                        <p>
+                            However you pronounce it, you’re in good company. Greenwood has noted that
+                            <a
+                                href="https://x.com/TheEdVerse/status/1650527219716956161"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                >many inhabitants of Faerûn say “Fay-run”</a
+                            >
+                            and that
+                            <a
+                                href="https://x.com/TheEdVerse/status/1448471277266776065"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                >pronunciation varies across the Realms</a
+                            >.
+                        </p>
+                    </details>
+                    <details id="lore-aasimar">
+                        <summary>Aasimar</summary>
+                        <p>
+                            Aasimar are mortals of celestial heritage, most commonly born to human parents. Rather than
+                            having distinct naming traditions of their own, aasimar typically follow those of the
+                            cultures in which they are raised (<cite>Volo’s Guide to Monsters</cite>, 5e). Some take a
+                            more celestial-sounding name when they reach adulthood (<cite>Races of Destiny</cite>,
+                            3.5e).
+                        </p>
+                        <p>
+                            To generate an aasimar name, select the species and lineage that best reflects your
+                            character’s parentage.
+                        </p>
+                    </details>
+                    <details id="lore-dragonborn">
+                        <summary>Dragonborn</summary>
+                        <p>
+                            Dragonborn have two distinct naming traditions: those of the dragonborn who came to Faerûn
+                            from Abeir (Tymantheran) and those reborn through Bahamut’s blessings.
+                        </p>
+                        <details>
+                            <summary>Tymantheran (Vayemniri)</summary>
+                            <p>
+                                Originally from Abeir, the dragonborn of Tymanther established their nation in Faerûn
+                                following the Spellplague (<cite>Forgotten Realms Campaign Guide</cite>, 4e). They call
+                                themselves <i>Vayemniri</i> (“Ash-Marked Ones”) in Draconic, a name derived from the
+                                ancestral tale of the Crippled Mountain (<cite
+                                    ><a
+                                        href="https://erinmevans.com/lonely-planet-vayemniri-or-more-draconic-for-you/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >Lonely Planet Vayemniri</a
+                                    ></cite
+                                >, 2015).
+                            </p>
+                            <p>
+                                Clan identity is central to their culture; therefore, the clan name is placed first as a
+                                mark of honor (<cite>Player’s Handbook</cite>, 5e). Personal names are provided at
+                                birth. A clan may encompass several distinct bloodlines, whose members share allegiance
+                                but not necessarily ancestry (<cite
+                                    ><a
+                                        href="https://erinmevans.com/on-playing-a-dragonborn-in-the-forgotten-realms-part-1/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >On Playing a Dragonborn in the Forgotten Realms: Part 1</a
+                                    ></cite
+                                >, 2015).
+                            </p>
+                            <p>
+                                A dragonborn’s full name consists of their clan name, personal name, the parent
+                                belonging to their clan, and the ancestor from whom their bloodline descends:
+                            </p>
+                            <p>
+                                <i>Clan name + personal name, son/daughter of parent, of the line of ancestor.</i>
+                            </p>
+                            <p>
+                                The full name is reserved for introductions among dragonborn. When introducing
+                                themselves to other peoples, dragonborn give their personal name alone or, more
+                                formally, their clan name followed by their personal name (<cite
+                                    ><a
+                                        href="https://erinmevans.com/on-playing-a-dragonborn-in-the-forgotten-realms-part-1/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >On Playing a Dragonborn in the Forgotten Realms: Part 1</a
+                                    ></cite
+                                >, 2015). Dragonborn exiled from their clan lose their clan name, which is replaced by
+                                the epithet <i>thrikominaki</i> (“no name”) (<cite
+                                    ><a
+                                        href="https://erinmevans.com/lonely-planet-vayemniri-or-more-draconic-for-you/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >Lonely Planet Vayemniri</a
+                                    ></cite
+                                >, 2015).
+                            </p>
+                            <p>
+                                This generator draws from published personal and clan names. To create a full name, add
+                                a parent and ancestral line of your own.
+                            </p>
+                            <p>
+                                Dragonborn are often defined by their draconic ancestry: chromatic (black, blue, green,
+                                red, white), metallic (brass, bronze, copper, gold, silver), and gem (amethyst, crystal,
+                                emerald, sapphire, topaz) (<cite>Fizban’s Treasury of Dragons</cite>, 5e); however, no
+                                published naming conventions distinguish between them.
+                            </p>
+                            <p>
+                                With fewer than 100 documented personal names per gender, names may repeat more
+                                frequently.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Dragonborn of Bahamut (Ux Bahamuti)</summary>
+                            <p>
+                                The Dragonborn of Bahamut are members of other races transformed through the Rite of
+                                Rebirth. Most adopt a new Draconic name reflecting their character or identity. Many
+                                append <i>tibur</i> (“born as”), followed by their original race, birth name, or both.
+                                Some retain their birth name followed by <i>ux Bahamuti</i> (“dragonborn”) (<cite
+                                    >Races of the Dragon</cite
+                                >, 3.5e).
+                            </p>
+                            <p>
+                                Names are constructed using the Draconic vocabulary published in
+                                <cite>Races of the Dragon</cite>. In honor of the Platinum Dragon, many incorporate
+                                <i>ux</i> (“platinum”), as in Benesvelk ux Thurirl and Ux Caex. Words may also be
+                                compounded, as in Vythjhank (“steel hammer”).
+                            </p>
+                            <p>
+                                The generator produces only the adopted Draconic name, omitting references to birth
+                                identity and titles commemorating accomplishments, such as <i>fintir</i> (“slayer of”)
+                                and <i>tiathar</i> (added for a spawn of Tiamat). To retain a birth name instead, choose
+                                a different species to generate a name, then append the <i>ux Bahamuti</i> moniker.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Draconic &amp; Iokharic</summary>
+                            <p>
+                                The dragonborn of Tymanther speak their own dialect of Draconic, which developed during
+                                their history on Abeir. Tymantheran is softer and slightly more nasal than the Classical
+                                Draconic spoken by true dragons, with some syllables elongated. Differences also appear
+                                in vocabulary and spelling, such as the Tymantheran <i>thrik</i> (“no”) and its
+                                Classical Draconic counterpart, <i>thric</i> (<cite
+                                    ><a
+                                        href="https://erinmevans.com/a-draconic-primer/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >A Draconic Primer</a
+                                    ></cite
+                                >, 2013).
+                            </p>
+                            <p>
+                                Dragonborn names are displayed in Iokharic, the script of dragons. See
+                                <a href="#lore-script-iokharic">Languages &amp; Scripts</a> for more about Draconic and
+                                Iokharic.
+                            </p>
+                        </details>
+                    </details>
+                    <details id="lore-dwarves">
+                        <summary>Dwarves (Stout Folk)</summary>
+                        <p>
+                            <cite>Races of Faerûn</cite> (3e) identifies shield dwarves (mountain or northern), gold
+                            dwarves (hill or southern), wild dwarves (jungle or <i>dur Authalar</i>), duergar (dark or
+                            gray), urdunnir (deep or orecutter), and arctic dwarves (Inugaakalikurit). The latter two
+                            are rare, so this generator focuses on the first four. While they share a common ancestry,
+                            their naming traditions reflect cultural and societal differences.
+                        </p>
+                        <p>
+                            Unlike elves, who traditionally bear unique names, dwarves pass their names down through
+                            generations. A dwarf’s first name is traditionally bestowed by a clan elder and belongs to
+                            the clan rather than the individual (<cite>Player’s Handbook</cite>, 5e). As such, this
+                            generator uses published first names by default. Only a handful of published dwarf names are
+                            given for both men and women, and the <cite>Races of Stone</cite> tables mark every name
+                            male or female by its suffix, so this generator has no unisex option for dwarves. Duergar
+                            are an exception, explained below.
+                        </p>
+                        <p>
+                            Among dwarves it is more common to use one’s clan name, as in Dorn Bladebite. A dwarf who is
+                            clanless or outlawed, or who wants to hide their clan, may use a kingdom name instead, as in
+                            Dorn of the Deep Realm (<cite>Dwarves Deep</cite>, 2e). Wild dwarves have no clans.
+                        </p>
+                        <p>
+                            To tell apart dwarves who share a name, shield and gold dwarves add phrases: a personal
+                            qualifier such as “the Younger” or “Hammerhand”; their ancestry, as “son of” or “daul of”
+                            (daughter of) a notable ancestor, or “blood of” for the most famous heroes and rulers; and
+                            the kingdom or hold they come from. These can be strung together (<cite>Dwarves Deep</cite>,
+                            2e). Some generated names include such a phrase, and the + button beside a name adds one.
+                            Places come from published Realms sources, such as “of Gauntlgrym”.
+                        </p>
+                        <p>
+                            With Wild Magic Mode on, first names may also be constructed using the dwarven name tables
+                            in
+                            <cite>Races of Stone</cite> (3.5e), first published in <cite>Dragon</cite> #261: a prefix
+                            and a suffix, each with its own meaning. The suffixes differ between masculine and feminine
+                            names.
+                        </p>
+                        <details>
+                            <summary>Shield Dwarves</summary>
+                            <p>
+                                Shield dwarves are the mountain dwarves of the north. <cite>Dwarves Deep</cite> (2e)
+                                prints a northern list of names and clans for them, and no name in it also appears in
+                                the southern list used for gold dwarves. This generator uses published names and clans,
+                                favoring those the sources tie to shield dwarves, but names and clans with no sourced
+                                ties to either lineage can appear for both.
+                            </p>
+                            <p>
+                                The shield dwarves of Earthfast, a mountain city in Impiltur (<cite>Dwarves Deep</cite>,
+                                2e; <cite>Champions of Valor</cite>, 3.5e), regard their parents as heroes and take
+                                their father’s or mother’s name preceded by “mac,” meaning “son or daughter of,” as in
+                                mac Hilda (<cite>Boltsmelter’s Book</cite>, 5e). Shield dwarf surnames occasionally
+                                follow this tradition, using “mac” followed by a published first name in place of a clan
+                                name. Select Earthfast from the surname list to specifically generate names in this
+                                form.
+                            </p>
+                            <p>
+                                As mentioned above, shield dwarf names can also carry added phrases: an epithet, such as
+                                <i>Helva Hammerhand Orothiar</i>; a parent, such as
+                                <i>Helva Orothiar, daul of Reginald</i> (not available with Earthfast surnames); an
+                                ancestor, such as <i>Helva Orothiar, blood of Stonesmith</i>; or a place, such as
+                                <i>Helva Orothiar, of Gauntlgrym</i>. Dwarves may string several phrases together, such
+                                as <i>Helva Hammerhand Orothiar, daul of Reginald, blood of Stonesmith</i> (<cite
+                                    >Dwarves Deep</cite
+                                >, 2e), but this generator adds only one to a shield dwarf name.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Gold Dwarves</summary>
+                            <p>
+                                Gold dwarves are the hill dwarves of the south. <cite>Dwarves Deep</cite> (2e) prints a
+                                southern list of names and clans for them, separate from the northern list used for
+                                shield dwarves. This generator favors the names and clans the sources tie to gold
+                                dwarves; similarly, names and clans with no sourced ties to either lineage can appear
+                                for both.
+                            </p>
+                            <p>
+                                Gold dwarves place particular importance on ancestry and social standing, maintaining
+                                genealogies that span thousands of years. As a result, their names tend to be longer and
+                                more elaborate than those of other dwarves (<cite>Dwarves Deep</cite>, 2e).
+                            </p>
+                            <p>
+                                Gold dwarves live in the Great Rift, the Deep Realm and the Deep Lands beneath the
+                                Shaar, so “of the Deep Realm” suits them well. To reflect their longer names, this
+                                generator lets a gold dwarf name carry up to two of the phrases described above. That
+                                limit is this generator’s choice, not a rule the sources state:
+                                <cite>Dwarves Deep</cite>’s own example of a full gold name carries four.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Wild Dwarves</summary>
+                            <p>
+                                Wild dwarves inhabit the jungles of Faerûn. Unlike other dwarves, they do not organize
+                                themselves into clans, instead considering themselves one extended family,
+                                <i>dur Authalar</i>, meaning “the People” (<cite>Dwarves Deep</cite>, 2e).
+                            </p>
+                            <p>
+                                Only 51 wild dwarf names are documented (25 male and 26 female), so this generator draws
+                                on those alone: with Wild Magic Mode on, new names are made only from pieces of them,
+                                never from the dwarven name tables. In keeping with their traditions, no clan name is
+                                assigned.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Duergar</summary>
+                            <p>
+                                Duergar, also known as gray dwarves or dark dwarves, descend from the shield dwarves of
+                                Clan Duergar, who were enslaved by mind flayers for thousands of years. Following their
+                                liberation, they established their own kingdoms in the Underdark, developing distinct
+                                cultural, linguistic, and religious traditions (<cite>Races of Faerûn</cite>, 3e).
+                            </p>
+                            <p>
+                                Unlike surface dwarves, duergar make no distinction between masculine and feminine names
+                                according to <cite>Dragon</cite> #281, a setting-neutral source. This generator
+                                therefore treats names from that article as unisex, along with published duergar names
+                                whose gender is unspecified.
+                            </p>
+                            <p>
+                                However, a distinction can be observed in published Forgotten Realms names: most
+                                feminine names end in “a,” while masculine names do not (<cite>Underdark</cite>, 3.5e;
+                                <cite>Waterdeep: Dungeon of the Mad Mage</cite>, 5e). Due to this observed naming
+                                pattern, names with a known gender are reserved for that gender.
+                            </p>
+                            <p>
+                                With Wild Magic Mode on, first names may also be constructed using the prefixes and
+                                suffixes from <cite>Dragon</cite> #281, each with its own meaning. The same components
+                                are used regardless of gender.
+                            </p>
+                            <p>
+                                Duergar may identify themselves by paternal ancestry using “Than,” meaning “child of,”
+                                as in Sturgor Than Udubyr (<cite>Dragon</cite> #281). They also favor surnames
+                                reflecting their professions and craftsmanship (<cite>Underdark</cite>, 3.5e). This
+                                generator uses only published duergar clan names.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Dethek</summary>
+                            <p>
+                                Dwarvish is written in Dethek, the dwarven runic script (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e). All dwarven names are displayed in Dethek. See
+                                <a href="#lore-script-dethek">Languages &amp; Scripts</a> for more about the dwarven
+                                alphabet.
+                            </p>
+                        </details>
+                    </details>
+                    <details id="lore-elves">
                         <summary>Elves (Tel’Quessir)</summary>
                         <p>
                             The elves of Faerûn include the surface elves and the drow, who share a common ancestry. The
@@ -792,14 +1188,7 @@
                             Every elf has a family name, often translated into Common (<cite>Player’s Handbook</cite>,
                             5e).
                         </p>
-                        <p>
-                            With Wild Magic Mode on, some prefixes and suffixes are instead the start or end of a
-                            documented name; their meanings are unknown.
-                        </p>
-                        <p>
-                            No two elves share a name except by choice (<cite>The Complete Book of Elves</cite>, 2e). If
-                            a generated name matches that of a published character, it is flagged so you know.
-                        </p>
+                        <p>No two elves share a name except by choice (<cite>The Complete Book of Elves</cite>, 2e).</p>
                         <details>
                             <summary>Surface Elves</summary>
                             <p>
@@ -862,13 +1251,13 @@
                         <details>
                             <summary>Espruar</summary>
                             <p>
-                                Espruar is the elven alphabet of Faerûn, the script elves use to write their languages
-                                (<cite>Forgotten Realms Campaign Setting</cite>, 3e). It is an alphabet, not a language.
-                            </p>
-                            <p>
-                                Under each name, the same letters are shown in an Espruar font. This is a
-                                letter-for-letter transcription, not a translation. Drow names are shown in the High
-                                Drowic font instead.
+                                Elven languages are written in Espruar, the elven alphabet (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e). Drow names are also displayed in Espruar, as the drow adopted it (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e; <cite>Forgotten Realms Player’s Guide</cite>, 4e). See
+                                <a href="#lore-script-espruar">Languages &amp; Scripts</a> for more about the elven
+                                alphabet.
                             </p>
                         </details>
                         <details>
@@ -880,143 +1269,381 @@
                                 brilliant red after accumulating more than 3,000 years’ worth (<cite
                                     >Cormanthyr: Empire of the Elves</cite
                                 >
-                                (1998), p. 153).
+                                , 2e).
                             </p>
                         </details>
                     </details>
-                    <details>
-                        <summary>Dwarves (Stout Folk)</summary>
+                    <details id="lore-humans">
+                        <summary>Humans</summary>
                         <p>
-                            <cite>Races of Faerûn</cite> (3e) identifies shield dwarves (mountain or northern), gold
-                            dwarves (hill or southern), wild dwarves (jungle or <i>Dur Authalar</i>), duergar (dark or
-                            gray), urdunnir (deep or orecutter), and arctic dwarves (Inugaakalikurit). The latter two
-                            are rare, so this generator focuses on the first four. While they share a common ancestry,
-                            their naming traditions reflect cultural and societal differences.
+                            Humans are among the most culturally and linguistically diverse peoples of Faerûn, with
+                            naming traditions that vary considerably across the Realms. Regions sharing a common
+                            language tend to share naming conventions (<cite>Forgotten Realms Campaign Setting</cite>,
+                            3e). This generator supports nineteen of the best-documented human lineages, alongside a
+                            broader Faerûnian option. Some lineages encompass multiple peoples whose published names may
+                            be used together.
                         </p>
                         <p>
-                            Unlike elves, who traditionally bear unique names, dwarves pass their names down through
-                            generations. A dwarf’s first name is traditionally bestowed by a clan elder and belongs to
-                            the clan rather than the individual (<cite>Player’s Handbook</cite>, 5e). As such, this
-                            generator uses published first names by default, each shown with the book it comes from.
-                            Only three published dwarf names are given for both men and women, and the
-                            <cite>Races of Stone</cite> tables mark every name male or female by its suffix, so dwarf
-                            names here are female or male, with no unisex option.
+                            Not all humans of the Realms use family names (<cite>Forgotten Realms Campaign Setting</cite
+                            >, 3e). Bedine and Ulutiun names are generated without family names, while Kozakuran and
+                            Shou names place the family name first. For other lineages, a family name can be added or
+                            removed using the + and − buttons.
                         </p>
                         <p>
-                            Among dwarves it is more common to use one’s clan name, as in Dorn Bladebite. A dwarf who is
-                            clanless or outlawed, or who wants to hide their clan, may use a kingdom name instead, as in
-                            Dorn of the Deep Realm (<cite>Dwarves Deep</cite>, 2e). Wild dwarves have no clans.
-                        </p>
-                        <p>
-                            To tell apart dwarves who share a name, shield and gold dwarves add phrases: a personal
-                            qualifier such as “the Younger” or “Hammerhand”; their ancestry, as “son of” or “daul of”
-                            (daughter of) a notable ancestor, or “blood of” for the most famous heroes and rulers; and
-                            the kingdom or hold they come from. These can be strung together (<cite>Dwarves Deep</cite>,
-                            2e). About one name in ten gets such a phrase here, and the + button beside a name adds one.
-                            Places come from published Realms sources, such as “of Gauntlgrym”.
-                        </p>
-                        <p>
-                            With Wild Magic Mode on, first names may also be constructed using the dwarven name tables
-                            in
-                            <cite>Races of Stone</cite> (3.5e), first published in <cite>Dragon</cite> #261: a prefix
-                            and a suffix, each with its own meaning. The suffixes differ between masculine and feminine
-                            names. Some prefixes and suffixes are instead the start or end of a documented name; their
-                            meanings are unknown. If a constructed name matches that of a published character, it is
-                            flagged so you know.
+                            With Wild Magic Mode on, where a lineage encompasses multiple peoples, components are drawn
+                            from a single people to preserve their observed naming patterns.
                         </p>
                         <details>
-                            <summary>Shield Dwarves</summary>
+                            <summary>Faerûnian</summary>
                             <p>
-                                Shield dwarves are the mountain dwarves of the north. <cite>Dwarves Deep</cite> (2e)
-                                prints a northern list of names and clans for them, and no name in it also appears in
-                                the southern list used for gold dwarves. This generator uses published names and clans,
-                                favoring those the sources tie to shield dwarves, but names and clans with no sourced
-                                ties to either lineage can appear for both.
+                                Despite being the most popular playable species and the most extensively represented in
+                                published Forgotten Realms material, humans present a unique naming challenge: most
+                                published human names lack a documented lineage.
                             </p>
                             <p>
-                                Shield dwarf names take the phrases described above, up to one per name. That limit is
-                                this generator’s choice, not a rule the sources state.
+                                Drawing inspiration from the “Faerûnian Names” section of the
+                                <cite>Forgotten Realms Campaign Setting</cite> (3e), Faerûnian is a general lineage
+                                created for this generator. It draws from published human names of unspecified heritage
+                                and their observed naming patterns, representing the diversity of human names across the
+                                Realms rather than a distinct cultural or ethnic tradition. These names are maintained
+                                separately from the other lineages, although some names are shared.
                             </p>
                         </details>
                         <details>
-                            <summary>Gold Dwarves</summary>
+                            <summary>Aglarondan</summary>
                             <p>
-                                Gold dwarves are the hill dwarves of the south. <cite>Dwarves Deep</cite> (2e) prints a
-                                southern list of names and clans for them, separate from the northern list used for
-                                shield dwarves. This generator favors the names and clans the sources tie to gold
-                                dwarves; similarly, names and clans with no sourced ties to either lineage can appear
-                                for both.
-                            </p>
-                            <p>
-                                Gold dwarves place particular importance on ancestry and social standing, maintaining
-                                genealogies that span thousands of years. As a result, their names tend to be longer and
-                                more elaborate than those of other dwarves (<cite>Dwarves Deep</cite>, 2e).
-                            </p>
-                            <p>
-                                Gold dwarves live in the Great Rift, the Deep Realm and the Deep Lands beneath the
-                                Shaar, so “of the Deep Realm” suits them well. To reflect their longer names, this
-                                generator lets a gold dwarf name carry up to two of the phrases described above. That
-                                limit is this generator’s choice, not a rule the sources state:
-                                <cite>Dwarves Deep</cite>’s own example of a full gold name carries four.
+                                The Aglarondans inhabit the realm of Aglarond, where humans and half-elves share power
+                                (<cite>Spellbound</cite>, 2e). Published Aglarondan names include Folcoerr, Lynneth, and
+                                Dulsaer (<cite>Forgotten Realms Campaign Setting</cite>, 3e).
                             </p>
                         </details>
                         <details>
-                            <summary>Wild Dwarves</summary>
+                            <summary>Bedine</summary>
                             <p>
-                                Wild dwarves inhabit the jungles of Faerûn. Unlike other dwarves, they do not organize
-                                themselves into clans, instead considering themselves one extended family,
-                                <i>dur Authalar</i>, meaning “the People” (<cite>Dwarves Deep</cite>, 2e).
+                                The Bedine are the nomadic peoples of the Anauroch desert. They traditionally do not use
+                                surnames. When two members of a tribe share a name, the elders may distinguish them with
+                                a nickname or a designation such as “son of” or “wife of” (<cite>Anauroch</cite>, 2e).
                             </p>
                             <p>
-                                Only 52 wild dwarf names are documented (26 male and 26 female), so this generator draws
-                                on those alone: with Wild Magic Mode on, new names are made only from pieces of them,
-                                never from the dwarven name tables. In keeping with their traditions, no clan name is
-                                assigned.
+                                Most published feminine names end in “-a,” as in Aisha and Ruha, while masculine names
+                                rarely do.
                             </p>
                         </details>
                         <details>
-                            <summary>Duergar</summary>
+                            <summary>Calishite</summary>
                             <p>
-                                Duergar, also known as gray dwarves, descend from the shield dwarves of Clan Duergar,
-                                who were enslaved by mind flayers for thousands of years. Following their liberation,
-                                they established their own kingdoms in the Underdark, developing distinct cultural,
-                                linguistic and religious traditions (<cite>Races of Faerûn</cite>, 3e).
+                                Traditional Calishite names identify the individual, their parent, and their family. A
+                                daughter uses <i>yr</i> (“daughter of”) before her mother’s name, while a son typically
+                                uses <i>yn</i> (“son of”) before his father’s name. The family name is preceded by
+                                <i>el</i> or <i>al</i> (“of the family”), as in Ariana yr Tora el Bakran (<cite
+                                    >Empires of the Shining Sea</cite
+                                >, 2e).
                             </p>
                             <p>
-                                Unlike surface dwarves, duergar make no distinction between masculine and feminine name
-                                elements in their published naming tables (<cite>Dragon</cite> #281). With Wild Magic
-                                Mode on, first names may be constructed using prefixes and suffixes from these tables,
-                                each with its own meaning.
+                                Most published Calishite names follow a simpler first and family name structure. Names
+                                beginning with “A” or “Ha” are particularly common, while “ah” sometimes appears in
+                                family names, as in Gahrat and Quaahl.
                             </p>
                             <p>
-                                Duergar may identify themselves by paternal ancestry using “Than,” meaning “child of,”
-                                as in Sturgor Than Udubyr (<cite>Dragon</cite> #281). They also favor surnames that
-                                reflect their professions and craftsmanship (<cite>Underdark</cite>, 3e); this generator
-                                uses published duergar clan names only.
+                                Some generated names include a parent’s name, which can also be added or removed using
+                                the + and − buttons.
                             </p>
                         </details>
                         <details>
-                            <summary>Dethek</summary>
+                            <summary>Chondathan and Tethyrian</summary>
                             <p>
-                                Dethek is the universal dwarven alphabet of Faerûn, a runic script also used to write
-                                several other languages (<cite>Forgotten Realms Campaign Setting</cite>, 3e). It is an
-                                alphabet, not a language. All Dwarvish in Faerûn is written in the Dethek runic script,
-                                even though Dwarvish has distinct regional dialects.
+                                Chondathans and Tethyrians are among the most widespread human peoples of Faerûn,
+                                predominantly inhabiting the central and western Realms, respectively. Chondathan
+                                language and culture have also influenced several other human peoples (<cite
+                                    >Races of Faerûn</cite
+                                >, 3e).
                             </p>
                             <p>
-                                Under each dwarven name, the same letters are shown in a Dethek font. This is a
-                                letter-for-letter transcription, not a translation.
+                                Although culturally distinct, Tethyrians predominantly follow Chondathan naming
+                                traditions (<cite>Basic Rules</cite>, 5e), so this generator draws from a shared
+                                collection of published names. Their names closely resemble those in the broader
+                                Faerûnian collection, with few distinctive patterns. Some feminine names share the
+                                ending “-nda,” as in Yolanda and Zaranda.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Chultan</summary>
+                            <p>
+                                The Chultans inhabit the jungles, valleys, and mountains of Chult. They traditionally do
+                                not use surnames (<cite>Forgotten Realms Campaign Setting</cite>, 3e), although some
+                                adopt old dynastic names as surnames (<cite>Tomb of Annihilation</cite>, 5e).
+                            </p>
+                            <p>Generated names may therefore appear with or without a surname.</p>
+                        </details>
+                        <details>
+                            <summary>Damaran and Nar</summary>
+                            <p>
+                                Damarans descend from Chondathan settlers and several indigenous peoples of northeastern
+                                Faerûn, including the Nar, who now share the Damaran language (<cite
+                                    >Races of Faerûn</cite
+                                >, 3e).
+                            </p>
+                            <p>
+                                Published Damaran masculine names sometimes end in “-or” or “-rar,” as in Grigor and
+                                Imbrar. Some family names end in “-sk,” “-k,” or “-v,” as in Bersk and Markov. Published
+                                Nar names are also included in this lineage.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Durpari and Imaskari</summary>
+                            <p>
+                                The Durpari language is spoken in the southeastern realm of Durpar and its neighboring
+                                lands. Naming examples published under the Durpari language in the
+                                <cite>Forgotten Realms Campaign Setting</cite> (3e) also appear as Imaskari names in the
+                                <cite>Sword Coast Adventurer’s Guide</cite> (5e). Due to this overlap, the generator
+                                draws from a shared collection of names.
+                            </p>
+                            <p>
+                                The Deep Imaskari of the Underdark have their own published names, which are not
+                                included in this lineage.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Ffolk</summary>
+                            <p>
+                                The Ffolk predominantly inhabit the southern islands of the Moonshaes. Following the war
+                                against Kazgoroth, the surviving noble families established ties to the bloodline of the
+                                first High King, Cymrych Hugh, eventually adopting Cymrych as their surname. Over the
+                                centuries, these families became distinct royal houses, including Carrathal, Kendrick,
+                                and Kincaid (<cite>Dragon</cite> #362).
+                            </p>
+                            <p>
+                                Many published Ffolk names are drawn from the recorded history of the isles’ monarchs,
+                                including Gwynneth and Tuathal. Consequently, masculine names greatly outnumber feminine
+                                names in the published collection.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Halruaan</summary>
+                            <p>
+                                Halruaa is a southern realm renowned for its magical traditions and ruled by wizards.
+                                Published Halruaan names include Aldym, Oloma, and Zorastryl (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e; <cite>Sword Coast Adventurer’s Guide</cite>, 5e).
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Illuskan and Northlander</summary>
+                            <p>
+                                Illuskans, also known as Northlanders, inhabit much of northwestern Faerûn (<cite
+                                    >Races of Faerûn</cite
+                                >, 3e).
+                            </p>
+                            <p>
+                                Published masculine names tend to be short, sometimes ending in “-k” or “-th,” as in
+                                Erek and Geth. Some family names begin with “H,” as in Hellwind, Helder, and Hornraven.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Kozakuran</summary>
+                            <p>
+                                The Kozakurans inhabit the island nation of Kozakura in Kara-Tur. Their naming
+                                traditions place the family name before the given name (<cite>Oriental Adventures</cite
+                                >, 1e) and favor elaborate, multisyllabic names in contrast to the shorter syllables of
+                                Shou names (<cite>Ochimo: The Spirit Warrior</cite>, 1e).
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Lantanese</summary>
+                            <p>
+                                The Lantanese inhabit the island nation of Lantan. Published Lantanese names include
+                                Fodoric, Phaerilda, and Angalstrand (<cite>Forgotten Realms Campaign Setting</cite>,
+                                3e). Some family names begin with “Se,” as in SeKorc and SeMilderic.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Mulan</summary>
+                            <p>
+                                The Mulan encompass peoples who speak Mulhorandi, Thayan, Chessentan, and Untheric
+                                (<cite>Sword Coast Adventurer’s Guide</cite>, 5e). Although grouped under a shared
+                                lineage, their naming traditions are documented separately (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e).
+                            </p>
+                            <p>
+                                Published Mulan names exhibit several recurring endings, including “-is,” “-et,” and
+                                “-ep,” as in Nephis and Imket. Some feminine names also contain the letter “z,” as in
+                                Zeldara.
+                            </p>
+                            <p>
+                                Untheric naming traditions favor patronymics over family names (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e). As the structure of these patronymics is undocumented, most generated Untheric
+                                names consist of a first name alone.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Rashemi and Gur</summary>
+                            <p>
+                                The Rashemi primarily inhabit the lands east of the Sea of Fallen Stars (<cite
+                                    >Basic Rules</cite
+                                >, 5e). Names of the related Gur are also included in this lineage (<cite
+                                    >Sword Coast Adventurer’s Guide</cite
+                                >, 5e).
+                            </p>
+                            <p>
+                                Rashemi names exhibit some of the most distinctive patterns among published human names.
+                                Many feminine names end in “-rra,” as in Shevarra, while some masculine names end in
+                                “-k,” as in Borivik. Family names frequently end in “-a,” as in Molotva.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Reghed</summary>
+                            <p>
+                                The Reghed are the nomadic tribes of Icewind Dale.
+                                <cite>Legacy of the Crystal Shard</cite> (5e) documents their names separately from
+                                those of Ten-Towns, with examples such as Gunnolf and Vigdis.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Shou</summary>
+                            <p>
+                                The Shou are the predominant human people of Kara-Tur (<cite>Basic Rules</cite>, 5e).
+                                Their names traditionally place the family name before the given name and favor short
+                                syllables, as in Ko Lei Minh, where Lei Minh belongs to the house of Ko (<cite
+                                    >Ochimo: The Spirit Warrior</cite
+                                >, 1e).
+                            </p>
+                            <p>
+                                Some published Shou given names consist of two words, while family names frequently end
+                                in “-ng,” as in Huang. With Wild Magic Mode on, single-syllable components from
+                                published given names may be combined.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Tashalan</summary>
+                            <p>
+                                The Tashalans inhabit the southern realm of Tashalar. Published Tashalan names include
+                                Masambe, Shevaya, and Jalamba. In Tashalar, Tharsult, and the Border Kingdoms, the
+                                designation <i>sar</i> (“of the blood of”) indicates descent, real or claimed, from a
+                                notable ancestor (<cite>Forgotten Realms Campaign Setting</cite>, 3e). This designation
+                                is not included in generated names.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Turami</summary>
+                            <p>
+                                The Turami are native to the southern shores of the Sea of Fallen Stars (<cite
+                                    >Basic Rules</cite
+                                >, 5e). Some published masculine names and family names share the ending “-o,” as in
+                                Romero and Ramondo.
+                            </p>
+                            <p>The Turami have few published names, so these observed patterns are less established.</p>
+                        </details>
+                        <details>
+                            <summary>Ulutiun</summary>
+                            <p>
+                                The Ulutiuns inhabit the Great Glacier and other regions of the far north. They bear a
+                                single name, sometimes inherited from a parent, and do not use surnames (<cite
+                                    >Sword Coast Adventurer’s Guide</cite
+                                >, 5e).
+                            </p>
+                            <p>
+                                Among the Iulutiuns, names consist of exactly two syllables. The first is taken from the
+                                name of a deceased relative and the second from that of a close family friend (<cite
+                                    >The Great Glacier</cite
+                                >, 2e). Names of other Ulutiuns, such as Tukurshuk, may be longer.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Other Human Peoples</summary>
+                            <p>
+                                Naming traditions and examples are documented for several other human peoples, although
+                                insufficient published material is currently available to support them as distinct
+                                lineages in this generator.
+                            </p>
+                            <ul>
+                                <li>
+                                    <b>Arkaiun:</b> Published names, such as Houn and Maeve, correspond to those
+                                    documented under the Dambrathan language (<cite>Sword Coast Adventurer’s Guide</cite
+                                    >, 5e; <cite>Forgotten Realms Campaign Setting</cite>, 3e).
+                                </li>
+                                <li>
+                                    <b>Deep Imaskari:</b> Largely preserve the naming traditions of their surface
+                                    ancestors, with names such as Ghari and Sumaqsipas (<cite>Underdark</cite>, 3.5e).
+                                </li>
+                                <li>
+                                    <b>Ice Hunters:</b> Conceal their true names from outsiders, instead adopting
+                                    nicknames inspired by nature, such as Bleak Sky at Morning (<cite
+                                        >The Savage Frontier</cite
+                                    >, 1e).
+                                </li>
+                                <li>
+                                    <b>Shaaran:</b> Published names include Awar and Anet. Family names may consist of
+                                    two or three words, as in Moq Qo Harr (<cite>Sword Coast Adventurer’s Guide</cite>,
+                                    5e).
+                                </li>
+                                <li>
+                                    <b>Tuigan:</b> Traditionally bear a single name, sometimes inherited from a parent,
+                                    and do not use surnames. Published examples include Temur and Bortai (<cite
+                                        >Sword Coast Adventurer’s Guide</cite
+                                    >, 5e).
+                                </li>
+                                <li>
+                                    <b>Uthgardt:</b> Name their tribes after their totem beasts, such as Black Lion and
+                                    Sky Pony (<cite>The Savage Frontier</cite>, 1e). Published personal names include
+                                    Boorvald (<cite>Storm King’s Thunder</cite>, 5e) and Fennor (<cite
+                                        >Princes of the Apocalypse</cite
+                                    >, 5e).
+                                </li>
+                            </ul>
+                        </details>
+                        <details>
+                            <summary>Other Species with Human Names</summary>
+                            <p>
+                                Several other species often use human names. <a href="#lore-aasimar">Aasimar</a> and
+                                genasi follow the culture that raised them (<cite>Volo’s Guide to Monsters</cite>, 5e;
+                                <cite>Elemental Evil Player’s Companion</cite>, 5e), and many tieflings do too (<cite
+                                    >Sword Coast Adventurer’s Guide</cite
+                                >, 5e). Hagspawn and volodni usually take simple human names, and spirit folk of Rashemi
+                                descent usually have Rashemi ones (<cite>Unapproachable East</cite>, 3e). Some also have
+                                naming traditions of their own, which this generator currently does not support.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Human Languages &amp; Scripts</summary>
+                            <p>
+                                Most human languages of Faerûn are written in Thorass. Several use different scripts:
+                                Damaran, Tashalan, and Untheric use Dethek; Shou, Chultan, Halruaan, and Lantanese use
+                                Iokharic, the Draconic script; Aglarondan uses Espruar; Mulhorandi uses Celestial; and
+                                Thayan uses a form of Infernal (<cite>Forgotten Realms Campaign Setting</cite>, 3e).
+                            </p>
+                            <p>
+                                This generator displays names in their corresponding scripts, using Celestial for all
+                                Mulan names, Iokharic for Kozakuran names, and Thorass for Faerûnian names. See
+                                <a href="#lore-scripts">Languages &amp; Scripts</a> for more about each alphabet.
                             </p>
                         </details>
                     </details>
-                    <details>
+                    <details id="lore-mixed-species">
+                        <summary>Mixed Species</summary>
+                        <p>
+                            Characters of mixed species typically do not have distinct naming conventions of their own.
+                            They generally follow the naming traditions of one or both parents, favoring the culture in
+                            which they were raised, although they may adopt names from their other parent’s culture or
+                            combine the two.
+                        </p>
+                        <p>
+                            The most common examples are half-elves and half-orcs. Half-elves use human or elven names,
+                            or a mix of both (<cite>Sword Coast Adventurer’s Guide</cite>, 5e). Half-orcs use human or
+                            orc names and may trade one for the other to fit in or appear more intimidating (<cite
+                                >Player’s Handbook</cite
+                            >, 5e).
+                        </p>
+                    </details>
+                    <details id="lore-orcs">
                         <summary>Orcs</summary>
                         <p>
                             Orcs use proper names only when necessary, otherwise addressing one another with a native
                             expression meaning “Hey, you!” (<cite>Forgotten Realms Campaign Setting</cite>, 2e). Orc
                             names do not always carry meanings in the Orc language (<cite>Volo’s Guide to Monsters</cite
-                            >, 5e). This generator uses published first names by default, each shown with its source.
-                            Published naming conventions do not distinguish between mountain orcs, gray orcs, and orogs.
+                            >, 5e). This generator uses published first names by default. Published naming conventions
+                            do not distinguish between mountain orcs, gray orcs, and orogs.
                         </p>
                         <p>
                             Noteworthy orcs often earn epithets from their tribemates, such as “the Brutal” or “Skull
@@ -1025,132 +1652,61 @@
                             epithet can be added using the + button.
                         </p>
                         <p>
-                            Many published orc names have no specified gender and are available here as unisex names.
-                            Fewer than 100 published female names are documented, so female names may repeat more
-                            frequently.
+                            Many published orc names have no specified gender. Fewer than 100 published female names are
+                            documented, so female names may repeat more frequently.
                         </p>
                         <p>
-                            With Wild Magic Mode on, first names may also be constructed from the beginnings and endings
-                            of published names. Feminine variants follow documented examples such as Freg and Fregwa,
-                            Gryth and Grythora, and Brullok and Brullix (<cite>Sons of Gruumsh</cite>, 3.5e). If a
-                            constructed name matches that of a published character, it is flagged so you know.
+                            With Wild Magic Mode on, feminine name variants follow documented examples such as Freg and
+                            Fregwa, Gryth and Grythora, and Brullok and Brullix (<cite>Sons of Gruumsh</cite>, 3.5e).
                         </p>
-                        <p>
-                            Orcs seldom write, but when they do, they use Dethek, the dwarven runes (<cite
-                                >Sword Coast Adventurer’s Guide</cite
-                            >, 5e). Names are displayed as letter-for-letter transcriptions, not translations.
-                        </p>
+                        <details>
+                            <summary>Dethek</summary>
+                            <p>
+                                Orcs seldom write, but when they do, they use Dethek, the dwarven runes (<cite
+                                    >Sword Coast Adventurer’s Guide</cite
+                                >, 5e). See <a href="#lore-script-dethek">Languages &amp; Scripts</a> for more about the
+                                dwarven alphabet.
+                            </p>
+                        </details>
                     </details>
-                    <details>
-                        <summary>Dragonborn</summary>
+                    <details id="lore-scripts">
+                        <summary>Languages &amp; Scripts</summary>
                         <p>
-                            Dragonborn have two distinct naming traditions: those of the dragonborn who came to Faerûn
-                            from Abeir (Tymantheran) and those reborn through Bahamut’s blessings.
+                            The peoples of the Forgotten Realms use a variety of languages and writing systems, many of
+                            which are shared across species and cultures. A script is not itself a language: different
+                            languages may be written using the same alphabet.
+                        </p>
+                        <p>
+                            Where supported, generated names are displayed in their corresponding scripts through
+                            letter-for-letter transcription rather than translation.
                         </p>
                         <details>
-                            <summary>Tymantheran (Vayemniri)</summary>
+                            <summary>Celestial</summary>
                             <p>
-                                Originally from Abeir, the dragonborn of Tymanther established their nation in Faerûn
-                                following the Spellplague (<cite>Forgotten Realms Campaign Guide</cite>, 4e). They call
-                                themselves <i>Vayemniri</i> (“Ash-Marked Ones”) in Draconic, a name derived from the
-                                ancestral tale of the Crippled Mountain (<cite
-                                    ><a
-                                        href="https://erinmevans.com/lonely-planet-vayemniri-or-more-draconic-for-you/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >Lonely Planet Vayemniri</a
-                                    ></cite
-                                >, 2015).
+                                Celestial is the script used to write Mulhorandi (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e).
                             </p>
                             <p>
-                                Clan identity is central to their culture; therefore, the clan name is placed first as a
-                                mark of honor (<cite>Player’s Handbook</cite>, 5e). Personal names are provided at
-                                birth. A clan may encompass several distinct bloodlines, whose members share allegiance
-                                but not necessarily ancestry (<cite
-                                    ><a
-                                        href="https://erinmevans.com/on-playing-a-dragonborn-in-the-forgotten-realms-part-1/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >On Playing a Dragonborn in the Forgotten Realms: Part 1</a
-                                    ></cite
-                                >, 2015).
-                            </p>
-                            <p>
-                                A dragonborn’s full name consists of their clan name, personal name, the parent
-                                belonging to their clan, and the ancestor from whom their bloodline descends:
-                            </p>
-                            <p>
-                                <i>Clan name + personal name, son/daughter of parent, of the line of ancestor.</i>
-                            </p>
-                            <p>
-                                The full name is reserved for introductions among dragonborn. When introducing
-                                themselves to other peoples, dragonborn give their personal name alone or, more
-                                formally, their clan name followed by their personal name (<cite
-                                    ><a
-                                        href="https://erinmevans.com/on-playing-a-dragonborn-in-the-forgotten-realms-part-1/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >On Playing a Dragonborn in the Forgotten Realms: Part 1</a
-                                    ></cite
-                                >, 2015). Dragonborn exiled from their clan lose their clan name, which is replaced by
-                                the epithet <i>thrikominaki</i> (“no name”) (<cite
-                                    ><a
-                                        href="https://erinmevans.com/lonely-planet-vayemniri-or-more-draconic-for-you/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >Lonely Planet Vayemniri</a
-                                    ></cite
-                                >, 2015).
-                            </p>
-                            <p>
-                                This generator draws from published personal and clan names, each accompanied by its
-                                source. To create a full name, add a parent and ancestral line of your own.
-                            </p>
-                            <p>
-                                Dragonborn are often defined by their draconic ancestry: chromatic (black, blue, green,
-                                red, white), metallic (brass, bronze, copper, gold, silver), and gem (amethyst, crystal,
-                                emerald, sapphire, topaz) (<cite>Fizban’s Treasury of Dragons</cite>, 5e); however, no
-                                published naming conventions distinguish between them. Personal names of unspecified
-                                gender are available as unisex names.
-                            </p>
-                            <p>
-                                With fewer than 100 documented personal names per gender, names may repeat. Wild Magic
-                                Mode expands the possibilities by combining the beginnings and endings of published
-                                names. Constructed names that match those of published characters are flagged
-                                accordingly.
+                                We have found no published D&amp;D alphabet for Celestial, so this generator uses Neale
+                                Davidson’s font based on the real-world Celestial alphabet in Heinrich Cornelius
+                                Agrippa’s <cite>Of Occult Philosophy</cite> (16th century).
                             </p>
                         </details>
-                        <details>
-                            <summary>Dragonborn of Bahamut (Ux Bahamuti)</summary>
+                        <details id="lore-script-dethek">
+                            <summary>Dethek</summary>
                             <p>
-                                The Dragonborn of Bahamut are members of other races transformed through the Rite of
-                                Rebirth. Most adopt a new Draconic name reflecting their character or identity. Many
-                                append <i>tibur</i> (“born as”), followed by their original race, birth name, or both.
-                                Some retain their birth name followed by <i>ux Bahamuti</i> (“dragonborn”) (<cite
-                                    >Races of the Dragon</cite
-                                >, 3.5e).
+                                Dethek is the universal dwarven alphabet of Faerûn, a runic script also used to write
+                                several other languages (<cite>Forgotten Realms Campaign Setting</cite>, 3e). All
+                                Dwarvish in Faerûn is written in Dethek, even though Dwarvish has distinct regional
+                                dialects.
                             </p>
                             <p>
-                                Names are constructed using the Draconic vocabulary published in
-                                <cite>Races of the Dragon</cite>, with each component accompanied by its meaning and
-                                source. In honor of the Platinum Dragon, many incorporate <i>ux</i> (“platinum”), as in
-                                Benesvelk ux Thurirl and Ux Caex. Words may also be compounded, as in Vythjhank (“steel
-                                hammer”).
-                            </p>
-                            <p>
-                                Based on seven published examples, approximately 80% of generated names incorporate
-                                <i>ux</i>, and one in seven generated words is a compound. These proportions are
-                                informed by published examples rather than prescribed naming conventions.
-                                Gender-specific Draconic words are restricted to their corresponding genders.
-                            </p>
-                            <p>
-                                The generator produces only the adopted Draconic name, omitting references to birth
-                                identity and titles commemorating accomplishments, such as <i>fintir</i> (“slayer of”)
-                                and <i>tiathar</i> (added for a spawn of Tiamat). To retain a birth name instead, choose
-                                a different species to generate a name, then append the <i>ux Bahamuti</i> moniker.
+                                The Dethek font was created for this generator based on the alphabet published in the
+                                <cite>Sword Coast Adventurer’s Guide</cite> (5e).
                             </p>
                         </details>
-                        <details>
+                        <details id="lore-script-iokharic">
                             <summary>Draconic &amp; Iokharic</summary>
                             <p>
                                 Draconic is among the oldest languages. Dragons claim that only the languages of
@@ -1160,24 +1716,38 @@
                                 centuries, if not millennia (<cite>Races of the Dragon</cite>, 3.5e).
                             </p>
                             <p>
-                                The dragonborn of Tymanther speak their own dialect of Draconic, which developed during
-                                their history on Abeir. Tymantheran is softer and slightly more nasal than the Classical
-                                Draconic spoken by true dragons, with some syllables elongated. Differences also appear
-                                in vocabulary and spelling, such as the Tymantheran <i>thrik</i> (“no”) and its
-                                Classical Draconic counterpart, <i>thric</i> (<cite
-                                    ><a
-                                        href="https://erinmevans.com/a-draconic-primer/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >A Draconic Primer</a
-                                    ></cite
-                                >, 2013).
-                            </p>
-                            <p>
                                 Draconic is written in Iokharic, the script of dragons (<cite
                                     >Forgotten Realms Player’s Guide</cite
-                                >, 4e). Each generated name is also displayed in Iokharic through letter-for-letter
-                                transliteration rather than translation.
+                                >, 4e). The script is also used to write several human languages.
+                            </p>
+                            <p>
+                                The Iokharic font was created for this generator based on the alphabet published in
+                                <cite>Draconomicon: Chromatic Dragons</cite> (4e).
+                            </p>
+                        </details>
+                        <details id="lore-script-espruar">
+                            <summary>Espruar</summary>
+                            <p>
+                                Espruar is the elven alphabet of Faerûn, the script elves use to write their languages
+                                (<cite>Forgotten Realms Campaign Setting</cite>, 3e). It has also been adopted by other
+                                peoples, including the Aglarondans.
+                            </p>
+                            <p>
+                                The Espruar font was created for this generator based on the alphabet published in the
+                                <cite>Sword Coast Adventurer’s Guide</cite> (5e).
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Thorass</summary>
+                            <p>
+                                Thorass, also known as Old Common, gave rise to modern Common and lends its name to the
+                                script used by most human languages of Faerûn (<cite
+                                    >Forgotten Realms Campaign Setting</cite
+                                >, 3e; <cite>Sword Coast Adventurer’s Guide</cite>, 5e).
+                            </p>
+                            <p>
+                                The Thorass font was created for this generator based on the alphabet published in the
+                                <cite>Sword Coast Adventurer’s Guide</cite> (5e).
                             </p>
                         </details>
                     </details>
@@ -1187,7 +1757,11 @@
 
         <footer class="site-footer">
             <p>
-                Faerûn Name Generator is unofficial Fan Content permitted under the
+                This project is in beta. Features, names, and the sources behind them may change as research and
+                development continue.
+            </p>
+            <p>
+                Faerûn Name Generator (Espruar.com) is unofficial Fan Content permitted under the
                 <a
                     href="https://company.wizards.com/en/legal/fancontentpolicy"
                     target="_blank"
@@ -1201,16 +1775,24 @@
                 Wizards of the Coast LLC.
             </p>
             <p>
-                Code © 2025 Bradley Nelson, released under the
+                Site code © 2025 Bradley Nelson, released under the
                 <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT License</a>.
-                The MIT License covers this site’s code only; names and naming data drawn from Wizards of the Coast
-                publications remain their property.
+                The license covers the code only; names and naming data drawn from Wizards of the Coast publications
+                remain their property.
             </p>
             <p>
-                Fonts Dalelands Uncial, Dethek, Espruar, High Drowic and Iokharic by Neale Davidson,
-                <a href="https://www.pixelsagas.com" target="_blank" rel="noopener noreferrer">Pixel Sagas</a> (SIL Open
-                Font License). Site icon from his dPoly Gamedings font. Wand and info icons from
-                <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide</a> (ISC License).
+                Dethek, Espruar, and Thorass fonts drawn from <cite>Sword Coast Adventurer’s Guide</cite> (5e) and
+                Iokharic font from <cite>Draconomicon: Chromatic Dragons</cite> (4e) by Espruar.com.
+            </p>
+            <p>
+                Celestial and Dalelands Uncial fonts by Neale Davidson,
+                <a href="https://www.pixelsagas.com" target="_blank" rel="noopener noreferrer">Pixel Sagas</a>; Lato by
+                Łukasz Dziedzic, tyPoland (SIL Open Font License).
+            </p>
+            <p>
+                Wand, info, and filter icons ©
+                <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide Icons and Contributors</a>
+                (ISC License).
             </p>
             <p>
                 <a href="mailto:contact@espruar.com">contact@espruar.com</a> ·
@@ -1221,7 +1803,7 @@
                 ·
                 <button type="button" class="privacy-link">Privacy and cookies</button>
             </p>
-            <p class="site-version">v4.6.1 - Last Updated 12-12-26</p>
+            <p class="site-version">v4.7.0 - Last Updated 12-24-26</p>
         </footer>
 
         <div class="visually-hidden" id="announcer" role="status" aria-live="polite"></div>
@@ -1238,7 +1820,7 @@
         <dialog class="privacy-dialog" id="privacyDialog" aria-labelledby="privacyTitle">
             <form method="dialog" class="privacy-dialog-close">
                 <button class="icon-button" aria-label="Close" data-word="Close">
-                    <svg><use href="#icon-close" /></svg>
+                    <svg aria-hidden="true"><use href="#icon-close" /></svg>
                     <span class="button-word">Close</span>
                 </button>
             </form>
@@ -1266,13 +1848,7 @@
 
         <dialog class="part-picker" id="partPicker" aria-labelledby="partPickerTitle">
             <h2 id="partPickerTitle"></h2>
-            <div
-                class="part-picker-tabs"
-                id="partPickerTabs"
-                role="group"
-                aria-label="Published or constructed names"
-                hidden
-            ></div>
+            <div class="part-picker-tabs" id="partPickerTabs" role="group" aria-label="Name type" hidden></div>
             <p class="part-picker-note">
                 Only components that follow the naming rules and work with your locked components are shown, so your
                 options may be limited.
@@ -1301,6 +1877,6 @@
                 document.getElementById("announcer").replaceChildren(said);
             }, 10000);
         </script>
-        <script type="module" src="js/app.js?v=4.6.1"></script>
+        <script type="module" src="js/app.js?v=4.7.0"></script>
     </body>
 </html>

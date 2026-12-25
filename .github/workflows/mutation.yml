@@ -12,11 +12,15 @@ permissions:
 
 jobs:
     mutation:
-        name: Mutation testing (js/core, sourcesPanel)
+        name: Mutation testing, part ${{ matrix.part }}
         if: github.repository == 'bradleynelson/elf-name-generator'
         runs-on: ubuntu-latest
-        # GitHub's ceiling; a full run with the rerun took about 2.5 hours locally on 11 workers, and GitHub's runners have fewer
+        # GitHub's ceiling for one job; the whole run needs more, so it is shared out. Add a part when one nears 4 hours.
         timeout-minutes: 360
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4, 5]
 
         steps:
             - name: Checkout code
@@ -25,7 +29,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: "24"
                   cache: "npm"
@@ -33,9 +37,47 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
-            # reruns timeouts and crashes with a long limit, then writes the summary; fails when a missed count moved
-            - name: Run Stryker
-              run: npm run test:mutation
+            # reruns timeouts and crashes with a long limit
+            - name: Run Stryker on this part's files
+              run: node scripts/mutation-run.js ${{ matrix.part }}/${{ strategy.job-total }}
+
+            - name: Hand the part's report to the summary
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: mutation-part-${{ matrix.part }}
+                  path: reports/mutation/
+                  if-no-files-found: error
+                  retention-days: 90
+
+    # skipped, leaving the run failed, when a part did not finish
+    summary:
+        name: Mutation summary
+        needs: mutation
+        if: github.repository == 'bradleynelson/elf-name-generator'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: "24"
+                  cache: "npm"
+
+            - name: Collect the parts
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: mutation-part-*
+                  path: reports/mutation/parts/
+
+            # fails when a missed count moved
+            - name: Judge all parts as one report
+              run: node scripts/mutation-summary.js reports/mutation/parts/*/mutation.merged.json
 
             # wanted most when the run failed
             - name: Keep the full report

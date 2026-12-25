@@ -1,8 +1,8 @@
 // What makes each elf lineage's names differ, as data the elf generators read in place of knowing the lineage.
 // Which records a lineage gets is its rule set's `reads` in generators.js, not repeated here.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.6.1";
-import { DROW, SEX } from "./species.js?v=4.6.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.7.0";
+import { DROW, SEX } from "./species.js?v=4.7.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
 
 /**
  * @typedef {Object} ElfLineageRules
@@ -16,7 +16,7 @@ import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
  *   second the long one for the structure controls
  * @property {number} compoundShape - the index of the shape the compound-name control adds or removes
  * @property {Object<string, SlotRules>} slots - how a prefix and a suffix slot read the first-name table
- * @property {import("./spelling.js?v=4.6.1").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
+ * @property {import("./spelling.js?v=4.7.0").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
  *   chance by sex
  * @property {boolean} [judgesWholeName] - true: a name is long when any of its words is (one keep chance per name);
  *   left out, each word is judged by its part after an apostrophe
@@ -57,10 +57,10 @@ const SURFACE = {
     compoundShape: 2,
     // Sourced: the tables give "alternate spellings" and print paired meanings male first ("Lord/Lady")
     slots: { prefix: {}, suffix: { sexed: true, drawsSpelling: true, splitsPairedMeaning: true } },
-    // Inferred: published first names run from 3 to 13 letters and 1 to 5 syllables (1,722 names, measured
-    // 2026-12-03), about 7% with four or more; a built name may be anything they are
+    // Inferred: published first names run from 2 to 13 letters and 1 to 5 syllables (1,933 names, measured
+    // 2026-12-24), about 7% with four or more; a built name may be anything they are
     spelling: {
-        minLetters: 3,
+        minLetters: 2,
         maxLetters: 13,
         minSyllables: 1,
         maxSyllables: 5,

@@ -20,6 +20,7 @@ import { fixedRandom, seededRandom } from "../helpers/random.js";
 
 const ORC = "orc";
 const SAMPLE = 400;
+const STYLES = ["feminine", "masculine"];
 const SECOND = NAME_STRUCTURE_CONTROL.OPTIONAL_PART;
 const data = readLineageData(ORC);
 const given = data.names.filter((n) => n.type === "given");
@@ -60,28 +61,23 @@ const NO_SECOND = 0;
 const A_SURNAME = 0.6;
 
 describe("first names by the requested sex", () => {
-    it.each(["feminine", "masculine", "neutral"])(
-        "%s: only published names recorded with that sex, by default",
-        (style) => expectPublishedFirstNames(sampleOf({ style }), POOLS[style], firstName)
+    it.each(STYLES)("%s: only published names recorded with that sex, by default", (style) =>
+        expectPublishedFirstNames(sampleOf({ style }), POOLS[style], firstName)
     );
 
     it("offers every published name of the sex in the picker, none filtered by the built-name limits", () => {
         const gen = createGeneratorFor(readSpeciesData())(ORC);
-        for (const style of ["feminine", "masculine", "neutral"]) {
+        for (const style of STYLES) {
             const result = gen.generate({ style, random: seededRandom(3) });
             const offered = gen.optionsFor(result, "given").map((p) => p.text);
             expect(new Set(offered), style).toEqual(POOLS[style]);
         }
     });
 
-    it("says the female names are few enough to repeat, and the male and unisex ones are not", () => {
+    it("says the female names are few enough to repeat, and the male ones are not", () => {
         const gen = createGeneratorFor(readSpeciesData())(ORC);
         expect(POOLS.feminine.size).toBeLessThan(100);
-        expect(["feminine", "masculine", "neutral"].map((style) => gen.hasSmallPool(style))).toEqual([
-            true,
-            false,
-            false
-        ]);
+        expect(STYLES.map((style) => gen.hasSmallPool(style))).toEqual([true, false]);
     });
 });
 
@@ -89,7 +85,7 @@ describe("Wild Magic: split components and derived female names", () => {
     const methods = (style) => new Set(sampleOf({ style, expanded: true }).map((result) => firstName(result).method));
 
     it("builds some first names from split components and keeps published ones too", () => {
-        for (const style of ["feminine", "masculine", "neutral"]) {
+        for (const style of STYLES) {
             expect([...methods(style)], style).toEqual(expect.arrayContaining([METHOD.PUBLISHED, METHOD.SPLIT]));
         }
     });
@@ -97,7 +93,6 @@ describe("Wild Magic: split components and derived female names", () => {
     it("derives female names from published male names, and only female names", () => {
         expect(methods("feminine").has(METHOD.DERIVED)).toBe(true);
         expect(methods("masculine").has(METHOD.DERIVED)).toBe(false);
-        expect(methods("neutral").has(METHOD.DERIVED)).toBe(false);
         for (const result of sampleOf({ style: "feminine", expanded: true })) {
             const part = firstName(result);
             if (part.method === METHOD.DERIVED) expect(POOLS.masculine.has(part.from), part.from).toBe(true);
@@ -127,7 +122,7 @@ describe("Wild Magic: split components and derived female names", () => {
     });
 
     it("never builds a name with an apostrophe", () => {
-        for (const style of ["feminine", "masculine", "neutral"]) {
+        for (const style of STYLES) {
             const built = sampleOf({ style, expanded: true }).filter((r) => firstName(r).method !== METHOD.PUBLISHED);
             expect(built.length).toBeGreaterThan(0);
             for (const result of built) expect(givenText(result)).not.toContain("'");
@@ -143,9 +138,9 @@ describe("Wild Magic: split components and derived female names", () => {
     it("marks a built name exactly when it matches a published one", () => {
         const published = new Map(given.map((n) => [n.text.toLowerCase(), n.sources]));
         // a derived name is never a printed one, so the split names of every style are sampled
-        const built = ["feminine", "masculine", "neutral"]
-            .flatMap((style) => sampleOf({ style, expanded: true }))
-            .filter((r) => firstName(r).method !== METHOD.PUBLISHED);
+        const built = STYLES.flatMap((style) => sampleOf({ style, expanded: true })).filter(
+            (r) => firstName(r).method !== METHOD.PUBLISHED
+        );
         expect(built.some((r) => r.published)).toBe(true);
         for (const result of built) {
             const text = givenText(result).toLowerCase();
@@ -423,7 +418,6 @@ describe("an epithet whose words name a sex", () => {
         const gen = orcGenerator(SEXED);
         expect(epithetsOffered(gen, "masculine")).toEqual(["the Brutal", BOY]);
         expect(epithetsOffered(gen, "feminine")).toEqual(["the Brutal"]);
-        expect(epithetsOffered(gen, "neutral")).toEqual(["the Brutal"]);
     });
 
     it("joins any name when it is recorded for both sexes", () => {
@@ -431,11 +425,11 @@ describe("an epithet whose words name a sex", () => {
             ...SMALL,
             words: [word("the Brutal", "epithet"), { ...word("the Twin", "epithet"), sex: "unisex" }]
         });
-        for (const style of ["masculine", "feminine", "neutral"])
-            expect(epithetsOffered(gen, style), style).toEqual(["the Brutal", "the Twin"]);
+        for (const style of STYLES) expect(epithetsOffered(gen, style), style).toEqual(["the Brutal", "the Twin"]);
     });
 
-    it.each(["feminine", "neutral"])("%s: is never rolled, added or offered in the picker", (style) => {
+    it("is never rolled, added or offered in the picker for a female name", () => {
+        const style = "feminine";
         const gen = orcGenerator(SEXED);
         const random = seededRandom(5);
         for (let i = 0; i < SAMPLE; i++) {
@@ -528,7 +522,7 @@ describe("the first name's picker tabs with Wild Magic, Published and Constructe
             { kind: "published", label: "Published", isCurrent: true },
             { kind: "constructed", label: "Constructed", isCurrent: undefined }
         ]);
-        expect(texts(published)).toEqual(gen.optionsFor(named, "given").map((p) => p.text));
+        expect(texts(published)).toEqual(gen.optionsFor(named, "given", WILD).map((p) => p.text));
         // the long openings build past the longest published name
         expect(texts(constructed)).toEqual(["ba", "bo", "da", "do", "ga", "go", "ka", "ko", "ma", "mo"]);
     });
@@ -541,7 +535,7 @@ describe("the first name's picker tabs with Wild Magic, Published and Constructe
         expect(partOf(built, "g0")).toEqual(constructed.options[2]);
         const [published, own] = gen.getPartTabs(built, "g1", new Set(), WILD);
         expect(own.isCurrent).toBe(true);
-        expect(texts(published)).toEqual(gen.optionsFor(named, "given").map((p) => p.text));
+        expect(texts(published)).toEqual(gen.optionsFor(named, "given", WILD).map((p) => p.text));
         const back = gen.generateKindChange(built, "g1", published.options[0], WILD);
         expect(back.parts).toEqual([published.options[0]]);
     });
@@ -561,7 +555,7 @@ describe("the first name's picker tabs with Wild Magic, Published and Constructe
             real.generate({ style: "feminine", expanded: true, random })
         ).find((r) => firstName(r).method === METHOD.DERIVED);
         const [published, constructed] = real.getPartTabs(derived, "given", new Set(), WILD);
-        expect(published.options).toEqual(real.optionsFor(derived, "given"));
+        expect(published.options).toEqual(real.optionsFor(derived, "given", WILD));
         expect(published.options.some((p) => p.method === METHOD.DERIVED)).toBe(true);
         expect(constructed.options.length).toBeGreaterThan(0);
     });
@@ -618,7 +612,7 @@ describe("locks and pickers", () => {
     it("changes one part from its picker and keeps the others", () => {
         const gen = orcGenerator(SMALL);
         const named = gen.generate({ style: "masculine", random: fixedRandom(0, A_SURNAME) });
-        const [agar] = gen.optionsFor({ ...named, sex: "neutral" }, "given");
+        const [agar] = gen.optionsFor({ ...named, sex: "neutral" }, "given"); // as a name saved as unisex
         expect(agar.text).toBe("Agar");
         expect(gen.generatePartChange(named, "given", agar).name).toBe("Agar Dummik");
     });

@@ -111,6 +111,29 @@ describe("loadSpeciesData", () => {
         expect(() => load({ sources })).toThrow(/frcs.*authority/);
     });
 
+    it("resolves the source of a printed pronunciation", () => {
+        const spoken = {
+            text: "Atia",
+            type: "given",
+            pronunciation: "AT-ee-ah",
+            pronunciationSource: "phb",
+            sources: ["phb"]
+        };
+        expect(load({ names: [spoken] }).names[0]).toMatchObject({
+            pronunciation: "AT-ee-ah",
+            pronunciationSource: "Player's Handbook"
+        });
+        expect(() => load({ names: [{ ...spoken, pronunciationSource: "dmg" }] })).toThrow(/dmg/);
+    });
+
+    it("keeps the sources' own words beside the app's lineages, so a lineage of several peoples can tell them apart", () => {
+        const names = [
+            { text: "Ilsevel", type: "given", lineages: ["wild"], sources: ["phb"] },
+            { text: "Aerith", type: "given", sources: ["phb"] }
+        ];
+        expect(load({ names }).names.map((n) => n.peoples)).toEqual([["wild"], []]);
+    });
+
     it("translates the sources' lineage words into the app's lineages", () => {
         const names = [
             { text: "Ilsevel", type: "given", lineages: ["wild"], sources: ["phb"] },

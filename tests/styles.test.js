@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { wireLore } from "../js/lore.js";
 import { renderResult } from "../js/ui.js";
 import { readPage, readStylesheet } from "./helpers/files.js";
 import { elf, meaning, split } from "./helpers/results.js";
@@ -27,6 +28,30 @@ describe("Roll Name gem switched off", () => {
         button.setAttribute("aria-disabled", "true");
         expect(getComputedStyle(button.closest(".generate")).filter).toBe("grayscale(0.8)");
         expect(getComputedStyle(document.querySelector(".generate-button-text")).filter).toMatch(/generate-engraving/);
+    });
+});
+
+describe("name in its script", () => {
+    it("breaks a word too long for the card, whose letters past the edge would not be painted", () => {
+        expect(getComputedStyle(document.querySelector("#nameScript")).overflowWrap).toBe("anywhere");
+    });
+});
+
+describe("Wild Magic info button's word", () => {
+    const BESIDE = "(min-width: 23rem)";
+    const placed = () => {
+        const word = document.querySelector("#expandedInfo .button-word");
+        return getComputedStyle(word).insetInlineStart;
+    };
+
+    it("sits beside the button where there is room", () => {
+        restyle([BESIDE, ALWAYS]);
+        expect(placed()).toBe("calc(100% + 3.2px)");
+    });
+
+    it("rises above it from its start edge on a narrow screen, clear of the lineage picker and the page edge", () => {
+        restyle([BESIDE, NEVER]);
+        expect(placed()).toBe("0px");
     });
 });
 
@@ -559,6 +584,21 @@ describe("forced colours", () => {
         scrollbarRules.forEach((conditions) => expect(conditions).toMatch(/not \(forced-colors: active\)/));
     });
 
+    it("keeps the - nearer the words it takes away: those before it, not the surname it leads", () => {
+        const step = '<button class="name-structure-step"></button>';
+        document.body.insertAdjacentHTML(
+            "beforeend",
+            `<div class="name-card-dials"><span class="name-word-parts">${step}<i></i>${step}</span></div>`
+        );
+        const [before, after] = document.querySelectorAll("body > .name-card-dials .name-structure-step");
+        const px = (node, property) => parseFloat(getComputedStyle(node)[property]);
+        const wordGap = px(document.querySelector("body > .name-card-dials"), "columnGap");
+        const fromWordBefore = wordGap + px(before, "marginInlineStart");
+        expect(fromWordBefore).toBeCloseTo(px(after, "marginInlineStart"));
+        expect(fromWordBefore).toBeGreaterThan(0);
+        expect(px(before, "marginInlineEnd")).toBeCloseTo(wordGap);
+    });
+
     it("keeps a plain ring round the + / -, a hovered empty slot too", () => {
         document.body.insertAdjacentHTML(
             "beforeend",
@@ -615,5 +655,56 @@ describe("print", () => {
         expect(getComputedStyle(document.querySelector("body > .name-structure-step")).borderTopColor).not.toBe(
             "rgba(0, 0, 0, 0)"
         );
+    });
+});
+
+describe("Back to Top link at the end of a species' lore", () => {
+    const backLink = () => document.querySelector(".lore-back");
+    beforeEach(() => wireLore({ onLinkClick: () => {} }));
+
+    it("is drawn as an icon button, not as an amber underlined link", () => {
+        const style = getComputedStyle(backLink());
+        const copy = getComputedStyle(document.querySelector("#copyButton"));
+        expect(style.textDecorationLine).toBe("none");
+        expect(style.color).toBe(copy.color);
+        expect(style.color).not.toBe(getComputedStyle(document.querySelector(".lore a")).color);
+        expect(style.width).toBe(copy.width);
+    });
+
+    it("is square, the size of the privacy dialog's Close button", () => {
+        const close = getComputedStyle(document.querySelector(".privacy-dialog-close button"));
+        const style = getComputedStyle(backLink());
+        expect(style.width).toBe(close.width);
+        expect(style.height).toBe(close.height);
+    });
+
+    it("has the buttons' metal edge, and a plain line where forced colors and print drop it", () => {
+        expect(getComputedStyle(backLink()).borderStyle).toBe("solid");
+        expect(getComputedStyle(backLink()).borderWidth).toBe(
+            getComputedStyle(document.querySelector("#copyButton")).borderWidth
+        );
+        expect(readStylesheet()).toMatch(/@media print \{\s+button,\s+select,\s+\.lore-back \{/);
+        expect(readStylesheet()).toMatch(/@media \(forced-colors: active\) \{\s+button,\s+select,\s+\.lore-back \{/);
+    });
+
+    it("keeps its word to the left of the arrow, level with it, so the button never moves", () => {
+        const word = getComputedStyle(backLink().querySelector(".button-word"));
+        expect(word.position).toBe("absolute");
+        expect(word.insetInlineStart).toBe("auto");
+        expect(word.insetBlockEnd).toBe("auto");
+    });
+
+    it("leaves room above the name card it returns to", () => {
+        expect(
+            parseFloat(getComputedStyle(document.querySelector("#nameCard")).scrollMarginBlockStart)
+        ).toBeGreaterThan(0);
+    });
+});
+
+describe("link to the lore ending the sources panel", () => {
+    it("adds no paragraph margin of its own, so the card ends as far below it as below its closed summary", () => {
+        renderResult(elf, new Set(), {});
+        const style = getComputedStyle(document.querySelector(".name-sources-lore"));
+        expect([style.marginBlockStart, style.marginBlockEnd]).toEqual(["0px", "0px"]);
     });
 });

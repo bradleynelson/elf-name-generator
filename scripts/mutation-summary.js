@@ -1,6 +1,6 @@
-// Reads the merged report that `npm run test:mutation` writes, after timeouts and crashes were rerun with a long limit.
+// Judges the merged report that `npm run test:mutation` writes, or the merged reports of a split run joined into one.
 // Writes to $GITHUB_STEP_SUMMARY when set (in Actions), otherwise prints; fails when a file's missed count moved.
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ceilingProblems } from "./ceiling.js";
@@ -20,6 +20,11 @@ function scoreOf(mutants) {
     const excused = mutants.filter((m) => m.status === "Ignored").length;
     const total = caught + missed;
     return { caught, missed, excused, score: total ? (100 * caught) / total : 100 };
+}
+
+/** One report from the parts of a split run, each of which judged different files. */
+export function combineReports(reports) {
+    return { ...reports[0], files: Object.assign({}, ...reports.map((report) => report.files)) };
 }
 
 function listed(files, isListed) {
@@ -77,12 +82,15 @@ export function summarizeMutationReport(report, ceiling) {
 }
 
 function main() {
-    const reportPath = process.argv[2] || MERGED_REPORT;
-    if (!existsSync(reportPath)) {
-        console.error(`No mutation report at ${reportPath}; run \`npm run test:mutation\`.`);
+    const partPaths = process.argv.slice(2);
+    const reportPaths = partPaths.length ? partPaths : [MERGED_REPORT];
+    const absent = reportPaths.find((reportPath) => !existsSync(reportPath));
+    if (absent) {
+        console.error(`No mutation report at ${absent}; run \`npm run test:mutation\`.`);
         process.exit(1);
     }
-    const report = JSON.parse(readFileSync(reportPath, "utf8"));
+    const report = combineReports(reportPaths.map((reportPath) => JSON.parse(readFileSync(reportPath, "utf8"))));
+    if (partPaths.length) writeFileSync(MERGED_REPORT, JSON.stringify(report));
     const ceiling = JSON.parse(readFileSync(path.join(repositoryRoot, CEILING_FILE), "utf8"));
     const { markdown, problems } = summarizeMutationReport(report, ceiling);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);

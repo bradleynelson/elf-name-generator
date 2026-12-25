@@ -11,8 +11,10 @@
       Pages, then `scripts/check-live-site.js` checks espruar.com: the page shows the new version, every approved file
       loads, and every other repository file returns 404. Wrong answers are re-checked for up to 5 minutes, because Pages may still be serving the previous deployment.
 - **Monthly mutation testing** (`workflows/mutation.yml`): the 1st of each month and by hand (run it before a release),
-  in the production repository only. Stryker makes small deliberate breaks in `js/core/` and `js/sourcesPanel.js` and reruns the tests; a score
-  below the floor in `stryker.config.json` fails the run. The summary and HTML report are kept with the run.
+  in the production repository only. Stryker makes small deliberate breaks in `js/core/` and `js/sourcesPanel.js` and
+  reruns the tests. The files are shared between parallel jobs, because the whole run is longer than the 6 hours GitHub
+  allows one job; a last job judges all parts together and fails when a file's count of unnoticed breaks differs from
+  `mutation-missed-ceiling.json`. The summary and reports are kept with the run.
 - **Weekly Lighthouse check** (`workflows/lighthouse.yml`): Mondays and by hand, against espruar.com. Accessibility
   below the threshold in `lighthouserc.json` fails the run; the reports are kept as a run artifact.
 - **Dependabot** (`dependabot.yml`): one grouped pull request a week for npm packages and one for GitHub Actions,

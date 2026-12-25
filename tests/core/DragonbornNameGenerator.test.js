@@ -16,6 +16,7 @@ import { seededRandom } from "../helpers/random.js";
 
 const TYMANTHER = "tymanther";
 const SAMPLE = 400;
+const STYLES = ["feminine", "masculine"];
 const data = readLineageData(TYMANTHER);
 const POOLS = firstNamePoolsByStyle(data.names);
 const CLANS = new Set(data.names.filter((n) => n.type === "family").map((n) => n.text));
@@ -30,7 +31,7 @@ const firstNameParts = (result) => result.parts.filter((p) => p.section === SECT
 const firstNameText = (result) => result.name.slice(clanOf(result).text.length + 1);
 
 describe("a dragonborn name: clan name first, then the personal name", () => {
-    it.each(["feminine", "masculine", "neutral"])("%s: a published clan, a space, then the first name", (style) => {
+    it.each(STYLES)("%s: a published clan, a space, then the first name", (style) => {
         for (const result of sampleOf({ style })) {
             const [clan, space, ...rest] = result.parts;
             expect(clan.key, result.name).toBe("clan");
@@ -76,18 +77,13 @@ describe("a dragonborn name: clan name first, then the personal name", () => {
 });
 
 describe("first names by the requested sex", () => {
-    it.each(["feminine", "masculine", "neutral"])("%s: only published names of that sex, by default", (style) =>
+    it.each(STYLES)("%s: only published names of that sex, by default", (style) =>
         expectPublishedFirstNames(sampleOf({ style }), POOLS[style], (result) => firstNameParts(result)[0])
     );
 
-    it("a unisex name never draws a name printed as female or male", () => {
-        const sexed = new Set(data.names.filter((n) => n.sex === "female" || n.sex === "male").map((n) => n.text));
-        for (const result of sampleOf({ style: "neutral" })) expect(sexed.has(firstNameText(result))).toBe(false);
-    });
-
     it("says the published names are few for each sex, so repeats are expected", () => {
         const gen = generator();
-        for (const style of ["feminine", "masculine", "neutral"]) expect(gen.hasSmallPool(style)).toBe(true);
+        for (const style of STYLES) expect(gen.hasSmallPool(style)).toBe(true);
     });
 });
 
@@ -113,9 +109,7 @@ describe("with Wild Magic", () => {
 
     it("marks a built first name that matches a published one as published, with its books", () => {
         const published = new Set(data.names.filter((n) => n.type === "given").map((n) => n.text));
-        const built = Array.from({ length: 6 }, (_, i) =>
-            sampleOf({ style: ["feminine", "masculine", "neutral"][i % 3], expanded: true })
-        )
+        const built = Array.from({ length: 6 }, (_, i) => sampleOf({ style: STYLES[i % 2], expanded: true }))
             .flat()
             .filter((r) => r.shape);
         const matching = built.filter((r) => published.has(firstNameText(r)));

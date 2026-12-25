@@ -1,15 +1,17 @@
 // The one place that knows which generator serves which lineage; generators never import each other.
-import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.6.1";
-import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.6.1";
-import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.6.1";
-import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.6.1";
-import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.6.1";
-import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.6.1";
-import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.6.1";
-import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.6.1";
-import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.6.1";
-import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.6.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
+import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.7.0";
+import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.7.0";
+import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.7.0";
+import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.7.0";
+import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.7.0";
+import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.7.0";
+import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.7.0";
+import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.7.0";
+import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.7.0";
+import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.7.0";
+import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.7.0";
+import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.7.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
 
 /**
  * What every lineage's generator offers the app. A part, structure or surname change keeps every other part in its
@@ -17,12 +19,11 @@ import { NAME_TYPE } from "./speciesData.js?v=4.6.1";
  * @typedef {Object} NameGenerator
  * @property {function(string): boolean} [hasSmallPool] - whether the published names for a style are few enough to
  *   repeat often; only generators that draw published names by default have it
- * @property {boolean} [isAlwaysBuilt] - every name is built from vocabulary, none drawn whole from published names, so
- *   Wild Magic has nothing to add and is switched off
  * @property {function(Object): NameResult} generate - options: `style`, `expanded`, `random`, `locks` (parts
  *   to keep by key, with the result's `shape`, `familyShape` and `sex`) and `reshape` (a roll: locked slots keep their
  *   place but the shape may change to any that keeps them; otherwise `locks.shape` is kept)
- * @property {function(NameResult, string): Part[]} optionsFor - the parts generatePartChange accepts for that key
+ * @property {function(NameResult, string, { expanded?: boolean }): Part[]} optionsFor - the parts generatePartChange
+ *   accepts for that key
  * @property {function(NameResult, string, Part): (NameResult|null)} generatePartChange - same result for the same part
  * @property {function(NameResult, Set<string>, Object): { control: string, on: boolean }[]} getStructureControls -
  *   the controls whose change builds with every part kept
@@ -61,7 +62,7 @@ const dwarf = (lineage, reads, tables) => ({
 
 /**
  * The rule sets: lineages served, `reads(entry)` (its share of the data), `tables` needed once each, generator class
- * (whose static `neededWords`, if any, the data must give once each),
+ * (whose static `neededWords`, if any, the data must give once each, as it must the `neededWords` of `rules`),
  * and `rules`, the lineage's description the generator is built with. Rule sets with the same `reads` share one filtered
  * copy of the data.
  */
@@ -87,6 +88,15 @@ export const RULE_SETS = [
     // No table; new wild names come only from split components of their own names
     dwarf(DWARF_LINEAGES.WILD, tiedTo(DWARF_LINEAGES.WILD), []),
     dwarf(DWARF_LINEAGES.DUERGAR, tiedTo(DWARF_LINEAGES.DUERGAR), [NAME_TYPE.GIVEN]),
+    // Chosen: each human lineage reads only its own names, so Faerûnian never draws from the other peoples
+    ...Object.values(HUMAN_LINEAGE_RULES).map((rules) => ({
+        species: "human",
+        lineages: [rules.lineage],
+        reads: tiedTo(rules.lineage),
+        tables: [],
+        Generator: HumanNameGenerator,
+        rules
+    })),
     {
         species: "orc",
         lineages: ["orc"],
@@ -115,18 +125,18 @@ export const RULE_SETS = [
 ];
 
 /**
- * Builds each rule set's generator once from its species' data.
+ * Gives each lineage's generator, built from its species' data the first time it is asked for.
  * @param {Object<string, Object>} dataBySpecies - each species' data, as loadSpeciesData gives it, by species name
  * @param {Object[]} [ruleSets=RULE_SETS]
  * @returns {function(string): NameGenerator} generatorFor(subrace): the generator that serves the lineage; throws for a
  *   lineage no rule set serves
+ * @throws {Error} when a rule set's species has no data
  */
 export function createGeneratorFor(dataBySpecies, ruleSets = RULE_SETS) {
     const generators = new Map();
     const shares = new Map(); // by species, then by `reads`
     const shareOf = (species, reads) => {
         const data = dataBySpecies[species];
-        if (!data) throw new Error(`No name data for ${species}`);
         if (!shares.has(species)) shares.set(species, new Map());
         const ofSpecies = shares.get(species);
         if (!ofSpecies.has(reads)) {
@@ -135,13 +145,16 @@ export function createGeneratorFor(dataBySpecies, ruleSets = RULE_SETS) {
         }
         return ofSpecies.get(reads);
     };
-    for (const { species, lineages, reads, Generator, rules } of ruleSets) {
-        const generator = new Generator(shareOf(species, reads), rules);
-        for (const lineage of lineages) generators.set(lineage, generator);
-    }
+    const missing = ruleSets.find(({ species }) => !dataBySpecies[species]);
+    if (missing) throw new Error(`No name data for ${missing.species}`);
+    const ruleSetOf = new Map(ruleSets.flatMap((ruleSet) => ruleSet.lineages.map((lineage) => [lineage, ruleSet])));
     return (subrace) => {
-        const generator = generators.get(subrace);
-        if (!generator) throw new Error(`Unknown subrace: ${subrace}`);
-        return generator;
+        const ruleSet = ruleSetOf.get(subrace);
+        if (!ruleSet) throw new Error(`Unknown subrace: ${subrace}`);
+        if (!generators.has(ruleSet)) {
+            const { species, reads, Generator, rules } = ruleSet;
+            generators.set(ruleSet, new Generator(shareOf(species, reads), rules));
+        }
+        return generators.get(ruleSet);
     };
 }

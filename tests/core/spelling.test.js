@@ -124,4 +124,9 @@ describe("validateBuiltName", () => {
         expect(validateBuiltName(parts("ba", "r"), limits, keepsEveryLength)).toBeNull();
         expect(validateBuiltName(parts("bar", "end"), limits, always(false))).toBeNull();
     });
+
+    it("refuses the same word twice, as in “Lei Lei”, but not a word that only begins like the other", () => {
+        expect(validateBuiltName(parts("lei", " ", "lei"), limits, keepsEveryLength)).toBeNull();
+        expect(validateBuiltName(parts("lei", " ", "leia"), limits, keepsEveryLength)).toBe("lei leia");
+    });
 });

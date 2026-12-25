@@ -1,6 +1,6 @@
 // The data file holds only what the sources say; decisions such as source order and lineage mapping are made here.
 
-import { cutPublishedNames } from "./splitComponents.js?v=4.6.1";
+import { cutPublishedNames } from "./splitComponents.js?v=4.7.0";
 
 // The data shape this version reads. Another schema (usually a stale cached copy) is refused, so the page asks for a
 // refresh.
@@ -16,8 +16,10 @@ const AUTHORITY_ORDER = ["official", "creator"];
  * @param {Object} raw - the parsed data file: { schema, sources, names, tables, words }
  * @param {Object} species - the species' description (species.js SPECIES)
  * @returns {{ sources: Object[], names: Object[], tables: Object[], words: Object[], split: Object }} sources in display
- *   order; names, tables and words with `lineages` and `generic` (tied to no particular lineage); `split`, the
- *   components cut from the names. Sources are { title, authority }; a `meaningSource` is a title, in `otherMeanings` too.
+ *   order; names, tables and words with `lineages`, `generic` (tied to no particular lineage) and `peoples` (the
+ *   lineage words the file gives); `split`, the
+ *   components cut from the names. Sources are { title, authority }; a `meaningSource` or
+ *   `pronunciationSource` is a title, in `otherMeanings` too.
  * @throws {Error} when the schema is not SCHEMA, or an id, authority or lineage word is unknown
  */
 export function loadSpeciesData(raw, species) {
@@ -51,6 +53,7 @@ export function loadSpeciesData(raw, species) {
             return tied;
         });
         return {
+            peoples: words,
             lineages: [...new Set(lineages.flat())],
             // a file leaves `lineages` out when its sources say only the species' own word ("elf")
             generic: !words.length || lineages.some((tied) => !tied.length)
@@ -63,6 +66,7 @@ export function loadSpeciesData(raw, species) {
             ...tie(name),
             sources: ordered(name.sources),
             ...(name.meaningSource ? { meaningSource: sourceOf(name.meaningSource).title } : {}),
+            ...(name.pronunciationSource ? { pronunciationSource: sourceOf(name.pronunciationSource).title } : {}),
             ...(name.otherMeanings
                 ? {
                       otherMeanings: name.otherMeanings.map(({ meaning, meaningSource }) => ({

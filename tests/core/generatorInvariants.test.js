@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { selectRandom } from "../../js/core/random.js";
 import { SUBRACES } from "../../js/core/species.js";
 import { fixedRandom, seededRandom } from "../helpers/random.js";
-import { getLocks, isSamePart, KIND, SECTION } from "../../js/core/nameStructure.js";
+import { getLocks, isLockableWord, isSamePart, KIND, SECTION } from "../../js/core/nameStructure.js";
 import { createCheckedGeneratorFor, expectNameIsParts, readSpeciesData, stylesOf } from "../helpers/nameData.js";
 
 // Sampling: per lineage, SAMPLE rolls (seeds from SEED_BASE, styles cycled), each re-rolled under LOCK_SHARES, pressed
@@ -14,13 +14,17 @@ const SAMPLE = 200;
 const PICKER_SAMPLE = 40; // rolls that also get the (slower) part-picker swap
 const OFFERED_SAMPLE = 12; // offered parts tried per slot, drawn from the picker's list
 const SWITCH_SAMPLE = 4; // rolls whose kind switches are opened under several random sources
-// wild dwarves have no clan and no name phrase, and dragonborn names always have every part, so nothing to add or take
-// away
-const WITHOUT_CONTROLS = new Set(["wild-dwarf", "tymanther", "bahamut"]);
+// wild dwarves have no clan and no name phrase, Bedine and Ulutiun have no surnames, and dragonborn, Shou and Kozakuran names
+// always have every part, so nothing to add or take away
+const WITHOUT_CONTROLS = new Set(["wild-dwarf", "tymanther", "bahamut", "bedine", "kozakuran", "shou", "ulutiun"]);
 
-// the parts a visitor can lock: name components, a whole surname or house; never the joins between them
+// the parts a visitor can choose and lock: name components, a whole surname or house; never the joins between them
 const isLockable = (part) =>
-    /^([tnfgd]\d+|family|house|given|clan|qualifier|parent|ancestor|place|surname|epithet|ux)$/.test(part.key);
+    /^([tnfgd]\d+|family|house|given|clan|parent_surname|qualifier|parent|ancestor|place|surname|epithet|ux)$/.test(
+        part.key
+    );
+// the word that brings in a phrase is a joint too, with a lock but no choices
+const hasLock = (part) => isLockable(part) || isLockableWord(part);
 
 /** Rule 1 and 3: the name is its parts, and every part carries what the UI reads. */
 function expectWellFormed(result, label) {
@@ -35,7 +39,7 @@ function expectWellFormed(result, label) {
         // where it sits and what it is: the app and the page read these, never the key or role
         expect(Object.values(SECTION), where).toContain(part.section);
         expect(Object.values(KIND), where).toContain(part.kind);
-        expect(part.kind === KIND.JOINT, `${where}: a joint is not lockable and nothing else is a joint`).toBe(
+        expect(part.kind === KIND.JOINT, `${where}: a joint has no choices and nothing else is a joint`).toBe(
             !isLockable(part)
         );
         if (!isLockable(part)) continue; // joins and structure carry no source
@@ -60,6 +64,8 @@ function expectLocksKept(result, expected, label) {
     }
 }
 
+// up to `count` items from the whole list, not its start: a small lineage's first openings may each fit one ending
+const spread = (items, count) => items.filter((_, i) => i % Math.ceil(items.length / count) === 0);
 const optionTexts = (tab) => ({ kind: tab.kind, texts: tab.options.map((p) => p.text) });
 const lockedTexts = (result, keys) => new Map(result.parts.filter((p) => keys.has(p.key)).map((p) => [p.key, p.text]));
 
@@ -75,10 +81,11 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
     });
     // rolls and locks stay in step with this lineage's seeds
     const options = (i, random) => ({ subrace, style: styles[i % styles.length], random });
+    const isWild = (i) => i % 2 === 0;
     // a picker test's roll, every other one with Wild Magic, and the keys of its lockable parts
     const pickerRoll = (i) => {
         const random = seededRandom(SEED_BASE + i);
-        const start = gen.generate({ ...options(i, random), expanded: i % 2 === 0 });
+        const start = gen.generate({ ...options(i, random), expanded: isWild(i) });
         return { random, start, all: new Set(start.parts.filter(isLockable).map((p) => p.key)) };
     };
 
@@ -94,8 +101,8 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
             const random = seededRandom(SEED_BASE + i);
             const start = gen.generate(options(i, random));
             const share = LOCK_SHARES[i % LOCK_SHARES.length];
-            const keys = new Set(start.parts.filter((p) => isLockable(p) && random() < share).map((p) => p.key));
-            if (share === 1) start.parts.filter(isLockable).forEach((p) => keys.add(p.key));
+            const keys = new Set(start.parts.filter((p) => hasLock(p) && random() < share).map((p) => p.key));
+            if (share === 1) start.parts.filter(hasLock).forEach((p) => keys.add(p.key));
             const label = `${subrace} seed ${SEED_BASE + i}, locked ${[...keys]}`;
             const expected = lockedTexts(start, keys);
             const locks = getLocks(start, keys);
@@ -115,7 +122,7 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
             const random = seededRandom(SEED_BASE + i);
             let result = gen.generate(options(i, random));
             const share = LOCK_SHARES[i % LOCK_SHARES.length];
-            const keys = new Set(result.parts.filter((p) => isLockable(p) && random() < share).map((p) => p.key));
+            const keys = new Set(result.parts.filter((p) => hasLock(p) && random() < share).map((p) => p.key));
             const expected = lockedTexts(result, keys);
             const label = `${subrace} seed ${SEED_BASE + i}, locked ${[...keys]}`;
             // press up to four offered controls in a row, so a change is also made on an already changed name
@@ -161,10 +168,10 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
         let checked = 0;
         for (let i = 0; i < PICKER_SAMPLE; i++) {
             const { random, start, all } = pickerRoll(i);
-            const donor = gen.generate({ ...options(i, random), expanded: i % 2 === 0 });
+            const donor = gen.generate({ ...options(i, random), expanded: isWild(i) });
             for (const key of all) {
                 const current = start.parts.find((p) => p.key === key);
-                const offered = gen.optionsFor(start, key);
+                const offered = gen.optionsFor(start, key, { expanded: isWild(i) });
                 const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${key}`;
                 if (current.method !== "composed") {
                     expect(
@@ -243,7 +250,7 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
                         ).size;
                     const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${part.key}`;
                     if (constructed)
-                        expect(Math.max(...constructed.options.slice(0, 5).map(namesFrom)), label).toBeGreaterThan(1);
+                        expect(Math.max(...spread(constructed.options, 5).map(namesFrom)), label).toBeGreaterThan(1);
                 }
             }
         }
@@ -254,7 +261,7 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
         for (let i = 0; i < PICKER_SAMPLE; i++) {
             const { random, start, all } = pickerRoll(i);
             for (const key of all) {
-                const offered = gen.optionsFor(start, key);
+                const offered = gen.optionsFor(start, key, { expanded: isWild(i) });
                 const tried = Array.from({ length: OFFERED_SAMPLE }, () => selectRandom(offered, random));
                 for (const choice of new Set(tried.filter(Boolean))) {
                     const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${key} offered ${choice.text}`;
