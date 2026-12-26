@@ -7,7 +7,7 @@ The site uses Google Analytics 4 through gtag.js (Measurement ID `G-8T9GFW6PVK`)
 
 - **Consent:** gtag.js loads only after the visitor presses Accept on the cookie banner (stored as
   `analytics_consent` in their browser). Before that, or after Decline, nothing is sent and nothing is queued.
-- **Production only:** gtag.js loads only on `espruar.com` and `www.espruar.com`. Local development, the dev
+- **Production only:** gtag.js loads only on `heraldsholdfast.com`, `espruar.com` and `www.espruar.com`. Local development, the dev
   repository and automated tests never send data to the property.
 - **Debugging:** add `?analytics_debug` to the URL. On production, events are flagged for GA4 DebugView
   (`debug_mode`). Anywhere else, events are written to the browser console instead of being sent.

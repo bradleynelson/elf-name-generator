@@ -72,15 +72,18 @@ describe("setUpConsent", () => {
         expect(controls.banner.hidden).toBe(true);
     });
 
-    it("loads analytics on the production site only after the visitor accepts", () => {
-        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
-        const controls = page();
-        setUpConsent(controls);
-        expect(gtagScript()).toBeNull();
-        controls.accept[0].click();
-        expect(gtagScript().src).toMatch(/G-8T9GFW6PVK/);
-        expect(typeof window.gtag).toBe("function");
-    });
+    it.each(["heraldsholdfast.com", "espruar.com"])(
+        "loads analytics on %s only after the visitor accepts",
+        (hostname) => {
+            vi.stubGlobal("location", { hostname, search: "" });
+            const controls = page();
+            setUpConsent(controls);
+            expect(gtagScript()).toBeNull();
+            controls.accept[0].click();
+            expect(gtagScript().src).toMatch(/G-8T9GFW6PVK/);
+            expect(typeof window.gtag).toBe("function");
+        }
+    );
 
     it("does not load analytics when the visitor declines", () => {
         vi.stubGlobal("location", { hostname: "espruar.com", search: "" });

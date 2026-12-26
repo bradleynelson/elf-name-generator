@@ -6,10 +6,13 @@
   `feature/**`, and by hand:
     - **Run Tests:** `npm ci`, `npm audit` (high or critical advisories fail the run), then `npm run check`—lint,
       Prettier, duplication and unused-code checks, coverage-gated tests, release safeguards, and a verified build.
-    - **Deploy to Production:** only in `bradleynelson/elf-name-generator`, only for `main`, after Run Tests passes, on
-      a push (a merged pull request) or a manual run with the confirm box ticked. It publishes `dist/` through GitHub
-      Pages, then `scripts/check-live-site.js` checks espruar.com: the page shows the new version, every approved file
-      loads, and every other repository file returns 404. Wrong answers are re-checked for up to 5 minutes, because Pages may still be serving the previous deployment.
+    - **Deploy to heraldsholdfast.com:** only in `bradleynelson/elf-name-generator`, only for `main`, after Run Tests
+      passes, on a push (a merged pull request) or a manual run with its box ticked. It publishes `dist/` to Cloudflare
+      Workers as static files (`wrangler.json`), then `scripts/check-live-site.js` checks the site: the page shows the
+      new version, every approved file loads, and every other repository file returns 404. Wrong answers are re-checked
+      for up to 5 minutes, because the host may still be serving the previous deployment.
+    - **Deploy to espruar.com:** the same, through GitHub Pages, but only by a manual run with its box ticked. A merge
+      never publishes there: it keeps the old site until visitors' saved names can be moved to the new one.
 - **Monthly mutation testing** (`workflows/mutation.yml`): the 1st of each month and by hand (run it before a release),
   in the production repository only. Stryker makes small deliberate breaks in `js/core/` and `js/sourcesPanel.js` and
   reruns the tests. The files are shared between parallel jobs, because the whole run is longer than the 6 hours GitHub
@@ -30,6 +33,9 @@ symbolic links, unapproved or missing files, unexpected domains, and references 
 
 ## Repository settings this relies on
 
+- **Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`:** the token is limited to editing Workers on the one
+  account and domain. The deploy creates the DNS record and certificate for `heraldsholdfast.com` itself, replacing any
+  other record there. The redirect from www is a rule in Cloudflare.
 - **Pages:** Source "GitHub Actions"; custom domain `espruar.com` with HTTPS enforced.
 - **Environment `github-pages`:** deployments limited to `main`.
 - **Branch `main`:** pull request required with zero approvals, the up-to-date **Run Tests** check required for the
@@ -41,6 +47,6 @@ symbolic links, unapproved or missing files, unexpected domains, and references 
 1. Add the changes to `CHANGELOG.md` under [Unreleased] as they land.
 2. `node scripts/version.js patch` (or `minor`): updates `package.json`, `package-lock.json`, the footer and every
    `?v=` cache stamp, and turns [Unreleased] into the new version.
-3. Open a pull request into `main`; merge it when Run Tests is green. The merge publishes the site.
+3. Open a pull request into `main`; merge it when Run Tests is green. The merge publishes heraldsholdfast.com.
 
 To roll back, revert the merged pull request; merging the revert publishes the previous version.

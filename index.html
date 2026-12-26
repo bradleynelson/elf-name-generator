@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Faerûn Name Generator | Elf, Dwarf, Human, Orc and Dragonborn Names from the Forgotten Realms</title>
+        <title>Herald’s Holdfast | Unofficial Forgotten Realms Name Generator</title>
         <meta
             name="description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -11,15 +11,14 @@
         <link rel="canonical" href="https://espruar.com/" />
         <meta name="theme-color" content="#23201d" media="(prefers-color-scheme: dark)" />
         <meta name="theme-color" content="#f4e9d2" media="(prefers-color-scheme: light)" />
-        <!-- d20 icon: dPoly Gamedings (Pixel Sagas) -->
         <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
         <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
         <link rel="apple-touch-icon" href="apple-touch-icon.png" />
         <!-- link previews -->
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Faerûn Name Generator" />
+        <meta property="og:site_name" content="Herald’s Holdfast" />
         <meta property="og:url" content="https://espruar.com/" />
-        <meta property="og:title" content="Faerûn Name Generator: Elf, Dwarf, Human, Orc and Dragonborn Names" />
+        <meta property="og:title" content="Herald’s Holdfast | Unofficial Forgotten Realms Name Generator" />
         <meta
             property="og:description"
             content="Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control."
@@ -29,65 +28,65 @@
         <meta property="og:image:height" content="630" />
         <meta
             property="og:image:alt"
-            content="Faerûn Name Generator: the elf name Alran Starflower with the meaning of each part, written in Espruar, above the Roll Name button"
+            content="Herald’s Holdfast: the elf name Alran Starflower with the meaning of each part, written in Espruar, above the Roll Name button"
         />
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="preload" href="fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="preload" href="fonts/dalelands-uncial.otf" as="font" type="font/otf" crossorigin />
         <link rel="preload" href="fonts/espruar.ttf" as="font" type="font/ttf" crossorigin />
-        <link rel="stylesheet" href="style.css?v=4.8.0" />
+        <link rel="stylesheet" href="style.css?v=4.9.0" />
         <!-- fetch modules in parallel rather than one import at a time -->
-        <link rel="modulepreload" href="js/app.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/analytics.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/favorites.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/storedResults.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/ui.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/dom.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/lore.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/selectionCopy.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/messages.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/nameLists.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/nameListsView.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/random.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/builtNames.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/spelling.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/nameTables.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/FirstNamePools.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/FirstNames.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/nameParts.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/nameEditing.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/species.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/speciesData.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/TableSection.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/elfSurnames.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/OrcNameGenerator.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/orcLineages.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/DragonbornNameGenerator.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/BahamutNameGenerator.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/HumanNameGenerator.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/PeoplesFirstNames.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/humanLineages.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/dragonbornLineages.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.8.0" />
-        <link rel="modulepreload" href="js/core/generators.js?v=4.8.0" />
-        <link rel="preload" href="data/elfNames.json?v=4.8.0" as="fetch" crossorigin />
-        <link rel="preload" href="data/dwarfNames.json?v=4.8.0" as="fetch" crossorigin />
-        <link rel="preload" href="data/humanNames.json?v=4.8.0" as="fetch" crossorigin />
-        <link rel="preload" href="data/orcNames.json?v=4.8.0" as="fetch" crossorigin />
-        <link rel="preload" href="data/dragonbornNames.json?v=4.8.0" as="fetch" crossorigin />
+        <link rel="modulepreload" href="js/app.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/analytics.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/favorites.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/storedResults.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/ui.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/dom.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/sourcesPanel.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/lore.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/selectionCopy.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/messages.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/nameLists.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/nameListsView.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/random.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/splitComponents.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/builtNames.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/joiningLetters.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/spelling.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/nameTables.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/FirstNamePools.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/nameRolls.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/FirstNames.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/nameParts.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/nameEditing.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/species.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/savedNameOrder.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/speciesData.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/TableSection.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/elfSurnames.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/ElfNameGenerator.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/DwarfNameGenerator.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/OrcNameGenerator.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/orcLineages.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/DragonbornNameGenerator.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/BahamutNameGenerator.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/HumanNameGenerator.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/PeoplesFirstNames.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/humanLineages.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/dragonbornLineages.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/dwarfLineages.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/elfLineages.js?v=4.9.0" />
+        <link rel="modulepreload" href="js/core/generators.js?v=4.9.0" />
+        <link rel="preload" href="data/elfNames.json?v=4.9.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/dwarfNames.json?v=4.9.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/humanNames.json?v=4.9.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/orcNames.json?v=4.9.0" as="fetch" crossorigin />
+        <link rel="preload" href="data/dragonbornNames.json?v=4.9.0" as="fetch" crossorigin />
         <script type="application/ld+json">
             {
                 "@context": "https://schema.org",
                 "@type": "WebApplication",
-                "name": "Faerûn Name Generator",
+                "name": "Herald’s Holdfast",
                 "description": "Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control.",
                 "url": "https://espruar.com/",
                 "applicationCategory": "GameApplication",
@@ -251,11 +250,44 @@
         <div class="site-frame">
             <header class="site-header">
                 <h1 class="site-title">
+                    <svg class="site-emblem" viewBox="0 0 100 100" aria-hidden="true">
+                        <defs>
+                            <!-- the title's metal without its lit lower edge, which looks like a second light on a ring -->
+                            <linearGradient id="emblem-ring" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" style="stop-color: var(--letter-lit)" />
+                                <stop offset="0.5" style="stop-color: var(--color-bronze)" />
+                                <stop offset="1" style="stop-color: var(--color-bronze-deep)" />
+                            </linearGradient>
+                            <radialGradient id="emblem-field" cx="0.5" cy="0.4" r="0.65">
+                                <stop offset="0" stop-color="#36383a" />
+                                <stop offset="1" stop-color="#222425" />
+                            </radialGradient>
+                            <linearGradient id="emblem-left" x1="0" y1="0" x2="1" y2="0.2">
+                                <stop offset="0" stop-color="#dad7d0" />
+                                <stop offset="0.7" stop-color="#c3bfb7" />
+                                <stop offset="1" stop-color="#8d8a84" />
+                            </linearGradient>
+                            <linearGradient id="emblem-right" x1="0" y1="0" x2="1" y2="0.2">
+                                <stop offset="0" stop-color="#a19d96" />
+                                <stop offset="0.3" stop-color="#d0ccc4" />
+                                <stop offset="1" stop-color="#b4b0a8" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="50" cy="50" r="49" fill="url(#emblem-ring)" />
+                        <circle cx="50" cy="50" r="44.5" style="fill: var(--trim-dark)" />
+                        <circle cx="50" cy="50" r="43.5" fill="url(#emblem-field)" />
+                        <g>
+                            <g fill="none" stroke="#b9b5ad" stroke-width="2.6" stroke-linejoin="round">
+                                <path d="M18.5 38V68Q38 63 47 69.5Q50 72 53 69.5Q62 63 81.5 68V38" />
+                                <path d="M24 34.5V62.5Q40 58 50 65Q60 58 76 62.5V34.5" />
+                            </g>
+                            <path fill="url(#emblem-left)" d="M29 31.5Q41 27 49 33V60Q41 54 29 57.5Z" />
+                            <path fill="url(#emblem-right)" d="M71 31.5Q59 27 51 33V60Q59 54 71 57.5Z" />
+                        </g>
+                    </svg>
                     <span class="site-title-text"
-                        ><span class="site-title-lead"
-                            ><span class="site-title-kicker">An Unofficial</span> Faerûn</span
-                        >
-                        Name Generator</span
+                        ><span class="site-title-name">Herald’s Holdfast</span>
+                        <span class="site-subtitle">Unofficial Forgotten Realms Name Generator</span></span
                     >
                     <span class="site-beta">Beta</span>
                 </h1>
@@ -637,35 +669,35 @@
                     </details>
                 </section>
 
-                <aside class="about-espruar" aria-labelledby="aboutEspruarTitle">
-                    <details class="about-espruar-details" id="aboutEspruar">
-                        <summary class="about-espruar-summary">
-                            <h2 class="about-espruar-title" id="aboutEspruarTitle">About Espruar.com</h2>
+                <aside class="about-site" aria-labelledby="aboutSiteTitle">
+                    <details class="about-site-details" id="aboutSite">
+                        <summary class="about-site-summary">
+                            <h2 class="about-site-title" id="aboutSiteTitle">About Herald’s Holdfast</h2>
                         </summary>
-                        <dl class="about-espruar-list">
-                            <div class="about-espruar-item">
-                                <dt class="about-espruar-term">Lore-Accurate Names</dt>
-                                <dd class="about-espruar-detail">
+                        <dl class="about-site-list">
+                            <div class="about-site-item">
+                                <dt class="about-site-term">Lore-Accurate Names</dt>
+                                <dd class="about-site-detail">
                                     Built from published Forgotten Realms naming conventions; no homebrew, no Tolkien,
                                     and no fantasy-inspired.
                                 </dd>
                             </div>
-                            <div class="about-espruar-item">
-                                <dt class="about-espruar-term">Verify for Yourself</dt>
-                                <dd class="about-espruar-detail">
+                            <div class="about-site-item">
+                                <dt class="about-site-term">Verify for Yourself</dt>
+                                <dd class="about-site-detail">
                                     Naming components, rules, and meanings are rigorously researched and clearly cited.
                                     The code is open source.
                                 </dd>
                             </div>
-                            <div class="about-espruar-item">
-                                <dt class="about-espruar-term">Unrivaled Creative Control</dt>
-                                <dd class="about-espruar-detail">
+                            <div class="about-site-item">
+                                <dt class="about-site-term">Unrivaled Creative Control</dt>
+                                <dd class="about-site-detail">
                                     Swap, lock, add, and remove name components with powerful yet intuitive controls.
                                 </dd>
                             </div>
-                            <div class="about-espruar-item">
-                                <dt class="about-espruar-term">Wild Magic Mode</dt>
-                                <dd class="about-espruar-detail">
+                            <div class="about-site-item">
+                                <dt class="about-site-term">Wild Magic Mode</dt>
+                                <dd class="about-site-detail">
                                     Enjoy even greater name variety without sacrificing lore accuracy.
                                 </dd>
                             </div>
@@ -778,7 +810,7 @@
                 </section>
 
                 <section class="lore" id="lore" aria-labelledby="loreTitle">
-                    <h2 id="loreTitle">Etymology &amp; Realmslore</h2>
+                    <h2 id="loreTitle">The Library (Etymology &amp; Realmslore)</h2>
                     <details>
                         <summary>Sources and Canon</summary>
                         <p>
@@ -1809,7 +1841,7 @@
                 development continue.
             </p>
             <p>
-                Faerûn Name Generator (Espruar.com) is unofficial Fan Content permitted under the
+                Herald’s Holdfast is unofficial Fan Content permitted under the
                 <a
                     href="https://company.wizards.com/en/legal/fancontentpolicy"
                     target="_blank"
@@ -1830,7 +1862,7 @@
             </p>
             <p>
                 Dethek, Espruar, and Thorass fonts drawn from <cite>Sword Coast Adventurer’s Guide</cite> (5e) and
-                Iokharic font from <cite>Draconomicon: Chromatic Dragons</cite> (4e) by Espruar.com.
+                Iokharic font from <cite>Draconomicon: Chromatic Dragons</cite> (4e) by Herald’s Holdfast.
             </p>
             <p>
                 Celestial and Dalelands Uncial fonts by Neale Davidson,
@@ -1843,7 +1875,7 @@
                 (ISC License).
             </p>
             <p>
-                <a href="mailto:contact@espruar.com">contact@espruar.com</a> ·
+                <a href="mailto:contact@heraldsholdfast.com">contact@heraldsholdfast.com</a> ·
                 <a href="https://ko-fi.com/bradleyn" target="_blank" rel="noopener noreferrer">Support on Ko-fi</a> ·
                 <a href="https://github.com/bradleynelson/elf-name-generator" target="_blank" rel="noopener noreferrer"
                     >View source code</a
@@ -1851,7 +1883,8 @@
                 ·
                 <button type="button" class="privacy-link">Privacy and cookies</button>
             </p>
-            <p class="site-version">v4.8.0 - Last Updated 12-26-26</p>
+            <p class="site-version">v4.9.0 - Last Updated 12-26-26</p>
+            <img class="site-footer-librarian" src="librarian.png" alt="" width="90" height="130" loading="lazy" />
         </footer>
 
         <div class="visually-hidden" id="announcer" role="status" aria-live="polite"></div>
@@ -1925,6 +1958,6 @@
                 document.getElementById("announcer").replaceChildren(said);
             }, 10000);
         </script>
-        <script type="module" src="js/app.js?v=4.8.0"></script>
+        <script type="module" src="js/app.js?v=4.9.0"></script>
     </body>
 </html>

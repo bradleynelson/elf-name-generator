@@ -1,7 +1,7 @@
 // Don't change the saved-names key or record shape: they're the previous site's, so older names (including other races)
 // still show.
-import { getLineage } from "./core/species.js?v=4.8.0";
-import { isFromNewerVersion, isText, validateResult } from "./storedResults.js?v=4.8.0";
+import { getLineage } from "./core/species.js?v=4.9.0";
+import { isFromNewerVersion, isText, validateResult } from "./storedResults.js?v=4.9.0";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";

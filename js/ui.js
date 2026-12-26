@@ -1,5 +1,5 @@
 // Rendering only. Set text with textContent, and read a part's `section` and `kind`, never species rules.
-import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.8.0";
+import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.9.0";
 import {
     capitalize,
     formatPartLabel,
@@ -13,8 +13,8 @@ import {
     METHOD,
     SECTION,
     surnameStart
-} from "./core/nameParts.js?v=4.8.0";
-import { getLineage } from "./core/species.js?v=4.8.0";
+} from "./core/nameParts.js?v=4.9.0";
+import { getLineage } from "./core/species.js?v=4.9.0";
 import {
     $,
     button,
@@ -24,9 +24,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.8.0";
-import { announce } from "./messages.js?v=4.8.0";
-import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.8.0";
+} from "./dom.js?v=4.9.0";
+import { announce } from "./messages.js?v=4.9.0";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.9.0";
 
 function displayTexts(parts) {
     let wordStart = true;
@@ -565,12 +565,12 @@ function closeOnOutsideClick(dialog) {
     });
 }
 
-// Match where style.css puts About Espruar.com beside the frame.
+// Match where style.css puts the About column beside the frame.
 const ABOUT_BESIDE_FRAME = "(min-width: 96rem)";
 
 /** Beside the frame the section must stay open, so take its summary out of the tab order there. */
 export function wireAboutColumn() {
-    const about = $("aboutEspruar");
+    const about = $("aboutSite");
     const summary = about.querySelector("summary");
     const beside = window.matchMedia(ABOUT_BESIDE_FRAME);
     const fit = () => {

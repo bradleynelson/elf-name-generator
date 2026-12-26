@@ -1,7 +1,7 @@
 {
     "name": "elf-name-generator",
-    "version": "4.8.0",
-    "description": "Faerûn Name Generator - Elven, Dwarven, Human, Orcish & Dragonborn Names",
+    "version": "4.9.0",
+    "description": "Herald's Holdfast: Unofficial Forgotten Realms Name Generator - Elven, Dwarven, Human, Orcish & Dragonborn Names",
     "type": "module",
     "scripts": {
         "build:site": "node scripts/release-site.js build",

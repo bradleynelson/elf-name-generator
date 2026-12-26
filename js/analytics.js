@@ -2,7 +2,7 @@
 // failure here must never reach the generator.
 const MEASUREMENT_ID = "G-8T9GFW6PVK";
 const CONSENT_KEY = "analytics_consent";
-const PRODUCTION_HOSTS = ["espruar.com", "www.espruar.com"];
+const PRODUCTION_HOSTS = ["heraldsholdfast.com", "espruar.com", "www.espruar.com"];
 // ?analytics_debug: on production, marks events for GA4 DebugView. Elsewhere, logs them to the console instead.
 const isDebug = () => new URLSearchParams(location.search).has("analytics_debug");
 const isProduction = () => PRODUCTION_HOSTS.includes(location.hostname);

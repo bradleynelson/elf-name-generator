@@ -1,5 +1,5 @@
-import { METHOD } from "./nameParts.js?v=4.8.0";
-import { SEX } from "./species.js?v=4.8.0";
+import { METHOD } from "./nameParts.js?v=4.9.0";
+import { SEX } from "./species.js?v=4.9.0";
 
 export class FirstNamePools {
     /** @param {{ text: string, sex?: string }[]} given - the first names; no `sex` where no source states one */

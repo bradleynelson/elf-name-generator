@@ -15,12 +15,17 @@ on:
         branches:
             - main
             - develop
-    # A merge into main publishes once the tests pass. Run workflow republishes main by hand,
-    # for example after a failed deploy, and needs the box ticked.
+    # A merge into main publishes heraldsholdfast.com once the tests pass. Run workflow publishes main by hand, for
+    # example after a failed deploy, to each site whose box is ticked.
     workflow_dispatch:
         inputs:
-            confirm_production:
-                description: "Publish the reviewed main commit to espruar.com"
+            confirm_holdfast:
+                description: "Publish main to heraldsholdfast.com"
+                required: true
+                type: boolean
+                default: false
+            confirm_espruar:
+                description: "Publish main to espruar.com, replacing the old site there"
                 required: true
                 type: boolean
                 default: false
@@ -59,14 +64,56 @@ jobs:
             - name: Run project checks
               run: npm run check
 
-    # Publishes only dist/ (the files in release-files.json) through GitHub Pages' own deployment, so nothing else in
-    # the repository is served. Needs Settings > Pages > Source: "GitHub Actions"; the custom domain is set there too.
-    deploy-prod:
-        name: Deploy to Production
+    # Publishes only dist/ (the files in release-files.json) to Cloudflare as static files (wrangler.json). Needs the
+    # repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+    deploy-holdfast:
+        name: Deploy to heraldsholdfast.com
         runs-on: ubuntu-latest
         timeout-minutes: 20
         needs: test
-        if: github.repository == 'bradleynelson/elf-name-generator' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_production == true))
+        if: github.repository == 'bradleynelson/elf-name-generator' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_holdfast == true))
+        permissions:
+            contents: read
+        concurrency:
+            group: holdfast-release
+            cancel-in-progress: false
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: "24"
+
+            - name: Build approved website assets
+              run: node scripts/release-site.js build
+
+            - name: Verify release contents
+              run: node scripts/release-site.js check
+
+            - name: Deploy to Cloudflare Workers
+              uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+                  wranglerVersion: "4.177.0"
+                  command: deploy
+
+            - name: Check the live site serves only the approved files
+              run: node scripts/check-live-site.js https://heraldsholdfast.com
+
+    # By hand only: espruar.com keeps the old site until visitors' saved names can be moved to the new one. Publishes
+    # dist/ through GitHub Pages; needs Settings > Pages > Source: "GitHub Actions", and the custom domain set there.
+    deploy-espruar:
+        name: Deploy to espruar.com
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        needs: test
+        if: github.repository == 'bradleynelson/elf-name-generator' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.confirm_espruar == true
         permissions:
             contents: read
             pages: write

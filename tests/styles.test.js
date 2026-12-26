@@ -275,7 +275,7 @@ describe.each([
     });
 
     it("gives About's terms and details the contrast their size needs", () => {
-        document.querySelectorAll(".about-espruar-term, .about-espruar-detail").forEach(expectReadable);
+        document.querySelectorAll(".about-site-term, .about-site-detail").forEach(expectReadable);
     });
 
     it("gives the words on selects and metal-edged buttons the contrast their size needs, on the hover fill too", () => {
@@ -419,7 +419,7 @@ describe("light mode", () => {
     });
 });
 
-const HEADINGS = [".about-espruar-title", ".lore h2"];
+const HEADINGS = [".about-site-title", ".lore h2"];
 const expectPlainText = (selector) => {
     const heading = getComputedStyle(document.querySelector(selector));
     expect(heading.color).not.toBe("rgba(0, 0, 0, 0)");
@@ -470,26 +470,29 @@ describe.each([
     });
 });
 
-describe("'An Unofficial' over the title", () => {
-    const kicker = () => document.querySelector(".site-title-kicker");
+describe("the subtitle under the title", () => {
+    const subtitle = () => document.querySelector(".site-subtitle");
 
-    it("is part of the heading, so a screen reader hears 'An Unofficial Faerûn Name Generator'", () => {
-        const heading = kicker().closest("h1");
-        expect(heading.textContent.replace(/\s+/g, " ").trim()).toBe("An Unofficial Faerûn Name Generator Beta");
-    });
-
-    it("hangs over the first word, out of the flow, so it stays over the F wherever the title wraps", () => {
-        expect(kicker().parentElement.textContent.replace(/\s+/g, " ").trim()).toBe("An Unofficial Faerûn");
-        expect(getComputedStyle(kicker()).position).toBe("absolute");
-        expect(getComputedStyle(kicker().parentElement).position).toBe("relative");
-    });
-
-    it("is two fifths of the title, but never under the Small role on a narrow screen", () => {
-        expect(parseFloat(getComputedStyle(kicker()).fontSize)).toBeCloseTo(
-            parseFloat(getComputedStyle(document.querySelector(".site-title")).fontSize) * 0.4
+    it("is part of the heading, so a screen reader hears the whole name", () => {
+        const heading = subtitle().closest("h1");
+        expect(heading.textContent.replace(/\s+/g, " ").trim()).toBe(
+            "Herald’s Holdfast Unofficial Forgotten Realms Name Generator Beta"
         );
+    });
+
+    it("leaves the emblem unspoken, since the name is beside it", () => {
+        expect(document.querySelector(".site-emblem").getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("rings the emblem in the title's own metal, lit from the top only", () => {
+        const colors = [...document.querySelectorAll("#emblem-ring stop")].map((stop) => stop.getAttribute("style"));
+        const metal = ["--letter-lit", "--color-bronze", "--color-bronze-deep"];
+        expect(colors).toEqual(metal.map((name) => `stop-color: var(${name})`));
+    });
+
+    it("is never under the Small role on a narrow screen", () => {
         document.querySelector(".site-title").style.fontSize = "32px";
-        expect(getComputedStyle(kicker()).fontSize).toBe("14.4px");
+        expect(parseFloat(getComputedStyle(subtitle()).fontSize)).toBeGreaterThanOrEqual(14.4);
     });
 
     describe.each([
@@ -499,29 +502,31 @@ describe("'An Unofficial' over the title", () => {
         beforeEach(() => restyle(...swaps));
 
         it("is lettered in metal, taking the title's shadow rather than doubling it", () => {
-            const style = getComputedStyle(kicker());
+            const style = getComputedStyle(subtitle());
             expect(style.color).toBe("rgba(0, 0, 0, 0)");
             expect(style.backgroundImage).toMatch(/^linear-gradient/);
             expect(style.filter).toBe("none");
         });
 
-        const titleMetal = () => getComputedStyle(document.querySelector(".site-title-text")).backgroundImage;
+        const titleMetal = () => getComputedStyle(document.querySelector(".site-title-name")).backgroundImage;
 
         it.runIf(theme === "dark")("uses the title's own metal, already readable as small text", () => {
-            expect(getComputedStyle(kicker()).backgroundImage).toBe(titleMetal());
+            expect(getComputedStyle(subtitle()).backgroundImage).toBe(titleMetal());
         });
 
         it.runIf(theme === "light")("lights the title's metal only as far as bronze, as small text needs", () => {
-            const stops = colorsIn(getComputedStyle(kicker()).backgroundImage);
+            const stops = colorsIn(getComputedStyle(subtitle()).backgroundImage);
             expect(stops[0]).toBe(rgb(token("--color-bronze")));
             stops.forEach((stop) => expect(colorsIn(titleMetal())).toContain(stop));
         });
 
         it("keeps every color of its metal readable as small text on the page", () => {
-            expect(neededFor(kicker())).toBe(4.5);
-            const stops = colorsIn(getComputedStyle(kicker()).backgroundImage);
+            // it's large text on a wide screen, but not on a phone
+            document.querySelector(".site-title").style.fontSize = "32px";
+            expect(neededFor(subtitle())).toBe(4.5);
+            const stops = colorsIn(getComputedStyle(subtitle()).backgroundImage);
             expect(stops.length).toBeGreaterThan(1);
-            [groundOf(kicker()), token("--color-page")].forEach((ground) =>
+            [groundOf(subtitle()), token("--color-page")].forEach((ground) =>
                 stops.forEach((stop) => expect(contrast(stop, ground)).toBeGreaterThanOrEqual(4.5))
             );
         });
@@ -613,9 +618,9 @@ describe("forced colors", () => {
         const title = getComputedStyle(document.querySelector(".site-title"));
         expect(title.color).not.toBe("rgba(0, 0, 0, 0)");
         expect(title.filter).toBe("none");
-        const kicker = getComputedStyle(document.querySelector(".site-title-kicker"));
-        expect(kicker.color).not.toBe("rgba(0, 0, 0, 0)");
-        expect(kicker.backgroundImage).toBe("none");
+        const subtitle = getComputedStyle(document.querySelector(".site-subtitle"));
+        expect(subtitle.color).not.toBe("rgba(0, 0, 0, 0)");
+        expect(subtitle.backgroundImage).toBe("none");
     });
 
     it("gives controls a plain system border and the browser's own select arrow", () => {
@@ -639,9 +644,9 @@ describe("print", () => {
         const title = getComputedStyle(document.querySelector(".site-title"));
         expect(title.color).toBe(rgb(token("--color-bronze")));
         expect(title.filter).toBe("none");
-        const kicker = getComputedStyle(document.querySelector(".site-title-kicker"));
-        expect(kicker.color).toBe(rgb(token("--color-bronze")));
-        expect(kicker.backgroundImage).toBe("none");
+        const subtitle = getComputedStyle(document.querySelector(".site-subtitle"));
+        expect(subtitle.color).toBe(rgb(token("--color-bronze")));
+        expect(subtitle.backgroundImage).toBe("none");
     });
 
     it("gives controls and name components a plain border line, since printing drops the metal backgrounds", () => {

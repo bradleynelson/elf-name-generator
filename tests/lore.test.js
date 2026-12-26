@@ -415,7 +415,7 @@ describe("wireLore", () => {
 
     it("opens nothing for #lore, which only scrolls to the heading, or for any other anchor", () => {
         wireLore({ onLinkClick: () => {} });
-        for (const hash of ["#lore", "#aboutEspruar", "#lore-hobbits", ""]) goTo(hash);
+        for (const hash of ["#lore", "#aboutSite", "#lore-hobbits", ""]) goTo(hash);
         expect(document.querySelectorAll("#lore details[open]")).toHaveLength(0);
     });
 

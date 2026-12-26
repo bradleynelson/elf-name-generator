@@ -1,0 +1,13 @@
+{
+    "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+    "name": "heralds-holdfast",
+    "compatibility_date": "2026-12-25",
+    "workers_dev": false,
+    "preview_urls": false,
+    "assets": {
+        "directory": "./dist",
+        "html_handling": "auto-trailing-slash",
+        "not_found_handling": "none"
+    },
+    "routes": [{ "pattern": "heraldsholdfast.com", "custom_domain": true }]
+}
