@@ -269,7 +269,7 @@ describe("copying every name in a list at once", () => {
         stored([
             { name: "Aelar", sex: "male", subrace: "moon-elf" },
             { name: "Brena", sex: "female", subrace: "sun-elf" },
-            { name: "Cael", sex: "neutral", subrace: "drow" }
+            { name: "Cael", sex: "unisex", subrace: "drow" }
         ]);
         await startPage();
         const writeText = copyTo();
@@ -279,6 +279,18 @@ describe("copying every name in a list at once", () => {
             "Cael (unisex elf · drow lineage)\nBrena (female elf · sun lineage)\nAelar (male elf · moon lineage)"
         );
         expect(sent("name_copied")[0].copy_source).toBe("saved_all");
+    });
+
+    it("copies a damaged name saved as neutral by 4.7.0 or earlier as unisex", async () => {
+        const result = { name: "Cael", sex: "neutral", subrace: "drow", parts: [] };
+        localStorage.setItem(
+            "faerunNameFavorites",
+            JSON.stringify([{ name: "Cael", subrace: "drow", savedAt: 1, result }])
+        );
+        await startPage();
+        const writeText = copyTo();
+        $("copyAllSavedButton").click();
+        await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("Cael (unisex elf · drow lineage)"));
     });
 
     it("copies a saved name that has no known kind as the bare name, and leaves out names unsaved this visit", async () => {

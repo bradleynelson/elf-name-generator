@@ -1,23 +1,21 @@
-import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.7.0";
-import { GIVEN_KEY } from "./PublishedFirstNames.js?v=4.7.0";
-import { generateWithRetries, selectRandom } from "./random.js?v=4.7.0";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.0";
-import { SEX, UNISEX } from "./species.js?v=4.7.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
-import { sourcesInOrder } from "./splitComponents.js?v=4.7.0";
+import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.7.1";
+import { GIVEN_KEY } from "./FirstNames.js?v=4.7.1";
+import { generateWithRetries, selectRandom } from "./random.js?v=4.7.1";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.1";
+import { SEX } from "./species.js?v=4.7.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.1";
+import { sourcesInOrder } from "./splitComponents.js?v=4.7.1";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.7.1";
 import {
-    generateWithPart,
-    getOfferedStructureControls,
     givenPartsOf,
     isPhraseLocked,
-    NAME_STRUCTURE_CONTROL,
     phraseJointKey,
     phraseWord,
     phraseWordKey,
     publishedNamePart,
     SECTION,
     structurePart
-} from "./nameStructure.js?v=4.7.0";
+} from "./nameParts.js?v=4.7.1";
 
 const FAMILY_KEY = "family";
 const PARENT_KEY = "parent";
@@ -37,10 +35,9 @@ const PARENT_CONTROL = {
  * peoples of the lineage. The lineage's rules say which comes first and whether a parent can stand between them.
  */
 export class HumanNameGenerator {
-    /** Whether the published names for this style are few enough that they repeat often. */
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./humanLineages.js?v=4.7.0").HumanLineageRules} rules */
+    /** @param {import("./humanLineages.js?v=4.7.1").HumanLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         const ofType = (type) =>
@@ -53,20 +50,21 @@ export class HumanNameGenerator {
         this.families = ofType(NAME_TYPE.FAMILY).map((n) =>
             publishedNamePart(n, FAMILY_KEY, "family name", SECTION.FAMILY)
         );
-        const familyKeys = this.families.length ? [FAMILY_KEY] : [];
-        const parentKeys = rules.parentage ? [PARENT_KEY, phraseWordKey(PARENT_KEY)] : [];
-        this.rolls = new LockedNameRolls(new Set([...this.firstNames.keys, ...familyKeys, ...parentKeys]), {
+        const partKeys = new Set(this.firstNames.keys);
+        if (this.families.length) partKeys.add(FAMILY_KEY);
+        if (rules.parentage) partKeys.add(PARENT_KEY).add(phraseWordKey(PARENT_KEY));
+        this.rolls = new LockedNameRolls(partKeys, {
             names: "Human names",
             what: "a human name"
         });
         // Sourced: a mother for a daughter and a father for a son (humanLineages.js)
         const parentsOf = (sex) =>
             given
-                .filter((n) => n.sex === sex || n.sex === UNISEX)
+                .filter((n) => n.sex === sex || n.sex === SEX.UNISEX)
                 .map((n) => publishedNamePart(n, PARENT_KEY, "parent's name", SECTION.PHRASE));
         this.parents = rules.parentage ? { [SEX.FEMALE]: parentsOf(SEX.FEMALE), [SEX.MALE]: parentsOf(SEX.MALE) } : {};
         this.particles = new Map(words.map((word) => [word.text, word]));
-        // every name of a family-first lineage has both parts, so nothing is added or taken away
+        // Every name of a family-first lineage has both parts, so offer no + / - for its family name.
         this.structureControls = {
             ...(rules.isFamilyFirst ? {} : { [OPTIONAL_PART]: FAMILY_CONTROL }),
             ...(rules.parentage ? { [OPTIONAL_PART_BEFORE_FAMILY]: PARENT_CONTROL } : {})
@@ -77,7 +75,6 @@ export class HumanNameGenerator {
         return this.rolls.generate(style, locks, (sex) => this._roll(sex, { locks, expanded, random }));
     }
 
-    /** One try at a name, null when its first name is refused. */
     _roll(sex, { locks, expanded, random }) {
         const given = this.firstNames.generate(sex, { locks, expanded, random });
         if (!given) return null;
@@ -93,7 +90,7 @@ export class HumanNameGenerator {
             const sections = humanPartsOf(result);
             if (key === FAMILY_KEY) return this._assemble({ ...sections, family: choice });
             if (key === PARENT_KEY) return this._assemble({ ...sections, parent: choice });
-            const given = key === GIVEN_KEY ? [choice] : this.firstNames.generateEdit(sections.given, key, choice);
+            const given = this.firstNames.generateChange(sections.given, key, choice);
             return given && this._assemble({ ...sections, given });
         });
     }
@@ -116,9 +113,9 @@ export class HumanNameGenerator {
 
     generateKindChange(result, key, choice, { random = Math.random } = {}) {
         const sections = humanPartsOf(result);
-        // tried again should a built name match the parent's
+        // Try again if a built name matches the parent's.
         return generateWithRetries(() => {
-            const given = this.firstNames.generateOfKind(result.sex, choice, random);
+            const given = this.firstNames.generateOfKind(result.sex, choice, { random });
             return given && this._assemble({ ...sections, given });
         });
     }
@@ -153,7 +150,7 @@ export class HumanNameGenerator {
         return parent && this._assemble({ ...sections, parent, ofFamily });
     }
 
-    // a people whose names seldom take a family name gets one at its share; a name other peoples share always does
+    // Use the highest share: a name shared with a people not listed always takes a family name.
     _takesFamily(given, random) {
         const { familyShares = {} } = this.rules;
         const shares = this.firstNames.getPeoplesOf(given).map((people) => familyShares[people] ?? 1);
@@ -168,7 +165,7 @@ export class HumanNameGenerator {
         return selectRandom(this._parentsFor({ given, sex }), random);
     }
 
-    // never the child's own name; a name saved as unisex has no parents, as no particle fits it
+    // Never offer the child's own name. A name saved as unisex has no parents, as no particle fits it.
     _parentsFor({ given, sex }) {
         const { text } = this.firstNames.formatFirstName(given);
         return (this.parents[sex] ?? []).filter((parent) => parent.text !== text);
@@ -178,14 +175,14 @@ export class HumanNameGenerator {
         if (key === FAMILY_KEY) return this.families;
         if (key === PARENT_KEY) return this._parentsFor(humanPartsOf(result));
         if (key === GIVEN_KEY) return this.firstNames.getPublishedChoices(result, options);
-        return this.firstNames.isBuiltKey(key) ? this.firstNames.getSlotCandidates(result, key) : [];
+        return this.firstNames.getSlotCandidates(result, key);
     }
 
     _assemble({ given, parent, ofFamily, family, sex }) {
         const { isFamilyFirst, lineage, parentage } = this.rules;
         const { text, fields } = this.firstNames.formatFirstName(given);
         if ((isFamilyFirst && !family) || parent?.text === text) return null;
-        // the space takes a number no space inside the first name has
+        // Give the space a number no space inside the first name has.
         if (isFamilyFirst) {
             const parts = [family, structurePart(" ", given.length), ...given];
             return { name: `${family.text} ${text}`, sex, subrace: lineage, ...fields, parts };
@@ -210,12 +207,12 @@ export class HumanNameGenerator {
 function humanPartsOf(result) {
     const partAt = (key) => result.parts.find((p) => p.key === key) || null;
     const parent = partAt(PARENT_KEY);
-    // the particle before the family name follows the parent
+    // Take the last phrase word: the first one goes before the parent.
     const ofFamily = parent && result.parts.findLast((p) => p.role === "phrase word").text;
     return { given: givenPartsOf(result), parent, ofFamily, family: partAt(FAMILY_KEY), sex: result.sex };
 }
 
-/** One entry per text: a name two peoples of the lineage share keeps the books and peoples of both. */
+/** Merges a name two peoples of the lineage share, so it keeps the books and peoples of both. */
 function mergeByText(names, sources) {
     const position = new Map(sources.map((source, index) => [source, index]));
     const byText = new Map();
@@ -226,8 +223,8 @@ function mergeByText(names, sources) {
     return [...byText.values()];
 }
 
-// a sex only one people records holds; two different ones make the name unisex
-const mergeSexes = (a, b) => (a && b && a !== b ? UNISEX : (a ?? b));
+// A sex only one people records holds; two different ones make the name unisex.
+const mergeSexes = (a, b) => (a && b && a !== b ? SEX.UNISEX : (a ?? b));
 
 const mergeNames = (a, b, sourceOrder) => ({
     ...b,

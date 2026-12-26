@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SUBRACES } from "../../js/core/species.js";
-import { NAME_STRUCTURE_CONTROL } from "../../js/core/nameStructure.js";
+import { NAME_STRUCTURE_CONTROL } from "../../js/core/nameEditing.js";
 import { seededRandom } from "../helpers/random.js";
 import { createCheckedGeneratorFor, readSpeciesData, stylesOf } from "../helpers/nameData.js";
 
-// The + / - buttons are shown from one random build and clicked with another, so one could appear and then fail. No
-// disagreement in 4,800 cases when measured (2026-10-27); this keeps watching every lineage.
+// The + / - buttons are shown from one random build and clicked with another, so one could appear and then fail.
 const data = readSpeciesData();
 const CONTROLS = Object.values(NAME_STRUCTURE_CONTROL);
 const SAMPLE = 300;

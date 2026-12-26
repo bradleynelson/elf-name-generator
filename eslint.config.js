@@ -6,7 +6,7 @@ import globals from "globals";
 const importOf = (names, message) => ({ regex: `(^|/)(${names})\\.js(\\?.*)?$`, message });
 const CORE_IMPORT_PATTERNS = [
     importOf(
-        "app|ui|dom|messages|sourcesPanel|lore|nameLists|nameListsView|favorites|analytics",
+        "app|ui|dom|messages|sourcesPanel|lore|selectionCopy|nameLists|nameListsView|favorites|storedResults|analytics",
         "Core code never imports the app, UI, storage or analytics modules."
     )
 ];
@@ -35,16 +35,8 @@ export default [
         ])
     },
     {
-        files: [
-            "js/core/builtNames.js",
-            "js/core/joiningLetters.js",
-            "js/core/spelling.js",
-            "js/core/nameTables.js",
-            "js/core/FirstNamePools.js",
-            "js/core/nameRolls.js",
-            "js/core/PublishedFirstNames.js",
-            "js/core/PeoplesFirstNames.js"
-        ],
+        files: ["js/core/*.js"],
+        ignores: ["js/core/*NameGenerator.js", "js/core/generators.js", "js/core/*Lineages.js"],
         rules: restrictImports([
             ...CORE_IMPORT_PATTERNS,
             importOf("\\w+NameGenerator|generators|\\w+Lineages", "A shared core helper never imports a generator.")
@@ -63,16 +55,24 @@ export default [
     },
     // The page modules draw what they are given: they never read storage or reach back into the app.
     {
-        files: ["js/ui.js", "js/dom.js", "js/messages.js", "js/sourcesPanel.js", "js/nameListsView.js", "js/lore.js"],
+        files: [
+            "js/ui.js",
+            "js/dom.js",
+            "js/messages.js",
+            "js/sourcesPanel.js",
+            "js/nameListsView.js",
+            "js/lore.js",
+            "js/selectionCopy.js"
+        ],
         rules: restrictImports([
             importOf(
-                "app|nameLists|favorites",
+                "app|nameLists|favorites|storedResults",
                 "A page module draws what it is given; storage and state stay in the app."
             )
         ])
     },
     {
-        files: ["js/favorites.js"],
+        files: ["js/favorites.js", "js/storedResults.js"],
         rules: restrictImports([
             importOf(
                 "\\w+NameGenerator",

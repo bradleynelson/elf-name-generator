@@ -1,8 +1,8 @@
-// The order and species filter of Saved Names. Rows arrive in saved order (oldest first), each with its stored record.
-import { capitalize } from "./nameStructure.js?v=4.7.0";
-import { SPECIES, getSpeciesName } from "./species.js?v=4.7.0";
+// Rows must arrive in saved order (oldest first), each with its stored record.
+import { capitalize } from "./nameParts.js?v=4.7.1";
+import { SPECIES, getSpeciesName } from "./species.js?v=4.7.1";
 
-/** How Saved Names can be sorted; the values are stored as the remembered choice. */
+/** Keep these values stable: the chosen one is stored. */
 export const SAVED_SORT = Object.freeze({
     NEWEST: "newest",
     OLDEST: "oldest",
@@ -10,17 +10,18 @@ export const SAVED_SORT = Object.freeze({
     NAME_REVERSE: "nameReverse"
 });
 
-// a lineage no species offers: saved by the old site (gnomes, halflings, orcs) or by a newer version
+// For a lineage no species offers: saved by the old site (gnomes, halflings, orcs) or by a newer version.
 const UNKNOWN_SPECIES = { value: "unknown", label: "Unknown" };
 
 const speciesOf = (record) => getSpeciesName(record.subrace) ?? UNKNOWN_SPECIES.value;
 
 const byName = new Intl.Collator("en").compare;
 const isDated = (record) => Number.isFinite(record.savedAt);
-// names saved before dates were kept go last either way
+// Names saved before dates were kept go last either way.
 const byDate = (direction) => (a, b) => {
-    if (!isDated(a) || !isDated(b)) return isDated(b) - isDated(a);
-    return direction * (a.savedAt - b.savedAt);
+    if (isDated(a) && isDated(b)) return direction * (a.savedAt - b.savedAt);
+    if (isDated(a)) return -1;
+    return isDated(b) ? 1 : 0;
 };
 const COMPARE = {
     [SAVED_SORT.NEWEST]: byDate(-1),
@@ -39,14 +40,9 @@ export function sortSavedRows(rows, sort) {
     return ordered.sort((a, b) => COMPARE[sort](a.record, b.record));
 }
 
-/** The rows of the species chosen ("elf", "dwarf", "unknown"); none chosen keeps every row. */
 export const filterSavedRows = (rows, species) =>
     species.length === 0 ? rows : rows.filter((row) => species.includes(speciesOf(row.record)));
 
-/**
- * The species the rows include, as the filter offers them: in the site's species order, then unknown.
- * @returns {{ value: string, label: string }[]}
- */
 export function listSavedSpecies(rows) {
     const present = new Set(rows.map((row) => speciesOf(row.record)));
     const known = Object.entries(SPECIES)

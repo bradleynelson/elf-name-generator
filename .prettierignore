@@ -4,16 +4,13 @@ reports/
 .stryker-tmp/
 dist/
 package-lock.json
-# local tool settings and notes, not part of the site
-.claude/
-.codex/
-.agents/
-AGENTS.md
-AGENTS.override.md
-DECISIONS.md
-LOCAL_DEVELOPMENT.md
-PROJECT_ASSESSMENT.md
-RELEASE_CHECKLIST.md
+# local settings and notes, not part of the site
+.*/
+!.github/
+/*.md
+!/ANALYTICS.md
+!/CHANGELOG.md
+!/README.md
 # generated data, never edited by hand
 data/*.json
 tests/core/elfRecordedOutput.json

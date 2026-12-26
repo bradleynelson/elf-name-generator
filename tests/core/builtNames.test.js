@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createCompleter, generateBuiltName } from "../../js/core/builtNames.js";
-import { GIVEN_SLOT, METHOD } from "../../js/core/nameStructure.js";
+import { GIVEN_SLOT, METHOD } from "../../js/core/nameParts.js";
 import { seededRandom } from "../helpers/random.js";
 
 const SECTION = { ...GIVEN_SLOT, keyPrefix: "g" };

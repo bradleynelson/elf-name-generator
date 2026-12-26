@@ -58,10 +58,13 @@ carries the new species and its first lineage).
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `species`          | `elf`, `dwarf`, `human`, `orc`, `dragonborn`                                                                                                                                                                                                                                                                                                                              |
 | `generation_mode`  | `standard`, `expanded` (Wild Magic on; `standard` where it is switched off, as for dragonborn of Bahamut)                                                                                                                                                                                                                                                                 |
-| `character_gender` | `neutral`, `female`, `male`                                                                                                                                                                                                                                                                                                                                               |
+| `character_gender` | `unisex`, `female`, `male`                                                                                                                                                                                                                                                                                                                                                |
 | `lineage`          | `any`, `sun_elf`, `moon_elf`, `wood_elf`, `drow`, `shield_dwarf`, `gold_dwarf`, `wild_dwarf`, `duergar`, `orc`, `tymanther`, `bahamut`, `faerunian`, `aglarondan`, `bedine`, `calishite`, `chondathan`, `chultan`, `damaran`, `durpari`, `ffolk`, `halruaan`, `illuskan`, `kozakuran`, `lantanese`, `mulan`, `rashemi`, `reghed`, `shou`, `tashalan`, `turami`, `ulutiun` |
 
 Settings are read when the event is sent, so a setting change carries the new value.
+
+**Unisex was `neutral` up to 4.7.0**, in `character_gender` and in the `setting_value` of a gender change; it is `unisex`
+from 4.7.1. A report that reaches back that far shows both: add them together.
 
 ### Event parameters
 

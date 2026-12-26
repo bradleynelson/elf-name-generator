@@ -1,17 +1,17 @@
-// The one place that knows which generator serves which lineage; generators never import each other.
-import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.7.0";
-import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.7.0";
-import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.7.0";
-import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.7.0";
-import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.7.0";
-import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.7.0";
-import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.7.0";
-import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.7.0";
-import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.7.0";
-import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.7.0";
-import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.7.0";
-import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.7.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
+// Only this file knows which generator serves which lineage. Never let generators import each other.
+import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.7.1";
+import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.7.1";
+import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.7.1";
+import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.7.1";
+import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.7.1";
+import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.7.1";
+import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.7.1";
+import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.7.1";
+import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.7.1";
+import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.7.1";
+import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.7.1";
+import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.7.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.1";
 
 /**
  * What every lineage's generator offers the app. A part, structure or surname change keeps every other part in its
@@ -45,12 +45,12 @@ import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
  * @property {boolean} [isCurrent] - the part's own kind
  */
 
-// Chosen: drow read what their sources tie to drow; the surface lineages read everything else (a name printed as both
-// drow and plain elf serves both). One function, so the surface lineages share one filtered copy of the data.
+// A name printed as both drow and plain elf belongs to both. Keep this one shared function: the surface lineages share
+// one filtered copy of the data because of it.
 const readsSurfaceElf = (entry) => entry.generic || entry.lineages.some((tied) => tied !== DROW);
 const tiedTo = (lineage) => (entry) => entry.lineages.includes(lineage);
 const ownOrAny = (lineage) => (entry) => entry.generic || entry.lineages.includes(lineage);
-// One rule set per dwarf lineage, all one class, each handed its lineage's description (`rules`). Chosen: shield and gold dwarves also read the untagged "any dwarf" names; wild dwarves and duergar only their own.
+// Shield and gold dwarves also get the names no source ties to a lineage; wild dwarves and duergar only get their own.
 const dwarf = (lineage, reads, tables) => ({
     species: "dwarf",
     lineages: [lineage],
@@ -85,10 +85,10 @@ export const RULE_SETS = [
     },
     dwarf(DWARF_LINEAGES.SHIELD, ownOrAny(DWARF_LINEAGES.SHIELD), [NAME_TYPE.GIVEN]),
     dwarf(DWARF_LINEAGES.GOLD, ownOrAny(DWARF_LINEAGES.GOLD), [NAME_TYPE.GIVEN]),
-    // No table; new wild names come only from split components of their own names
+    // No table, so new wild names come only from split components of their own names.
     dwarf(DWARF_LINEAGES.WILD, tiedTo(DWARF_LINEAGES.WILD), []),
     dwarf(DWARF_LINEAGES.DUERGAR, tiedTo(DWARF_LINEAGES.DUERGAR), [NAME_TYPE.GIVEN]),
-    // Chosen: each human lineage reads only its own names, so Faerûnian never draws from the other peoples
+    // Only its own names, so Faerûnian doesn't become a mix of every other people.
     ...Object.values(HUMAN_LINEAGE_RULES).map((rules) => ({
         species: "human",
         lineages: [rules.lineage],
@@ -105,7 +105,7 @@ export const RULE_SETS = [
         Generator: OrcNameGenerator,
         rules: ORC_LINEAGE_RULES.orc
     },
-    // Tymanther reads the names tied to no lineage; Bahamut only its Draconic words
+    // Tymanther reads the names tied to no lineage; Bahamut only its Draconic words.
     {
         species: "dragonborn",
         lineages: ["tymanther"],

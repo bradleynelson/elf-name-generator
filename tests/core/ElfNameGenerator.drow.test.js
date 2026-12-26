@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { changeSurnameKind, otherSurnameKind } from "../helpers/results.js";
 import { ElfNameGenerator } from "../../js/core/ElfNameGenerator.js";
 import { ELF_LINEAGE_RULES } from "../../js/core/elfLineages.js";
-import { isSamePart } from "../../js/core/nameStructure.js";
+import { isSamePart } from "../../js/core/nameParts.js";
 import { fixedRandom, seededRandom, sample } from "../helpers/random.js";
 import {
     cutFrom,
@@ -80,14 +80,14 @@ describe("ElfNameGenerator for drow: with the published tables", () => {
         );
     });
 
-    it("gives neutral names only components whose female and male forms are the same", () => {
+    it("gives unisex names only components whose female and male forms are the same", () => {
         const shared = new Set(
             [...realPrefixes, ...realSuffixes]
                 .map(formsOf)
                 .filter((e) => e.female === e.male)
                 .map((e) => e.male)
         );
-        sample(drowGenerator(data), 300, { style: "neutral" }).forEach((r) =>
+        sample(drowGenerator(data), 300, { style: "unisex" }).forEach((r) =>
             components(r).forEach((f) => expect(shared.has(f.text)).toBe(true))
         );
     });
@@ -133,8 +133,8 @@ describe("ElfNameGenerator for drow: common-word rule with the published glossar
         const gen = drowGenerator(data);
         expect(glossary).toHaveLength(9);
         glossary.forEach((w) => {
-            expect(gen._isAllowedWord(w)).toBe(false);
-            expect(gen._isAllowedWord(w.replace("'", ""))).toBe(false);
+            expect(gen.firstName.isAllowedWord(w)).toBe(false);
+            expect(gen.firstName.isAllowedWord(w.replace("'", ""))).toBe(false);
         });
     });
 });
@@ -377,9 +377,9 @@ describe("ElfNameGenerator for drow: rule guards", () => {
     };
     splitData.openings.push({ text: "bri", from: ["Brizyn"] });
 
-    it("makes a neutral name when no style is given", () => {
+    it("makes a unisex name when no style is given", () => {
         const result = drowGenerator(fixture()).generate({ random: fixedRandom(...attempt()) });
-        expect(result.sex).toBe("neutral");
+        expect(result.sex).toBe("unisex");
     });
 
     it("lets a female take the masculine form of a component rarely, not usually", () => {
@@ -475,7 +475,7 @@ describe("ElfNameGenerator for drow: rule guards", () => {
             suffixes: [{ female: "ke", male: "ke", meaning: "Lover" }]
         });
 
-        it.each(["feminine", "masculine", "neutral"])(
+        it.each(["feminine", "masculine", "unisex"])(
             "keeps a four-syllable %s name on a low draw, drops it on a high one",
             (style) => {
                 const gen = drowGenerator(long);

@@ -6,11 +6,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
-// Chosen: Pages can take a few minutes to serve a new deployment everywhere; wait up to 10 minutes for the version.
+// GitHub Pages can take a few minutes to serve a new version everywhere, so wait up to 10.
 const VERSION_ATTEMPTS = 20;
 const VERSION_WAIT_MS = 30_000;
-// Chosen: the version can already match while Pages still serves the previous deployment (same-version deploys and
-// re-runs), so the files are re-checked for up to 5 minutes before they count as wrong.
+// Redeploying the same version looks finished while Pages still serves the old files, so keep checking for 5 minutes
+// before calling them wrong.
 const PROBLEM_ATTEMPTS = 10;
 const PROBLEM_WAIT_MS = 30_000;
 

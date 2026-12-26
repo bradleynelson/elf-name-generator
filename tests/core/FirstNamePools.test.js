@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createGeneratorFor } from "../../js/core/generators.js";
 import { FirstNamePools } from "../../js/core/FirstNamePools.js";
-import { METHOD } from "../../js/core/nameStructure.js";
+import { METHOD } from "../../js/core/nameParts.js";
 import { firstNamePoolsByStyle, publishedName, readLineageData, readSpeciesData } from "../helpers/nameData.js";
 import { seededRandom } from "../helpers/random.js";
 
@@ -27,8 +27,8 @@ describe("FirstNamePools", () => {
     });
 
     it("gives a unisex name saved earlier the names recorded with both sexes or none, whatever the setting", () => {
-        expect(texts(pools.getNames("neutral"))).toEqual(["Haru", "Kei"]);
-        expect(texts(pools.getNames("neutral", { expanded: true }))).toEqual(["Haru", "Kei"]);
+        expect(texts(pools.getNames("unisex"))).toEqual(["Haru", "Kei"]);
+        expect(texts(pools.getNames("unisex", { expanded: true }))).toEqual(["Haru", "Kei"]);
     });
 
     it("keeps listing names of no stated sex for a name shown that is one, once Wild Magic is off", () => {
@@ -36,11 +36,20 @@ describe("FirstNamePools", () => {
         expect(texts(pools.getChoices(shown("Kei"), "given"))).toEqual(["Anna", "Haru", "Kei"]);
         expect(texts(pools.getChoices(shown("Anna"), "given"))).toEqual(["Anna", "Haru"]);
         expect(texts(pools.getChoices(shown("Anna"), "given", { expanded: true }))).toEqual(["Anna", "Haru", "Kei"]);
+        const twoUnstated = new FirstNamePools([named("Kei"), named("Rin")]);
+        expect(texts(twoUnstated.getChoices(shown("Kei"), "given"))).toEqual(["Kei", "Rin"]);
+    });
+
+    it("judges only a published first name, not a clan before it or a name derived by a rule", () => {
+        const choices = (...parts) => texts(pools.getChoices({ sex: "female", parts }, "given"));
+        const anna = { key: "given", text: "Anna", method: METHOD.PUBLISHED };
+        expect(choices({ key: "clan", text: "Kei", method: METHOD.PUBLISHED }, anna)).toEqual(["Anna", "Haru"]);
+        expect(choices({ key: "given", text: "Kei", method: METHOD.DERIVED })).toEqual(["Anna", "Haru"]);
     });
 });
 
-// Sampling: rolls from one seed. Where such names are rarest (Illuskan men) they are about 2% of rolls (measured
-// 2026-12-23), so 1,000 rolls miss them all less than once in a million
+// Sampling: rolls from one seed. Where such names are rarest (Illuskan men) they are about 2% of rolls, so
+// 1,000 rolls miss them all less than once in a million
 const ROLLS = 1000;
 const generatorFor = createGeneratorFor(readSpeciesData());
 const shownName = (result) => result.parts.find((p) => p.key === "given")?.text;
@@ -51,8 +60,8 @@ const drawnFrom = (lineage, options) => {
     );
 };
 const unstatedOf = (lineage) => {
-    const { neutral, feminine, masculine } = firstNamePoolsByStyle(readLineageData(lineage).names);
-    return [...neutral].filter((text) => !feminine.has(text) && !masculine.has(text));
+    const { unisex, feminine, masculine } = firstNamePoolsByStyle(readLineageData(lineage).names);
+    return [...unisex].filter((text) => !feminine.has(text) && !masculine.has(text));
 };
 
 describe("a name whose sex no source states", () => {

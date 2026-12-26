@@ -1,52 +1,43 @@
-// How every generator builds a name from components: one rule, so a species differs only in what it passes in (its
-// shape, tables, split components, join rules and spelling).
-import { canJoin, generateJoined, selectJoinable } from "./joiningLetters.js?v=4.7.0";
-import { takesSplitComponent } from "./nameRolls.js?v=4.7.0";
-import { generateWithRetries, shuffle } from "./random.js?v=4.7.0";
-import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.7.0";
-import {
-    getKindTabs,
-    isStructurePart,
-    PART_KIND,
-    jointKey,
-    slotKey,
-    slotPart,
-    structurePart
-} from "./nameStructure.js?v=4.7.0";
+// Every generator builds names through here. Put what differs between species in what it passes in (shape, tables,
+// split components, join rules, spelling), not in here.
+import { canJoin, generateJoined, selectJoinable } from "./joiningLetters.js?v=4.7.1";
+import { takesSplitComponent } from "./nameRolls.js?v=4.7.1";
+import { generateWithRetries, shuffle } from "./random.js?v=4.7.1";
+import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.7.1";
+import { getKindTabs, PART_KIND } from "./nameEditing.js?v=4.7.1";
+import { isStructurePart, jointKey, slotKey, slotPart, structurePart } from "./nameParts.js?v=4.7.1";
 
 /**
  * What a generator passes in to build one section of a name.
  * @typedef {Object} BuildPlan
  * @property {string[]} shape - slot kinds in order; an apostrophe or space in it is kept as it is
  * @property {Object} locks - parts kept, by key; a locked joining letter is kept while it fits
- * @property {import("./nameStructure.js?v=4.7.0").SlotPlace & { keyPrefix: string }} section - where the slots sit
+ * @property {import("./nameParts.js?v=4.7.1").SlotPlace & { keyPrefix: string }} section - where the slots sit
  * @property {function(string): Object[]} splitsFor - the split components a slot may take (none without Wild Magic)
  * @property {function(string): boolean} hasTable - whether a slot has table entries to draw
  * @property {function({ key: string, slot: string }): Object} [drawTable] - a table component for the slot; needed only
  *   where hasTable can be true
- * @property {import("./joiningLetters.js?v=4.7.0").JoinRules} joinRules
+ * @property {import("./joiningLetters.js?v=4.7.1").JoinRules} joinRules
  * @property {function(Object[]): (string|null)} spell - the section's text, or null when its spelling rules it out
  */
 
 /**
- * A built section: slot by slot a locked part, else a split component among those that join their neighbours (with
- * the split share, or always when the slot has no table), else a table component; then joined and spelled.
+ * Builds a section. A free slot draws a split component at the split share, or always when it has no table.
  * @param {BuildPlan} plan
  * @returns {{ text: string, parts: Object[] } | null} null when a slot has nothing to draw or the joined name is ruled
- *   out; the caller tries the whole roll again
+ *   out; try the whole roll again
  */
 export function generateBuiltName(plan, random) {
     const { shape, locks, section, joinRules } = plan;
     const lockAt = (index) => locks[slotKey(section.keyPrefix, index)];
     const components = [];
     shape.forEach((slot, index) => {
-        const structure = structurePart(slot, index);
-        if (structure) return components.push(structure);
         const key = slotKey(section.keyPrefix, index);
-        if (locks[key]) return components.push(locks[key]);
         const before = components.at(-1);
-        const neighbours = { before: before && !isStructurePart(before) ? before : null, after: lockAt(index + 1) };
-        components.push(drawComponent(plan, { key, slot }, neighbours, random));
+        const neighbors = { before: before && !isStructurePart(before) ? before : null, after: lockAt(index + 1) };
+        const component =
+            structurePart(slot, index) || locks[key] || drawComponent(plan, { key, slot }, neighbors, random);
+        components.push(component);
     });
     if (components.includes(null)) return null;
     const orderLetters = (letters, position) => {
@@ -56,12 +47,12 @@ export function generateBuiltName(plan, random) {
     return generateJoined(components, joinRules, orderLetters, plan.spell);
 }
 
-// Chosen: with a table, the split share decides first, so a slot whose split components cannot join takes the table
-function drawComponent(plan, place, neighbours, random) {
+// If no split component joins, fall back to the table rather than fail the roll.
+function drawComponent(plan, place, neighbors, random) {
     const hasTable = plan.hasTable(place.slot);
     const splits = plan.splitsFor(place.slot);
     const takesSplit = splits.length && (!hasTable || takesSplitComponent(random));
-    const split = takesSplit ? selectJoinable(splits, neighbours, plan.joinRules, random) : null;
+    const split = takesSplit ? selectJoinable(splits, neighbors, plan.joinRules, random) : null;
     if (split) return slotPart(split, place.key, place.slot, plan.section);
     return hasTable ? plan.drawTable(place) : null;
 }
@@ -72,16 +63,15 @@ function drawComponent(plan, place, neighbours, random) {
  * @typedef {Object} CompletionPlan
  * @property {string[]} shape
  * @property {Object} locks - parts kept, by key
- * @property {import("./nameStructure.js?v=4.7.0").SlotPlace & { keyPrefix: string }} section
+ * @property {import("./nameParts.js?v=4.7.1").SlotPlace & { keyPrefix: string }} section
  * @property {function({ key: string, slot: string }): Object[]} candidatesFor - every component a free slot may take
- * @property {import("./joiningLetters.js?v=4.7.0").JoinRules} joinRules
+ * @property {import("./joiningLetters.js?v=4.7.1").JoinRules} joinRules
  * @property {function(Object[]): (string|null)} spell
  */
 
 const IN_ORDER = (letters) => letters;
 
-// every candidate of each free slot and every fitting joining letter, in their order, until a completion spells; a
-// pair that cannot join ends its branch
+// Stop a branch at the first pair that can't join, or this tries every combination.
 function generateCompletion({ shape, locks, section, candidatesFor, joinRules, spell }) {
     const choicesAt = shape.map((slot, index) => {
         const structure = structurePart(slot, index);
@@ -104,10 +94,9 @@ function generateCompletion({ shape, locks, section, candidatesFor, joinRules, s
 }
 
 /**
- * Whether a part change, such as a picker's kind switch, can build a section, and the first one it finds: every
- * candidate of each free slot and every fitting joining letter are tried, with no length preference or draw, so a
- * picker lists exactly the choices a switch accepts, the same on every open. Each slot's candidates are listed once per
- * completer, as a picker asks about every opening.
+ * Finds a way to build a section around some locks, or null. Try every candidate and joining letter in order, with no
+ * random draw or length preference: a picker must list exactly the choices a switch accepts, the same on every open.
+ * List each slot's candidates once per completer, as a picker asks about every opening.
  * @param {Omit<CompletionPlan, "shape" | "locks">} plan
  * @returns {function({ shape: string[], locks: Object }): ({ text: string, parts: Object[] } | null)}
  */
@@ -122,9 +111,8 @@ export function createCompleter(plan) {
 }
 
 /**
- * A built first name's parts for some locks (createCompleter), spelled by the species' rules with every length kept,
- * or null.
- * @param {Omit<CompletionPlan, "locks" | "spell"> & { spelling: import("./spelling.js?v=4.7.0").SpellingRules }} plan
+ * createCompleter for a built first name, spelled by the species' rules with every length kept.
+ * @param {Omit<CompletionPlan, "locks" | "spell"> & { spelling: import("./spelling.js?v=4.7.1").SpellingRules }} plan
  */
 export function createFirstNameCompleter({ shape, spelling, ...plan }) {
     const complete = createCompleter({
@@ -134,15 +122,16 @@ export function createFirstNameCompleter({ shape, spelling, ...plan }) {
     return (locks) => complete({ shape, locks })?.parts ?? null;
 }
 
+export const filterOpenings = (openings, complete) =>
+    openings.filter((opening) => complete({ [opening.key]: opening }) !== null);
+
 /**
- * A first name published whole or built from slots, as picker tabs (generators.js PartTab); none for another part.
- * The other kind lists the openings `complete` can build from (createFirstNameCompleter).
+ * The first name's picker tabs (generators.js PartTab); none for another part.
  * @param {{ key: string, locked: Set<string>, wholeKey: string, builtKeys: string[] }} place - the part and the locks
- * @param {{ own: function(): Object[], published: function(): Object[], openings: function(): Object[],
- *   complete: function(Object): (Object[]|null) }} kinds - the part's options, the other kinds' choices, and a built
- *   first name's parts for some locks, or null
+ * @param {{ own: function(): Object[], published: function(): Object[], openings: function(): Object[] }} kinds - the
+ *   part's options and the other kinds' choices
  */
-export function getFirstNameTabs({ key, locked, wholeKey, builtKeys }, { own, published, openings, complete }) {
+export function getFirstNameTabs({ key, locked, wholeKey, builtKeys }, { own, published, openings }) {
     const isBuilt = builtKeys.includes(key);
     if (!isBuilt && key !== wholeKey) return [];
     if (isBuilt) {
@@ -150,13 +139,12 @@ export function getFirstNameTabs({ key, locked, wholeKey, builtKeys }, { own, pu
         return getKindTabs(PART_KIND.CONSTRUCTED, own(), () => (keepsLock ? [] : published()));
     }
     const keepsLock = locked.has(wholeKey);
-    const buildsFrom = (opening) => complete({ [opening.key]: opening }) !== null;
-    return getKindTabs(PART_KIND.PUBLISHED, own(), () => (keepsLock ? [] : openings().filter(buildsFrom)));
+    return getKindTabs(PART_KIND.PUBLISHED, own(), () => (keepsLock ? [] : openings()));
 }
 
 /**
- * The first name's parts for a choice from its other tab: a published name, or one built from the opening chosen,
- * drawn as a roll draws (`draw`, with every length kept); `complete` finds one should every draw fail.
+ * The first name's parts for a choice from its other tab. Draw as a roll does, with every length kept, and fall back on
+ * `complete` only when every draw fails.
  */
 export const generateFirstNameOfKind = (choice, wholeKey, { draw, complete }) => {
     if (choice.key === wholeKey) return [choice];

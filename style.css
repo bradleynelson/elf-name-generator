@@ -122,17 +122,17 @@
         /* hover: the fill takes a little of the metal, the edge brightens, and a soft glow lifts the control */
         --control-fill-hover: color-mix(in srgb, var(--color-raised) 82%, var(--trim));
         --hover-glow: 0 0 4px color-mix(in srgb, var(--trim) 40%, transparent);
-        /* the on/kept colour for edges and glow; text stays in --color-locked, which meets text contrast */
+        /* the on/kept color for edges and glow; text stays in --color-locked, which meets text contrast */
         --color-on: var(--color-locked);
         /* a control that is on glows softly in the kept gold, hovered or not */
         --on-glow: 0 0 6px color-mix(in srgb, var(--color-on) 55%, transparent);
-        /* the on colour where it must hold 3:1 against the page: focus ring, switch outline */
+        /* the on color where it must hold 3:1 against the page: focus ring, switch outline */
         --color-on-strong: var(--color-locked);
-        /* the on colour for small words (under 24px, or 18.7px bold), which need 4.5:1 */
+        /* the on color for small words (under 24px, or 18.7px bold), which need 4.5:1 */
         --color-on-text: var(--color-on-strong);
         /* keyboard focus in the site's amber: a red ring read as an error */
         --focus-ring: 2px solid var(--color-on-strong);
-        /* a control that is on: its word and icon glow in the on colour */
+        /* a control that is on: its word and icon glow in the on color */
         --on-text-glow: 0 0 6px color-mix(in srgb, var(--color-on) 70%, transparent);
         --step-hover-ink: var(--trim-edge);
         --step-border: 1.5px;
@@ -190,7 +190,7 @@
         --text-small: var(--weight-regular) 0.9rem / 1.45 var(--font-ui); /* not large */
         /* Small on a pill: a line box of its own height, so the capitals sit in the middle, not low in a tall line */
         --text-badge: var(--weight-regular) 0.9rem / 1 var(--font-ui); /* not large */
-        /* a touch of the bronze, so the map reads as gilt lines rather than grey */
+        /* a touch of the bronze, so the map reads as gilt lines rather than gray */
         --color-contour: color-mix(in srgb, var(--color-bronze) 22%, #322f2e);
         --contour-opacity: 0.4;
         --radius: 8px;
@@ -212,7 +212,7 @@
             --color-ruby-dark: #60060e;
             /* 4.5:1 on the darkest parchment, the footer */
             --color-locked: #845600;
-            /* on parchment the active colour is orange, not amber: a yellow dark enough to read turns brown, an orange
+            /* on parchment the active color is orange, not amber: a yellow dark enough to read turns brown, an orange
                stays vivid; this is the most yellow orange holding 3:1 everywhere, the glow takes the brightest */
             --color-on: #ff6a00;
             --color-on-strong: #c85500;
@@ -358,7 +358,7 @@
         padding: calc(0.4rem - 1px) calc(0.8rem - 1px);
         cursor: pointer;
     }
-    /* the browser's own arrow leaves a wide, uneven gap; ours is drawn from two gradients in the theme's colour */
+    /* the browser's own arrow leaves a wide, uneven gap; ours is drawn from two gradients in the theme's color */
     select {
         appearance: none;
         background:
@@ -390,7 +390,7 @@
         .lore-back {
             border-color: ButtonText;
         }
-        /* forced colours drop the gradient arrow, so the browser's own comes back */
+        /* forced colors drop the gradient arrow, so the browser's own comes back */
         select {
             appearance: auto;
             padding-right: calc(0.8rem - 1px);
@@ -401,7 +401,7 @@
         filter: brightness(0.9);
         box-shadow: var(--bevel-pressed);
     }
-    /* the open list takes no colour from the metal edge's layered background, so it gets its own */
+    /* the open list takes no color from the metal edge's layered background, so it gets its own */
     select option {
         color: var(--color-text);
         background-color: var(--color-raised);
@@ -583,7 +583,7 @@
         }
     }
     /* each divider keeps its border as room and lays the brass bar over it; the bar is left out where the page drops
-       or forces colours, and the border shows as a plain line instead */
+       or forces colors, and the border shows as a plain line instead */
     :is(
         .name-card-divider,
         .panel-divider,
@@ -716,7 +716,7 @@
         .site-frame {
             max-width: 62rem;
             margin: 0 auto;
-            /* brass side bars, each shaded across its width like the dividers; the colour is the fallback */
+            /* brass side bars, each shaded across its width like the dividers; the color is the fallback */
             border-inline: var(--groove-height) solid var(--trim);
             border-image: linear-gradient(
                     90deg,
@@ -768,7 +768,7 @@
     /* metal lettering: a text shadow would paint over a text-clipped background, so the shadow is a filter, on the
        words only so the Beta badge stays flat */
     @supports (background-clip: text) or (-webkit-background-clip: text) {
-        /* screen first: a leading "not" would negate the whole query and let forced colours through */
+        /* screen first: a leading "not" would negate the whole query and let forced colors through */
         @media screen and (not (forced-colors: active)) {
             .site-title {
                 text-shadow: none;
@@ -829,7 +829,7 @@
         }
     }
 
-    /* switched off until there is a name to act on: greyed and dashed, but still pressable so it can say why */
+    /* switched off until there is a name to act on: grayed and dashed, but still pressable so it can say why */
     button[aria-disabled="true"] {
         opacity: 0.55;
         border-style: dashed;
@@ -926,7 +926,7 @@
         /* from the inner ring to the content */
         --name-card-gutter: calc(var(--space) - var(--name-card-ring));
         position: relative;
-        /* the outline is the band's own colour: a dark rim read as a black border around the card */
+        /* the outline is the band's own color: a dark rim read as a black border around the card */
         border-color: var(--trim);
         /* offset insets paint only two sides, lit top and left, shadowed bottom and right; the blur keeps the curves smooth */
         box-shadow:
@@ -1040,7 +1040,7 @@
         content: "";
         position: absolute;
         left: 50%;
-        /* centred on the 2px bar: half the 13px square above its middle */
+        /* centered on the 2px bar: half the 13px square above its middle */
         top: -7.5px;
         width: 7px;
         height: 7px;
@@ -1167,7 +1167,7 @@
         margin-inline: 0.15em 0;
         padding: 0;
         --hover-glow: none;
-        /* a shaded brass ring with no bevel: the metal edge under a transparent border, the card's own colour inside */
+        /* a shaded brass ring with no bevel: the metal edge under a transparent border, the card's own color inside */
         background:
             linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
             var(--metal-edge) border-box;
@@ -1343,7 +1343,7 @@
         border-block-end: 2px solid var(--color-border);
         border-image: var(--metal-line) 0 0 2 0;
     }
-    /* forced colours keep a border image, so the plain line comes back */
+    /* forced colors keep a border image, so the plain line comes back */
     @media print, (forced-colors: active) {
         .name-part-text {
             border-image: none;
@@ -1743,7 +1743,7 @@
             color: var(--color-locked);
         }
     }
-    /* a switched-off button that says why ("Full") for as long as it is off: grey, not faded, so the word reads */
+    /* a switched-off button that says why ("Full") for as long as it is off: gray, not faded, so the word reads */
     .icon-button[data-labeled] {
         opacity: 1;
         color: var(--color-text-muted);
@@ -3120,7 +3120,7 @@
     .cookie-banner .privacy-link {
         margin-inline-start: 0.25em;
     }
-    /* colour and underline come from the link rule */
+    /* color and underline come from the link rule */
     .privacy-link {
         padding: 0;
         text-decoration-line: underline;

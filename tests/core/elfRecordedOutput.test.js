@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { changeSurnameKind, otherSurnameKind } from "../helpers/results.js";
 import { createGeneratorFor } from "../../js/core/generators.js";
-import { getLocks, KIND } from "../../js/core/nameStructure.js";
+import { getLocks } from "../../js/core/nameEditing.js";
+import { KIND } from "../../js/core/nameParts.js";
 import { SPECIES } from "../../js/core/species.js";
 import { loadHistory, saveHistory } from "../../js/favorites.js";
 import { readSpeciesData } from "../helpers/nameData.js";
@@ -17,7 +18,7 @@ const FIXTURE = join(process.cwd(), "tests/core/elfRecordedOutput.json");
 const SEED_BASE = 9000;
 const SAMPLE = 200;
 const BATCH = 50;
-const STYLES = ["neutral", "feminine", "masculine"];
+const STYLES = ["unisex", "feminine", "masculine"];
 const LINEAGES = SPECIES.elf.lineages.map((lineage) => lineage.value);
 
 const generatorFor = createGeneratorFor(readSpeciesData());

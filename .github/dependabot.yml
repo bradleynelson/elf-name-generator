@@ -1,5 +1,5 @@
-# Chosen: a release must be a week old before it is proposed, so a compromised version is usually pulled first. Runs
-# only where this file is on the default branch (production `main`; dev's default branch is the old `develop`).
+# Wait a week before taking a new version, so a compromised one has usually been pulled by then. This only runs in
+# production: dev's default branch is the old `develop`.
 version: 2
 updates:
     - package-ecosystem: "npm"

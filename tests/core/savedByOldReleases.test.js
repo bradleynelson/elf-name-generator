@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createGeneratorFor } from "../../js/core/generators.js";
-import { KIND, sectionsOf } from "../../js/core/nameStructure.js";
+import { KIND, sectionsOf } from "../../js/core/nameParts.js";
 import { SAVED_NAME, getSavedNameState, loadFavorites, loadHistory, saveHistory } from "../../js/favorites.js";
 import { readSpeciesData } from "../helpers/nameData.js";
 

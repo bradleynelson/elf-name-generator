@@ -183,10 +183,10 @@ describe("LockedNameRolls", () => {
 
     it("refuses a gender the names are not offered in, saying which are: female and male unless told", () => {
         const make = (sex) => ({ name: "Arjhan", sex });
-        expect(() => rolls().generate("neutral", {}, make)).toThrow("Dragonborn names are female or male. Choose one.");
+        expect(() => rolls().generate("unisex", {}, make)).toThrow("Dragonborn names are female or male. Choose one.");
         expect(rolls().generate("feminine", {}, make).sex).toBe("female");
-        const kind = { names: "Bahamut names", what: "a Bahamut name", sexes: ["neutral", "female", "male"] };
-        expect(new LockedNameRolls(new Set(["given"]), kind).generate("neutral", {}, make).sex).toBe("neutral");
+        const kind = { names: "Bahamut names", what: "a Bahamut name", sexes: ["unisex", "female", "male"] };
+        expect(new LockedNameRolls(new Set(["given"]), kind).generate("unisex", {}, make).sex).toBe("unisex");
     });
 
     it("says what it could not make when every attempt breaks a rule", () => {

@@ -14,7 +14,7 @@ const GNOME = {
     plural: "gnomes",
     adjective: "Gnomish",
     analytics: "gnome",
-    sexes: ["neutral", "female", "male"],
+    sexes: ["unisex", "female", "male"],
     dataFile: "data/gnomeNames.json",
     script: { font: "dalelands", label: "Written in the test script" },
     lineages: [{ value: "rock-gnome", label: "rock gnome", analytics: "rock_gnome" }],
@@ -53,7 +53,7 @@ class GnomeNameGenerator {
         });
         return {
             name: `${given.text} ${this.family.text}`,
-            sex: "neutral",
+            sex: "unisex",
             subrace,
             // the space between the given name and the family name is not a part (a space part joins given names)
             parts: [whole(given, "given", "given"), whole(this.family, "family", "family")]
@@ -146,6 +146,7 @@ describe("the app, page and storage", () => {
         "js/ui.js",
         "js/favorites.js",
         "js/lore.js",
+        "js/selectionCopy.js",
         "js/nameLists.js",
         "js/nameListsView.js",
         "js/sourcesPanel.js"

@@ -1,15 +1,7 @@
-// Saved Names, history and settings in browser storage. The saved-names key and record shape are unchanged from the
-// previous site, so older names (including other races) still show.
-import {
-    getStoredPlace,
-    getStoredTableSources,
-    groupWords,
-    KIND,
-    METHOD,
-    SECTION,
-    withWordKeys
-} from "./core/nameStructure.js?v=4.7.0";
-import { getLineage } from "./core/species.js?v=4.7.0";
+// Don't change the saved-names key or record shape: they're the previous site's, so older names (including other races)
+// still show.
+import { getLineage } from "./core/species.js?v=4.7.1";
+import { isFromNewerVersion, isText, validateResult } from "./storedResults.js?v=4.7.1";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
@@ -27,7 +19,6 @@ export function storageAvailable() {
     }
 }
 
-/** A remembered choice (such as Wild Magic); the fallback when none is stored or storage is unavailable. */
 export function loadSetting(name, fallback) {
     try {
         const stored = localStorage.getItem(SETTING_PREFIX + name);
@@ -47,101 +38,7 @@ export function saveSetting(name, value) {
 
 export const MAX_FAVORITES = 100;
 
-const isText = (value) => typeof value === "string" && value !== "";
-
-const isCount = (value) => value === undefined || (Number.isInteger(value) && value >= 0);
-const isTextList = (items) => Array.isArray(items) && items.every(isText);
-const isSourceList = (sources) => Array.isArray(sources) && sources.every((source) => isText(source?.title));
-const isCitedIn = (sources) => isSourceList(sources) && sources.length > 0;
-const hasEvidence = (word) => isTextList(word.names) && isSourceList(word.sources);
-const hasNoEvidence = (word) => word.names === undefined && word.sources === undefined;
-
-const PART_CHECKS = {
-    // a total without its names cannot be drawn (the page compares the total with the names it lists)
-    split: (part) =>
-        (part.from === undefined ? part.fromTotal === undefined : isTextList(part.from)) &&
-        isCount(part.fromTotal) &&
-        isCount(part.sourcesTotal),
-    published: (part) => isCitedIn(part.sources) && hasCitedMeanings(part.otherMeanings) && hasTextPronunciation(part),
-    derived: (part) => isText(part.from) && isText(part.rule) && isText(part.basis) && isCitedIn(part.sources),
-    composed: ({ words }) =>
-        Array.isArray(words) &&
-        words.length === 2 &&
-        words.every((word) => isText(word?.text)) &&
-        (words.every(hasEvidence) || words.every(hasNoEvidence))
-};
-const isOptionalText = (value) => value === undefined || isText(value);
-const hasTextPronunciation = ({ pronunciation, pronunciationSource }) =>
-    isOptionalText(pronunciation) && isOptionalText(pronunciationSource);
-// a name's further meanings are each drawn with their source (the sources panel)
-const hasCitedMeanings = (meanings) =>
-    meanings === undefined ||
-    (Array.isArray(meanings) &&
-        meanings.length > 0 &&
-        meanings.every((other) => isText(other?.meaning) && isText(other.meaningSource)));
-// a component always has a meaning, and any other part's is text when it has one (the card glosses list words)
-const hasTextMeaning = (part) =>
-    typeof part.meaning === "string" ||
-    (part.meaning === undefined && part.kind !== KIND.PREFIX && part.kind !== KIND.SUFFIX);
-
-const isPlaced = (part) => Object.values(SECTION).includes(part.section) && Object.values(KIND).includes(part.kind);
-const canRenderPart = (part) =>
-    isPlaced(part) &&
-    (part.sources === undefined || isSourceList(part.sources)) &&
-    (PART_CHECKS[part.method] ?? hasTextMeaning)(part);
-
-// A stored result this version can draw and build on, or null (however it is damaged); older ones are filled in.
-function validateResult(result) {
-    try {
-        const isUsable =
-            isText(result?.name) &&
-            Boolean(getLineage(result.subrace)) &&
-            Array.isArray(result.parts) &&
-            result.parts.length > 0 &&
-            result.parts.every((part) => isText(part?.key) && isText(part.role) && typeof part.text === "string");
-        if (!isUsable) return null;
-        const placed = result.parts.every((part) => part.section && part.kind) ? result : fillStoredResult(result);
-        const filled = { ...placed, parts: withWordKeys(placed.parts.map(toWordRecords)) };
-        const isDrawable =
-            (filled.published?.sources === undefined || isCitedIn(filled.published.sources)) &&
-            hasTextPronunciation(filled.published ?? {}) &&
-            filled.parts.every(canRenderPart) &&
-            groupWords(filled.parts).every((word) => word.length > 0);
-        return isDrawable ? filled : null;
-    } catch {
-        return null;
-    }
-}
-
-// What 4.1.5 and earlier did not store: parts' section and kind, and `sources` in place of `source`, `books` or one
-// `tables` line. Their only creator sources were Ed Greenwood's forum answers, which take today's credit line.
-const FORUM_ANSWER = "Forum answer by Ed Greenwood (Realms creator)";
-function fillStoredResult(result) {
-    const sourceOf = ({ title, creator }) =>
-        creator ? { title: FORUM_ANSWER, authority: "creator" } : { title, authority: "official" };
-    const sourcesOf = ({ source, books, meaning, method }) => {
-        if (source) return [sourceOf(source)];
-        if (books) return books.map((title) => ({ title }));
-        if (meaning && !method) return getStoredTableSources(result.tables);
-    };
-    const parts = result.parts.map(({ source, books, ...part }) => {
-        const sources = sourcesOf({ source, books, ...part });
-        return { ...part, ...(sources ? { sources } : {}), ...getStoredPlace(part) };
-    });
-    const published = result.published?.source ? { published: { sources: [sourceOf(result.published.source)] } } : {};
-    return { ...result, ...published, parts };
-}
-
-// 4.2.0 kept a composed name's words, names and books as three lists; 4.1.5 kept only the words.
-const hasWordList = (part) => part.method === METHOD.COMPOSED && isTextList(part.words);
-function toWordRecords(part) {
-    if (!hasWordList(part)) return part;
-    const { wordNames, wordSources, ...rest } = part;
-    const evidence = (n) => (wordNames === undefined ? {} : { names: wordNames[n], sources: wordSources?.[n] });
-    return { ...rest, words: part.words.map((text, n) => ({ text, ...evidence(n) })) };
-}
-
-/** Reads a stored list; anything that is not a list (missing, unreadable, blocked storage) reads as empty. */
+/** Anything that isn't a list (missing, unreadable, blocked storage) reads as empty. */
 function loadList(key) {
     try {
         const saved = JSON.parse(localStorage.getItem(key) || "[]");
@@ -151,12 +48,10 @@ function loadList(key) {
     }
 }
 
-/** Recent results (newest first); entries that cannot be shown are skipped. */
 export function loadHistory() {
     return loadList(HISTORY_KEY).map(validateResult).filter(Boolean);
 }
 
-/** History is a convenience: if the browser will not store it, it still works for this visit. */
 export function saveHistory(history) {
     try {
         localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
@@ -166,8 +61,8 @@ export function saveHistory(history) {
 }
 
 /**
- * Saved Names; records without a name are skipped. The rest are kept as stored: one that cannot be shown is still
- * listed and can be copied (getSavedNameState), and an older result is filled in when read.
+ * Skips records without a name. Keep the rest as stored: one that can't be shown is still listed and can be copied
+ * (getSavedNameState), and an older result is filled in when read.
  */
 export function loadFavorites() {
     return loadList(STORAGE_KEY)
@@ -184,15 +79,6 @@ export function loadFavorites() {
  */
 export const SAVED_NAME = { SHOWN: "shown", OLD_SITE: "oldSite", NEWER_SITE: "newerSite", DAMAGED: "damaged" };
 
-// A name and parts as every version stores them, under a lineage this version does not know: no lineage is ever
-// removed (a retired one stays known, tests/core/species.test.js), so it comes from a newer version.
-const isFromNewerVersion = (result) =>
-    isText(result?.name) &&
-    Array.isArray(result.parts) &&
-    result.parts.length > 0 &&
-    isText(result.subrace) &&
-    !getLineage(result.subrace);
-
 /** One of SAVED_NAME; every current version stores a result with its record, the old site stored text only. */
 export function getSavedNameState(record) {
     if (validateResult(record.result)) return SAVED_NAME.SHOWN;
@@ -200,7 +86,7 @@ export function getSavedNameState(record) {
     return isFromNewerVersion(record.result) ? SAVED_NAME.NEWER_SITE : SAVED_NAME.DAMAGED;
 }
 
-/** Adds a name; returns the updated list. Throws an Error with a user-facing message when it cannot be saved. */
+/** Throws an Error with a user-facing message when the name can't be saved. */
 export function addFavorite(result) {
     const favorites = loadFavorites();
     if (favorites.some((f) => f.name === result.name)) throw new Error("That name is already saved.");
@@ -215,8 +101,8 @@ export function removeFavorite(name) {
 }
 
 /**
- * Puts a removed record back where it was (Undo), unless it is saved again already. Throws an Error with a
- * user-facing message when the list is full again or the browser refuses.
+ * Undo: puts a removed record back where it was, unless it's saved again already. Throws an Error with a user-facing
+ * message when the list is full again or the browser refuses.
  */
 export function restoreFavorite(record, index) {
     const favorites = loadFavorites();
@@ -227,7 +113,7 @@ export function restoreFavorite(record, index) {
     return save([...favorites.slice(0, index), record, ...favorites.slice(index)]);
 }
 
-// another tab changed the key, or cleared all of this site's storage (key null); session storage holds none of it
+// A null key means another tab cleared all of this site's storage. Session storage holds none of it.
 function watchKey(key, listener) {
     window.addEventListener("storage", (event) => {
         if (event.storageArea === localStorage && (event.key === key || event.key === null)) listener();

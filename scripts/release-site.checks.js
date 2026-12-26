@@ -45,13 +45,13 @@ function fixture(t) {
 
 test("packages the real site and leaves private notes and tooling out", (t) => {
     const root = fixture(t);
-    writeFileSync(path.join(root, "AGENTS.md"), "private instructions");
+    writeFileSync(path.join(root, "NOTES.md"), "private instructions");
     writeFileSync(path.join(root, "private-research.pdf"), "private research");
     mkdirSync(path.join(root, "js", "notes"));
     writeFileSync(path.join(root, "js", "notes", "private.js"), "private notes in an asset directory");
     assert.equal(buildSite(root), approvedFiles.length + 1);
     assert.equal(verifySite(root), approvedFiles.length + 1);
-    assert.throws(() => readFileSync(path.join(root, "dist", "AGENTS.md")), /ENOENT/);
+    assert.throws(() => readFileSync(path.join(root, "dist", "NOTES.md")), /ENOENT/);
     assert.throws(() => readFileSync(path.join(root, "dist", "private-research.pdf")), /ENOENT/);
     assert.throws(() => readFileSync(path.join(root, "dist", "js", "notes", "private.js")), /ENOENT/);
     assert.equal(buildSite(root), approvedFiles.length + 1);
@@ -104,6 +104,7 @@ test("a version bump moves the version, footer, stamps and changelog together", 
     assert.equal(JSON.parse(read("package.json")).version, next);
     assert.equal(JSON.parse(read("package-lock.json")).packages[""].version, next);
     assert.ok(read("index.html").includes(`v${next} - Last Updated 03-04-27`));
+    assert.match(read("sitemap.xml"), /<lastmod>2027-03-04<\/lastmod>/);
     assert.equal(stampedVersion(root), next);
     assert.ok(read("CHANGELOG.md").startsWith(`## [${next}] - 2027-03-04\n\n### Fixed`));
 });
@@ -168,7 +169,7 @@ test("rejects changed output and malformed JSON", (t) => {
 
 test("rejects traversal, globs, and private/tooling files in the release list", (t) => {
     const root = fixture(t);
-    for (const file of ["../secret.js", "js/**", "AGENTS.md", "package.json", "research.pdf", "js/../private.js"]) {
+    for (const file of ["../secret.js", "js/**", "NOTES.md", "package.json", "research.pdf", "js/../private.js"]) {
         writeFileSync(path.join(root, "release-files.json"), JSON.stringify([...approvedFiles, file]));
         assert.throws(() => buildSite(root), /Unsafe release path/);
     }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Bumps package.json, package-lock.json, the page footer and every ?v= stamp, and dates the CHANGELOG's [Unreleased]
-// entry. Nothing is written unless every file can be updated.
+// Bumps package.json, package-lock.json, the page footer and every ?v= stamp, and dates the sitemap and the
+// CHANGELOG's [Unreleased] entry. Nothing is written unless every file can be updated.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,7 @@ import { stampSources } from "./stamp-version.js";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const FOOTER = /v\d+\.\d+\.\d+\s*-\s*Last Updated\s*\d{2}-\d{2}-\d{2}/;
+const LAST_MODIFIED = /<lastmod>.*?<\/lastmod>/;
 const UNRELEASED = /^## \[Unreleased\]/m;
 
 /** The version after `current` for a "major", "minor" or "patch" bump. */
@@ -48,6 +49,7 @@ export function bumpVersion(root, type, now = new Date()) {
         "package.json": JSON.stringify({ ...packageJson, version }, null, 4) + "\n",
         "package-lock.json": JSON.stringify(lock, null, lockText.match(/^\{\r?\n([ \t]+)/)?.[1] ?? 2) + "\n",
         "index.html": page.replace(FOOTER, `v${version} - Last Updated ${month}-${day}-${String(year).slice(-2)}`),
+        "sitemap.xml": read("sitemap.xml").replace(LAST_MODIFIED, `<lastmod>${year}-${month}-${day}</lastmod>`),
         "CHANGELOG.md": changelog.replace(UNRELEASED, `## [${version}] - ${year}-${month}-${day}`)
     };
     for (const [file, text] of Object.entries(written)) writeFileSync(path.join(root, file), text, "utf-8");

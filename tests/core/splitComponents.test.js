@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cutIntoWords, cutPublishedNames, joinsCleanly, SplitComponents } from "../../js/core/splitComponents.js";
-import { GIVEN_SLOT } from "../../js/core/nameStructure.js";
+import { GIVEN_SLOT } from "../../js/core/nameParts.js";
 
 // Components cut from made-up published names (not the real data): the rules for offering them, by slot and sex. The
 // data gives each component once with every name it was cut from; the names give the sex and the books.
@@ -101,9 +101,9 @@ describe("SplitComponents.componentsFor", () => {
         expect(splits.componentsFor("suffix", "female")[1].from).toEqual(["Daniel"]);
     });
 
-    it("gives a neutral name only the endings found on both female and male names, with all their names", () => {
-        const neutral = splitsFor().componentsFor("suffix", "neutral");
-        expect(neutral.map((c) => [c.text, c.from])).toEqual([
+    it("gives a unisex name only the endings found on both female and male names, with all their names", () => {
+        const unisex = splitsFor().componentsFor("suffix", "unisex");
+        expect(unisex.map((c) => [c.text, c.from])).toEqual([
             ["iel", ["Daniel", "Gabriel"]],
             ["or", ["Vendor"]]
         ]);
@@ -147,7 +147,7 @@ describe("SplitComponents.componentsFor", () => {
             { names, sources }
         );
         expect(() => onlyMale.componentsFor("suffix", "female")).toThrow(missing("suffix (female)"));
-        expect(() => onlyMale.componentsFor("suffix", "neutral")).toThrow(missing("suffix (neutral)"));
+        expect(() => onlyMale.componentsFor("suffix", "unisex")).toThrow(missing("suffix (unisex)"));
     });
 
     it("says whether a slot has components for a sex, without failing when it has none", () => {

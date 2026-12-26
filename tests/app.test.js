@@ -74,6 +74,18 @@ describe("page flows", () => {
         expect(sent("name_generated")).toHaveLength(1);
     });
 
+    it.each(["ctrlKey", "shiftKey", "altKey", "metaKey"])("leaves Space with %s to the browser", (modifier) => {
+        const press = new KeyboardEvent("keydown", {
+            code: "Space",
+            bubbles: true,
+            cancelable: true,
+            [modifier]: true
+        });
+        document.body.dispatchEvent(press);
+        expect(press.defaultPrevented).toBe(false);
+        expect(sent("name_generated")).toEqual([]);
+    });
+
     it("leaves the name as it is, without rolling, when the current component is picked", () => {
         const before = $("nameText").textContent;
         const history = document.querySelectorAll("#historyList li").length;
@@ -345,10 +357,10 @@ describe("page flows", () => {
         expect([$("pickerSpecies").value, $("pickerLineage").value]).toEqual(["elf", "sun-elf"]);
     });
 
-    it("calls the neutral option unisex in the picker, keeping neutral as its value", () => {
-        const option = $("pickerSex").querySelector("option[value=neutral]");
+    it("offers unisex in the picker, chosen at first", () => {
+        const option = $("pickerSex").querySelector("option[value=unisex]");
         expect(option.textContent).toBe("unisex");
-        expect($("pickerSex").value).toBe("neutral");
+        expect($("pickerSex").value).toBe("unisex");
     });
 
     it("offers the privacy notice from buttons, in the footer and in the cookie banner, since they go nowhere", () => {
@@ -509,7 +521,7 @@ describe("dwarves", () => {
     const visible = (id) => [...$(id).options].filter((o) => !o.hidden).map((o) => o.value);
 
     it("lists the dwarf lineages once dwarf is chosen, and only female and male", () => {
-        expect(visible("pickerSex")).toEqual(["neutral", "feminine", "masculine"]);
+        expect(visible("pickerSex")).toEqual(["unisex", "feminine", "masculine"]);
         choose("pickerSpecies", "dwarf");
         expect([...$("pickerLineage").options].map((o) => o.textContent)).toEqual([
             "shield",
@@ -523,16 +535,16 @@ describe("dwarves", () => {
         expect($("nameScriptLabel").textContent).not.toBe("");
         expect(sent("species_changed").at(-1)).toMatchObject({ species: "dwarf", lineage: "shield_dwarf" });
         choose("pickerSpecies", "elf");
-        expect(visible("pickerSex")).toEqual(["neutral", "feminine", "masculine"]);
+        expect(visible("pickerSex")).toEqual(["unisex", "feminine", "masculine"]);
         expect($("pickerLineage").value).toBe("sun-elf");
     });
 
     it("offers unisex for duergar, and moves off it for a dwarf lineage without it", () => {
         choose("pickerSpecies", "dwarf");
         choose("pickerLineage", "duergar");
-        expect(visible("pickerSex")).toEqual(["neutral", "feminine", "masculine"]);
-        choose("pickerSex", "neutral");
-        expect($("pickerSex").value).toBe("neutral");
+        expect(visible("pickerSex")).toEqual(["unisex", "feminine", "masculine"]);
+        choose("pickerSex", "unisex");
+        expect($("pickerSex").value).toBe("unisex");
         choose("pickerLineage", "gold-dwarf");
         expect(visible("pickerSex")).toEqual(["feminine", "masculine"]);
         expect($("pickerSex").value).toBe("feminine");
@@ -736,7 +748,7 @@ describe("dwarves", () => {
         expect($("nameText").textContent).toBe(name);
         expect($("pickerSpecies").value).toBe("dwarf");
         expect($("pickerLineage").value).toBe("duergar");
-        expect(visible("pickerSex")).toEqual(["neutral", "feminine", "masculine"]);
+        expect(visible("pickerSex")).toEqual(["unisex", "feminine", "masculine"]);
     });
 });
 
@@ -860,7 +872,7 @@ describe("a gender the chosen lineage does not offer", () => {
     const said = () => $("announcer").textContent;
 
     it("moves to one it offers and says so, before the lineage's note", () => {
-        choose("pickerSex", "neutral");
+        choose("pickerSex", "unisex");
         $("announcer").replaceChildren();
         choose("pickerSpecies", "orc");
         expect($("pickerSex").value).toBe("feminine");
@@ -868,7 +880,7 @@ describe("a gender the chosen lineage does not offer", () => {
     });
 
     it("says it with Wild Magic on too, when there is no note", () => {
-        choose("pickerSex", "neutral");
+        choose("pickerSex", "unisex");
         $("expandedToggle").click();
         $("announcer").replaceChildren();
         choose("pickerSpecies", "human");
@@ -1399,7 +1411,7 @@ describe("the Roll Name button's press effect", () => {
 });
 
 describe("usage events", () => {
-    const context = { species: "elf", generation_mode: "standard", character_gender: "neutral", lineage: "sun_elf" };
+    const context = { species: "elf", generation_mode: "standard", character_gender: "unisex", lineage: "sun_elf" };
 
     it("sends nothing when the page first shows a name, and one event per roll the visitor asks for", () => {
         expect(events).toEqual([]);
@@ -1546,7 +1558,7 @@ describe("starting with names stored in the browser", () => {
     const stored = (key, value) => localStorage.setItem(key, JSON.stringify(value));
     const withMeaning = (name) => ({
         name,
-        sex: "neutral",
+        sex: "unisex",
         subrace: "moon-elf",
         parts: [{ key: "t0", role: "prefix", text: name, meaning: "Gift", section: "given", kind: "prefix" }]
     });
@@ -1625,8 +1637,8 @@ describe("starting with names stored in the browser", () => {
         it("shows again, as unisex", async () => {
             await showIt();
             expect($("nameText").textContent).toMatch(/^Agar/);
-            expect($("pickerSex").value).toBe("neutral");
-            expect(genders()).toEqual(["neutral", "feminine", "masculine"]);
+            expect($("pickerSex").value).toBe("unisex");
+            expect(genders()).toEqual(["unisex", "feminine", "masculine"]);
         });
 
         it.each(["generateButton", "listButton"])(

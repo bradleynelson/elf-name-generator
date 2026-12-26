@@ -1,10 +1,8 @@
-// The lists of names on the page (More Names, History and Saved Names), each row with its tools.
-import { formatNameKind } from "./core/species.js?v=4.7.0";
-import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.7.0";
-import { renderMessageIn } from "./messages.js?v=4.7.0";
-import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.7.0";
+import { formatNameKind } from "./core/species.js?v=4.7.1";
+import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.7.1";
+import { renderMessageIn } from "./messages.js?v=4.7.1";
+import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.7.1";
 
-// what a row's button does (its data-action) and the handler it calls
 const HANDLER_OF = {
     pick: "onPick",
     load: "onLoad",
@@ -13,7 +11,7 @@ const HANDLER_OF = {
     remove: "onRemove",
     undo: "onUndo"
 };
-// each list's rows and handlers as last drawn, for its one click listener
+// The rows and handlers each list was last drawn with. Its one click listener reads them from here.
 const drawnLists = new WeakMap();
 
 function renderRows(list, rows, handlers, renderRow) {
@@ -39,8 +37,8 @@ function handleRowClick(list, event) {
 }
 
 /**
- * What a handler may do with the row pressed, without holding its elements: confirm on the button (glinting the
- * row's name), and ask whether the row is still shown (a copy can outlast a redraw).
+ * What a handler may do with the row pressed. Don't pass it the row's elements: a copy can outlast a redraw, so it must
+ * ask whether the row is still shown.
  * @typedef {{ confirm: (word: string, iconName?: string) => void, isShown: () => boolean }} PressedRow
  */
 const pressedRow = (pressed) => ({
@@ -53,7 +51,6 @@ function renderRowConfirmation(node, word, iconName) {
     renderGlint(node.closest("li").querySelector(".name-list-name"));
 }
 
-// a list's Copy all button, shown while the list has a name to copy
 const COPY_ALL_OF = { nameList: "copyAllListButton" };
 
 const rowButton = (action, className, text, label) => {
@@ -69,13 +66,12 @@ const rowTool = (action, iconName, word, label) => {
 };
 
 /**
- * A list of names (more names, history), each with what it is under it, a bookmark and a copy button; picking one
- * shows it. Given onRemove, each name can also be removed, keeping its row with an Undo.
+ * More Names and History. Given onRemove, each name can also be removed, keeping its row with an Undo.
  * @param {{ result: NameResult, isRemoved?: boolean }[]} rows - in the order shown
- * @param {{ onPick: Function, onCopy: Function, isSaved: Function, isFull: boolean, onSave: Function,
- *   onRemove?: Function, onUndo?: Function }} handlers - each called with the row's result, its index in `rows` and the
- *   button pressed; isSaved(result) fills the bookmark, which is switched off (but still pressable, to say why) while
- *   Saved Names is full, and a removed name that is saved says so
+ * @param {{ onPick: Function, onCopy: Function, isSaved: Function, isFull: boolean, onSave: Function, onRemove?:
+ *   Function, onUndo?: Function }} handlers - each called with the row's result, its index in `rows` and the button
+ *   pressed; isSaved(result) fills the bookmark, which is switched off (but still pressable, to say why) while Saved
+ *   Names is full, and a removed name that is saved says so
  */
 export function renderNameList(listId, rows, handlers) {
     if (COPY_ALL_OF[listId]) $(COPY_ALL_OF[listId]).hidden = rows.every((row) => row.isRemoved);
@@ -105,7 +101,6 @@ function renderListedRow(result, { isSaved, isFull, onRemove }) {
     return item;
 }
 
-/** A row's bookmark, which saves or unsaves its name, then its copy button. */
 function rowTools(name, { isSaved, isFull }) {
     const save = rowTool("save", "bookmark", "Save");
     renderBookmark(save, { isSaved, isFull, label: `Save ${name}` });
@@ -115,15 +110,14 @@ function rowTools(name, { isSaved, isFull }) {
 }
 
 /**
- * Saved Names: click one to load it, copy it, or unsave it with its bookmark. One that cannot be shown again is listed
- * with a note: damaged, from an outdated generator, or from a newer version; an unsaved one keeps its row, struck out,
- * with a bookmark that saves it again, until the page is left.
+ * Saved Names. List a name that can't be shown again too, with a note saying why. Keep an unsaved one's row, struck
+ * out, with a bookmark that saves it again, until the page is left.
  * @param {{ record: Object, isRemoved?: boolean }[]} rows - in the order shown
- * @param {{ count: number, max: number, isNearlyFull: boolean, restored?: string, getState: Function,
- *   onLoad: Function, onCopy: Function, onSave: Function }} handlers -
- *   getState(record) says what can be done with a saved name: "shown", "oldSite", "newerSite" or "damaged"
- *   (`SAVED_NAME` in favorites.js); onLoad, onCopy and onSave are called with the row's record, its index in `rows`
- *   and the button pressed (onLoad for every click); `restored` names the row just saved again, which glints
+ * @param {{ count: number, max: number, isNearlyFull: boolean, restored?: string, getState: Function, onLoad: Function,
+ *   onCopy: Function, onSave: Function }} handlers - getState(record) says what can be done with a saved name: "shown",
+ *   "oldSite", "newerSite" or "damaged" (`SAVED_NAME` in favorites.js); onLoad, onCopy and onSave are called with the
+ *   row's record, its index in `rows` and the button pressed (onLoad for every click); `restored` names the row just
+ *   saved again, which glints
  */
 export function renderFavorites(rows, { count, max, isNearlyFull, restored, getState, ...handlers }) {
     const isFull = count >= max;
@@ -144,8 +138,8 @@ export function renderFavorites(rows, { count, max, isNearlyFull, restored, getS
     });
 }
 
-// How a saved name can be shown: again (SHOWN), not because an outdated generator saved it as text (INCOMPATIBLE), not
-// until a reload because a newer version saved it (NEWER), or not because its record no longer reads (DAMAGED).
+// INCOMPATIBLE: an outdated generator saved it as text. NEWER: a newer version saved it, so it shows after a reload.
+// DAMAGED: its record no longer reads.
 const SHOWN = { label: (name) => `Show ${name}` };
 const INCOMPATIBLE = {
     label: (name) => `${name}, not compatible`,
@@ -163,7 +157,7 @@ const DAMAGED = {
     className: "is-damaged"
 };
 
-// by getState's answer, so that drawing the list needs nothing from storage
+// Keyed by getState's answer, so drawing the list needs nothing from storage.
 const ROW_STATES = { shown: SHOWN, oldSite: INCOMPATIBLE, newerSite: NEWER, damaged: DAMAGED };
 
 function renderSavedRow(favorite, state, isFull) {
@@ -180,7 +174,6 @@ function renderSavedRow(favorite, state, isFull) {
     return item;
 }
 
-/** A name unsaved this visit, struck out, whose bookmark saves it again in its place. */
 function renderUnsavedRow(name, isFull) {
     const item = element("li", "name-list-removed");
     const struck = element("span", "name-list-removed-name", name);
@@ -191,7 +184,6 @@ function renderUnsavedRow(name, isFull) {
     return item;
 }
 
-// a message from the page rather than a fact about the name
 const noteLine = (text) => element("span", "name-list-kind is-note", text);
 
 function nameWithKind(nameNode, line) {
@@ -201,7 +193,6 @@ function nameWithKind(nameNode, line) {
     return group;
 }
 
-/** A name removed from More Names, struck out, with what was done ("Removed") and an Undo. */
 function renderRemovedRow(name, { done, undoLabel, note }) {
     const item = element("li", "name-list-removed");
     const undo = element("span", "name-list-removed-note", `${done} · `);
@@ -210,19 +201,18 @@ function renderRemovedRow(name, { done, undoLabel, note }) {
     return item;
 }
 
-// a name's row in a list, if it is still listed
 const rowNamed = (listId, name) => [...$(listId).children].find((item) => item.dataset.name === name);
 
 const controlOf = (row, control) => row?.querySelector(`[data-action="${control}"]`);
 
-/** After a redraw of Saved Names: focus one of that name's buttons (its data-action), and return it. */
+/** Call after a redraw of Saved Names. `control` is the button's data-action; returns the button. */
 export function focusSavedName(name, control) {
     const node = controlOf(rowNamed("favoritesList", name), control);
     node?.focus();
     return node;
 }
 
-/** After a redraw of a list of names: focus one row's button (its data-action), and return it. */
+/** Call after a redraw of the list. `control` is the button's data-action; returns the button. */
 export function focusListedName(listId, index, control) {
     const node = controlOf(
         [...$(listId).children].find((item) => item.dataset.index === String(index)),
@@ -232,13 +222,13 @@ export function focusListedName(listId, index, control) {
     return node;
 }
 
-// Lists whose rows a change from another tab can add, move or remove: focus follows the name, else goes to the heading.
+// A change from another tab can add, move or remove rows here, so focus follows the name, else goes to the heading.
 const HEADING_OF = { favoritesList: "favoritesTitle", historyList: "historyTitle" };
 
 /**
- * Call before the lists are redrawn by a change from another tab. The function it returns puts focus back on the row
- * button that had it; if that name or button is gone from Saved Names or History, focus moves to that list's heading,
- * so the next Tab does not start from the top of the page.
+ * Call before a change from another tab redraws the lists, then call the function it returns to put focus back on the
+ * same row button. If that is gone, focus goes to the list's heading, or the next Tab would start from the top of the
+ * page.
  * @returns {() => void}
  */
 export function rememberRowFocus() {
@@ -255,16 +245,14 @@ export function rememberRowFocus() {
     };
 }
 
-/** After a redraw: focus a row's button and confirm on it, as the press before the redraw asked. */
 export function renderListedConfirmation(listId, index, control, word) {
     renderRowConfirmation(focusListedName(listId, index, control), word);
 }
 
 /**
- * Reports the list buttons outside the rows: Roll 10 More, the two Copy all buttons, and History's Clear, its
- * Cancel and Delete, and the Undo after clearing.
- * Saved Names' Sort & filter button opens and closes its panel here. Reported: the sort chosen, the species ticked
- * (every one ticked, after each change), a species chip's removal (its species and place) and Clear All.
+ * Reports the list buttons outside the rows. For the species, `onSavedSpecies` gets every one ticked, after each
+ * change, and `onSavedSpeciesRemove` the chip's species and place. The Sort & filter button opens and closes its panel
+ * here.
  * @param {{ onRollList: Function, onCopyAllList: Function, onCopyAllSaved: Function, onHistoryClear: Function,
  *   onHistoryCancel: Function, onHistoryDelete: Function, onHistoryUndo: Function, onSavedSort: Function,
  *   onSavedSpecies: Function, onSavedSpeciesRemove: Function, onSavedFilterClear: Function }} handlers
@@ -296,7 +284,7 @@ export function wireListControls(handlers) {
     });
 }
 
-/** Lets a chip's pop-out play, then runs `remove`; with no animation (reduced motion) it runs at once. */
+/** With no animation (reduced motion), run `remove` at once: animationend would never come. */
 function popOut(chip, remove) {
     const item = chip.parentElement;
     if (item.hasAttribute("data-leaving")) return;
@@ -327,18 +315,17 @@ function speciesChip({ value, label }) {
     return item;
 }
 
-// inert rather than hidden, so the drawer stays in place to slide open and shut
+// Use inert, not hidden, so the drawer stays in place to slide open and shut.
 function setSavedArrangeOpen(isOpen) {
     $("savedArrangeToggle").setAttribute("aria-expanded", String(isOpen));
     $("savedArrange").toggleAttribute("inert", !isOpen);
 }
 
 /**
- * Saved Names' Sort & filter: its button (shown while there is something to arrange), the sort choice, a checkbox per
- * species (offered only when there are two), and a chip per species ticked, with Clear All from two chips.
- * A control that hides while focused hands focus to the button, or to the heading when the button hides too.
- * @param {{ canArrange: boolean, sort: string, speciesOptions: { value: string, label: string }[],
- *   species: string[] }} state - species are the values of the speciesOptions ticked
+ * Saved Names' Sort & filter. Offer the species only when there are two, and Clear All from two chips. When a control
+ * hides while focused, hand focus to the button, or to the heading when the button hides too.
+ * @param {{ canArrange: boolean, sort: string, speciesOptions: { value: string, label: string }[], species: string[] }}
+ *   state - species are the values of the speciesOptions ticked
  */
 export function renderSavedArrange({ canArrange, sort, speciesOptions, species }) {
     const focused = document.activeElement;
@@ -366,7 +353,7 @@ const redrawnControlFor = (removed) =>
         ? chipsShown().find((chip) => chip.dataset.species === removed.dataset.species)
         : speciesBoxes().find((box) => box.value === removed.value);
 
-// redrawn only when the species offered change, so a ticked checkbox keeps focus
+// Redraw only when the species offered change, or a ticked checkbox loses focus.
 function renderSpeciesBoxes(speciesOptions, species) {
     const field = $("savedSpeciesField");
     field.hidden = speciesOptions.length < 2;
@@ -381,16 +368,14 @@ function renderSpeciesBoxes(speciesOptions, species) {
     speciesBoxes().forEach((box) => (box.checked = species.includes(box.value)));
 }
 
-/** After a species chip is removed: focus the chip now in its place, else the Sort & filter button. */
 export const focusSavedChip = (index) => (chipsShown()[index] ?? $("savedArrangeToggle")).focus();
 
-/** History's Clear (while there is history and no question is open), its Cancel/Delete question, and its Undo. */
 export function renderHistoryTools({ hasHistory, isConfirming, canUndo }) {
     const focused = document.activeElement;
     $("historyConfirm").hidden = !isConfirming;
     $("historyClear").hidden = isConfirming || !hasHistory;
     $("historyCleared").hidden = !canUndo;
-    // a hidden button cannot keep focus; the History buttons that hide one move it on afterwards
+    // A hidden button can't keep focus. The History buttons that hide one move it on afterwards.
     const isLosingFocus = ["historyConfirm", "historyClear", "historyCleared"].some(
         (id) => $(id).hidden && $(id).contains(focused)
     );
@@ -399,12 +384,11 @@ export function renderHistoryTools({ hasHistory, isConfirming, canUndo }) {
 
 const HISTORY_CONTROLS = { clear: "historyClear", cancel: "historyCancel", undo: "historyUndo", title: "historyTitle" };
 
-/** Moves focus in History after its buttons change: to "clear", "cancel", "undo" or the "title". */
 export const focusHistoryControl = (control) => $(HISTORY_CONTROLS[control]).focus();
 
 /**
- * A message inside one saved name's row, under the name; null clears every row's message. Nothing is shown when the
- * row has gone, as when another tab unsaved the name while a copy was waiting on the browser.
+ * Null clears every row's message. Show nothing when the row has gone: another tab can unsave the name while a copy
+ * waits on the browser.
  */
 export function renderSavedNameMessage(name, message) {
     $("favoritesList")

@@ -40,12 +40,12 @@ export function firstNamePoolsByStyle(names) {
     return {
         feminine: textsWhere((n) => n.sex === "female" || n.sex === "unisex"),
         masculine: textsWhere((n) => n.sex === "male" || n.sex === "unisex"),
-        neutral: textsWhere((n) => !n.sex || n.sex === "unisex")
+        unisex: textsWhere((n) => !n.sex || n.sex === "unisex")
     };
 }
 
 /** Every result's first name is a published name of the style's pool (firstNamePoolsByStyle). */
-export function expectPublishedFirstNames(results, pool, firstNameOf) {
+export function expectFirstNames(results, pool, firstNameOf) {
     for (const result of results) {
         const part = firstNameOf(result);
         expect(part.method, result.name).toBe("published");

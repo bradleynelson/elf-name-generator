@@ -1,14 +1,8 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.7.0";
-import { createGeneratorFor } from "./core/generators.js?v=4.7.0";
-import { generateForList } from "./core/nameRolls.js?v=4.7.0";
-import {
-    capitalize,
-    getLocks,
-    isEveryPartLocked,
-    isFirstNameLocked,
-    METHOD,
-    SECTION_ANALYTICS
-} from "./core/nameStructure.js?v=4.7.0";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.7.1";
+import { createGeneratorFor } from "./core/generators.js?v=4.7.1";
+import { generateForList } from "./core/nameRolls.js?v=4.7.1";
+import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.7.1";
+import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.7.1";
 import {
     DEFAULT_SPECIES,
     formatNameWithKind,
@@ -20,11 +14,11 @@ import {
     getStylesFor,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.7.0";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.7.0";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.7.0";
-import { wireLore } from "./lore.js?v=4.7.0";
-import { announce, renderMessage } from "./messages.js?v=4.7.0";
+} from "./core/species.js?v=4.7.1";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.7.1";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.7.1";
+import { wireLore } from "./lore.js?v=4.7.1";
+import { announce, renderMessage } from "./messages.js?v=4.7.1";
 import {
     copyToClipboard,
     renderListMessage,
@@ -35,7 +29,8 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.7.0";
+} from "./nameLists.js?v=4.7.1";
+import { wireSelectionCopy } from "./selectionCopy.js?v=4.7.1";
 import {
     focusPart,
     focusStructure,
@@ -54,10 +49,10 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.7.0";
+} from "./ui.js?v=4.7.1";
 
 const LIST_SIZE = 10;
-// after a failed try, the name lists are tried again after each wait (or when the connection returns), then it gives up
+// After a failed try, wait this long before each retry (or until the connection returns), then give up.
 const RETRY_SECONDS = [2, 5, 10, 30];
 const WAITING_FOR_LISTS = {
     kind: "warning",
@@ -65,21 +60,21 @@ const WAITING_FOR_LISTS = {
     text: "Please wait until the name lists load to roll, save, or copy a name."
 };
 const LISTS_FAILED = { ...WAITING_FOR_LISTS, text: "Lists failed to load; please refresh to try again." };
-// the name lists loaded, but the first roll failed, so there is nothing yet to copy or save
+// The name lists loaded but the first roll failed, so there's nothing yet to copy or save.
 const NO_NAME = { kind: "warning", title: "No name yet.", text: "Press Roll Name to make one." };
 const KEPT_LAST_NAME = { kind: "error", title: "That didn’t work, so we kept your last name." };
 const ROLLED_NEW_NAME = { kind: "error", title: "That didn’t work, so we rolled a new name." };
-// The settings live in state; the controls show them and are never read back.
+// Settings live here. The controls show them; never read them back.
 const state = {
     generatorFor: null,
-    // the name lists failed after every retry, so nothing will load until the page is reloaded
+    // Every retry failed, so nothing will load until the page is reloaded.
     gaveUp: false,
     result: null,
     controls: [],
     locked: new Set(),
-    // what the name card's message box shows, so the full-list message can go once there is room again
+    // Remember what the card's message box shows, so the full-list message can go once there's room again.
     cardMessage: null,
-    settings: { subrace: null, style: "neutral", expanded: false }
+    settings: { subrace: null, style: "unisex", expanded: false }
 };
 
 // A copy that fails to download, parse or decode (often a stale cached file) is retried once, bypassing the cache.
@@ -98,7 +93,7 @@ async function loadJson(path, decode) {
 }
 
 const isReady = () => Boolean(state.generatorFor);
-// Wild Magic is offered unless the lineage says why not; the saved choice is kept for the others
+// Keep the saved choice while a lineage switches Wild Magic off, for the lineages that offer it.
 const getWildMagicOff = () => getLineage(state.settings.subrace).wildMagicOff;
 const hasWildMagic = () => !getWildMagicOff();
 const options = () => ({ ...state.settings, expanded: state.settings.expanded && hasWildMagic() });
@@ -113,8 +108,8 @@ function formatSettingsNote() {
     return `${who} have a small set of published names, so repeats are normal. Turn on Wild Magic for more variety.`;
 }
 
-// The note is plain text, so screen readers hear it only when a choice brings it up, through the one announcer; with
-// it, a gender the choice changed
+// Announce the note when a choice brings it up, or screen readers never hear it: it's plain text. Say any gender the
+// choice changed too.
 function announceSettings({ previousStyle = state.settings.style } = {}) {
     const { style } = state.settings;
     const change = style === previousStyle ? "" : `Gender changed to ${SEX_BY_STYLE[style]}.`;
@@ -125,7 +120,6 @@ function announceSettings({ previousStyle = state.settings.style } = {}) {
 function renderSettings() {
     const { subrace, style, expanded } = state.settings;
     const speciesName = getSpeciesName(subrace);
-    // the list shows one species' lineages; a species change or a restored name (even of a retired lineage) redraws it
     renderPickers({
         speciesName,
         lineages: getOfferedLineages(speciesName, subrace),
@@ -142,7 +136,7 @@ function pickedGenerator() {
     return state.generatorFor(options().subrace);
 }
 
-// Usage analytics (event plan in ANALYTICS.md): controlled lowercase values, never names or their components
+// Event plan: ANALYTICS.md. Send controlled lowercase values only, never names or their components.
 function usage(extra = {}) {
     const { subrace, style, expanded } = options();
     const lineage = getLineage(subrace);
@@ -155,7 +149,7 @@ function usage(extra = {}) {
     };
 }
 
-/** Where a component sits and what kind it is, without its text. */
+/** Never send the component's text. */
 const formatComponentUsage = (part) => ({
     component_position: SECTION_ANALYTICS[part.section],
     component_type: part.kind
@@ -169,7 +163,7 @@ const ORIGINS = {
 };
 const originOf = (part) => ORIGINS[part.method] || "table";
 
-// Wraps what a click or key press runs: an unexpected error is reported and the card put right (recoverCard).
+// Wrap every click and key handler in this, so an unexpected error is reported and the card put right.
 function guarded(handler) {
     return (...args) => {
         try {
@@ -181,7 +175,7 @@ function guarded(handler) {
     };
 }
 
-// runs a recovery step; false once it has failed (reported) or came back empty
+// Null counts as failed too: the step came back empty.
 function recovered(step) {
     try {
         return step() !== null;
@@ -191,7 +185,6 @@ function recovered(step) {
     }
 }
 
-// redraw the last name that was shown, else roll a new one, else offer a reload
 function recoverCard() {
     if (state.result && recovered(() => setResult(state.result, { remember: false })))
         return renderCardMessage(KEPT_LAST_NAME);
@@ -200,8 +193,8 @@ function recoverCard() {
     renderLoading("broken", () => location.reload());
 }
 
-// The name, its locks and the history change only once the card has been drawn.
-// `focus` ({ key, control }) puts keyboard focus back on that part after the redraw.
+// Change the name, its locks and the history only once the card is drawn, so a failed draw leaves them alone. `focus`
+// ({ key, control }) puts keyboard focus back on that part after the redraw.
 function setResult(result, { remember = true, focus = null, locked = state.locked } = {}) {
     const controls = state.generatorFor(result.subrace).getStructureControls(result, locked, options());
     renderResult(result, locked, {
@@ -222,14 +215,11 @@ function setResult(result, { remember = true, focus = null, locked = state.locke
 
 const renderSaveButton = () => renderSaved({ isSaved: isSaved(state.result), isFull: isSavedNamesFull() });
 
-// Saved Names changed: the card's bookmark follows (before the first name it stays off, waiting for the name lists),
-// and the full-list message goes once there is room
 function handleSavedNamesChange() {
     if (state.result) renderSaveButton();
     if (state.cardMessage === SAVED_NAMES_FULL && !isSavedNamesFull()) renderCardMessage(null);
 }
 
-// the name came from History, Saved Names or the list: its lineage and gender become the settings, and locks are cleared
 function restore(result, { remember = true } = {}) {
     if (!isReady()) return renderCardMessage(notReady());
     const before = { ...state.settings };
@@ -245,7 +235,7 @@ function restore(result, { remember = true } = {}) {
     }
 }
 
-/** Runs a generator call; on failure reports it and returns null, so the current name stays on screen. */
+/** Null on failure, so the current name stays on screen. */
 function attempt(action) {
     try {
         return action();
@@ -257,7 +247,7 @@ function attempt(action) {
 
 const unavailable = (what) => ({ kind: "error", title: `That ${what} isn’t available for this name.` });
 
-// only locks can make a roll fail by design; with none, it is an unexpected failure, so the locks are not blamed
+// Only locks can make a roll fail by design. With none it's an unexpected failure, so don't blame the locks.
 function renderRollFailure(explain) {
     if (!state.locked.size)
         return explain({ kind: "error", title: "Couldn’t make a name.", text: "Try rolling again." });
@@ -274,8 +264,7 @@ function renderEveryPartLocked(explain) {
     renderLockNudge();
 }
 
-// A restored name is shown with its lineage and gender even when they are no longer offered, but no new name is rolled
-// from them
+// Show a restored name with its lineage and gender even when they're no longer offered, but never roll from them.
 function leaveRetiredChoices() {
     const { subrace, style } = state.settings;
     const isRetired = getLineage(subrace).retired;
@@ -285,7 +274,6 @@ function leaveRetiredChoices() {
     announceSettings({ previousStyle: style });
 }
 
-// a gender the lineage does not offer moves to the first it does
 function chooseLineage(subrace) {
     const styles = getStylesFor(subrace);
     state.settings.subrace = subrace;
@@ -302,7 +290,7 @@ function generate() {
     return result;
 }
 
-/** A roll the visitor asked for (button or spacebar), not the name shown when a setting changes; true if one was rolled. */
+/** Only for a roll the visitor asked for, not one a changed setting makes. True if one was rolled. */
 function handleRoll(trigger) {
     if (!isReady()) {
         renderCardMessage(notReady());
@@ -346,7 +334,6 @@ function handlePartChoice(key) {
     openPartPicker(tabs, part);
 }
 
-// a part with one kind has one tab, its options
 function getPartTabs(generator, current, key) {
     const tabs = generator.getPartTabs?.(current, key, state.locked, options()) ?? [];
     if (tabs.length) return tabs;
@@ -368,7 +355,7 @@ const chooseKind = (generator, current, part, tab) => (choice) => {
     track("part_kind_changed", usage({ component_position: SECTION_ANALYTICS[part.section], part_kind: tab.kind }));
 };
 
-// only a roll joins the history
+// Don't add the change to the history; only a roll joins it.
 function handleStructureChange(control) {
     const generator = state.generatorFor(state.result.subrace);
     const changed = attempt(() =>
@@ -426,6 +413,7 @@ function wireControls() {
     state.settings.expanded = loadSetting("expandedVariety", false) === true;
     renderSettings();
     wireAboutColumn();
+    wireSelectionCopy();
     wireLore({ onLinkClick: guarded(() => track("lore_link_opened", usage())) });
     wireCardControls(
         guardedAll({
@@ -436,7 +424,6 @@ function wireControls() {
                 changeSetting("gender", SEX_BY_STYLE[style]);
                 announceSettings();
             },
-            // a species starts at its first lineage
             onSpeciesChange: (speciesName) => {
                 const previousStyle = state.settings.style;
                 chooseLineage(getOfferedLineages(speciesName)[0].value);
@@ -452,7 +439,7 @@ function wireControls() {
                 changeSetting("lineage", getLineage(subrace).analytics);
                 announceSettings({ previousStyle });
             },
-            // switched off, it only says why, keeping the saved choice and the locks
+            // While it's switched off, only say why. Leave the saved choice and the locks alone.
             onExpandedToggle: () => {
                 if (!hasWildMagic()) return announceSettings();
                 const previousStyle = state.settings.style;
@@ -517,14 +504,14 @@ async function loadGenerators() {
     return createGeneratorFor(Object.fromEntries(species.map(([name], i) => [name, files[i]])));
 }
 
-/** The generators once the name lists load, retrying as RETRY_SECONDS says; null when it gives up. */
+/** Null when it gives up, after the retries in RETRY_SECONDS. */
 async function loadGeneratorsRetrying() {
     for (let retry = 0; ; retry++) {
         try {
             return await loadGenerators();
         } catch (error) {
             if (retry === RETRY_SECONDS.length) {
-                // usually a stale cached copy: Ctrl+F5 bypasses the cache, Reload does not
+                // Usually a stale cached copy: Ctrl+F5 bypasses the cache, Reload doesn't.
                 state.gaveUp = true;
                 renderLoading("failed", () => location.reload());
                 reportError(error, "data_load");
@@ -537,13 +524,13 @@ async function loadGeneratorsRetrying() {
 }
 
 async function start() {
-    // the inline guard in index.html says the page did not load unless this has run
+    // Do this first: the inline guard in index.html says the page didn't load unless this has run.
     renderStarted();
     window.addEventListener("error", (event) => reportError(event.error || event.message, "page"));
     window.addEventListener("unhandledrejection", (event) => reportError(event.reason, "promise"));
     setUpConsent(getConsentControls());
     renderSpeciesPicker(Object.entries(SPECIES).map(([value, { label }]) => ({ value, label })));
-    // saved names and history work while the name lists load: they can be copied, removed and cleared
+    // Wire these before the name lists load: saved names and history can be copied, removed and cleared meanwhile.
     wireControls();
     startNameLists({
         guarded,
@@ -555,7 +542,7 @@ async function start() {
     });
     state.generatorFor = await loadGeneratorsRetrying();
     if (!isReady()) return;
-    // a lineage chosen while the lists loaded is drawn with what its generator offers
+    // Draw these again: a lineage chosen while the lists loaded needs what its generator offers.
     renderSettings();
     renderLoading("ready");
     generate();
