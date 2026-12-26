@@ -18,7 +18,7 @@ import vm from "node:vm";
 import test from "node:test";
 import { parse } from "yaml";
 import { buildSite, verifySite } from "./release-site.js";
-import { findDataProblems, getLiveExpectations, retryWhileProblems } from "./check-live-site.js";
+import { findDataProblems, getLiveExpectations, liveUrl, retryWhileProblems } from "./check-live-site.js";
 import { stampText, stampedVersion } from "./stamp-version.js";
 import { bumpVersion, nextVersion } from "./version.js";
 import { countStrykerDisables, strykerDisableProblems } from "./check-stryker-disables.js";
@@ -202,26 +202,70 @@ test("rejects a linked source directory and an unexpected production domain", (t
     assert.throws(() => buildSite(other), /Unexpected production domain/);
 });
 
-test("deployment runs only for main in the production repository: on a push (merge) or a confirmed manual run", () => {
-    const workflow = parse(readFileSync(path.join(repositoryRoot, ".github", "workflows", "ci-cd.yml"), "utf8"));
-    const deployment = workflow.jobs["deploy-prod"];
+const readWorkflow = () => parse(readFileSync(path.join(repositoryRoot, ".github", "workflows", "ci-cd.yml"), "utf8"));
+
+test("a merge into production's main publishes to heraldsholdfast.com only; each site has its own manual box", () => {
+    const { jobs, on } = readWorkflow();
     const production = { repository: "bradleynelson/elf-name-generator", ref: "refs/heads/main" };
-    const runs = (github, inputs = {}) =>
-        vm.runInNewContext(deployment.if, { github: { ...production, ...github }, inputs });
-    assert.equal(runs({ event_name: "push" }), true);
-    assert.equal(runs({ event_name: "workflow_dispatch" }, { confirm_production: true }), true);
-    assert.equal(runs({ event_name: "workflow_dispatch" }, { confirm_production: false }), false);
-    for (const github of [
+    const published = (github, inputs = {}) =>
+        ["deploy-holdfast", "deploy-espruar"].filter((job) =>
+            vm.runInNewContext(jobs[job].if, { github: { ...production, ...github }, inputs })
+        );
+    const byHand = { event_name: "workflow_dispatch" };
+    assert.deepEqual(published({ event_name: "push" }), ["deploy-holdfast"]);
+    assert.deepEqual(published(byHand, { confirm_holdfast: true, confirm_espruar: false }), ["deploy-holdfast"]);
+    assert.deepEqual(published(byHand, { confirm_holdfast: false, confirm_espruar: true }), ["deploy-espruar"]);
+    assert.deepEqual(published(byHand, { confirm_holdfast: false, confirm_espruar: false }), []);
+    const everyBox = { confirm_holdfast: true, confirm_espruar: true };
+    for (const elsewhere of [
         { repository: "bradleynelson/elf-name-generator-dev" },
         { repository: "someone/elf-name-generator" },
         { ref: "refs/heads/develop" },
-        { ref: "refs/heads/feature/redesign-elves" },
-        { event_name: "pull_request" },
-        { event_name: "schedule" }
+        { ref: "refs/heads/feature/redesign-elves" }
     ]) {
-        assert.equal(runs({ event_name: "push", ...github }), false);
+        assert.deepEqual(published({ event_name: "push", ...elsewhere }), []);
+        assert.deepEqual(published({ ...byHand, ...elsewhere }, everyBox), []);
     }
-    assert.equal(workflow.on.workflow_dispatch.inputs.confirm_production.default, false);
+    for (const event_name of ["pull_request", "schedule"]) assert.deepEqual(published({ event_name }, everyBox), []);
+    for (const box of Object.values(on.workflow_dispatch.inputs)) assert.equal(box.default, false);
+});
+
+test("heraldsholdfast.com gets only the checked files, as static files, and is checked after deploying", () => {
+    const { jobs } = readWorkflow();
+    const deployment = jobs["deploy-holdfast"];
+    assert.equal(deployment.needs, "test");
+    assert.deepEqual(deployment.permissions, { contents: "read" });
+    assert.equal(deployment.concurrency["cancel-in-progress"], false);
+    const checkout = deployment.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+    assert.equal(checkout.with["persist-credentials"], false);
+    const stages = deployment.steps
+        .map(
+            (step) =>
+                `${step.uses || step.run}`.match(/release-site\.js \w+|wrangler-action|check-live-site\.js .*/)?.[0]
+        )
+        .filter(Boolean);
+    assert.deepEqual(stages, [
+        "release-site.js build",
+        "release-site.js check",
+        "wrangler-action",
+        "check-live-site.js https://heraldsholdfast.com"
+    ]);
+
+    const config = JSON.parse(readFileSync(path.join(repositoryRoot, "wrangler.json"), "utf8"));
+    assert.equal(config.main, undefined, "no server code");
+    assert.deepEqual(config.assets, {
+        directory: "./dist",
+        html_handling: "auto-trailing-slash",
+        not_found_handling: "none"
+    });
+    assert.deepEqual(config.routes, [{ pattern: "heraldsholdfast.com", custom_domain: true }]);
+    assert.equal(config.workers_dev, false, "no second public address");
+    assert.equal(config.preview_urls, false);
+});
+
+test("espruar.com is published through GitHub Pages, from checked files, and is checked after deploying", () => {
+    const workflow = readWorkflow();
+    const deployment = workflow.jobs["deploy-espruar"];
     assert.deepEqual(workflow.permissions, { contents: "read" });
     // Pages' own deployment: no write access to the repository's contents
     assert.deepEqual(deployment.permissions, { contents: "read", pages: "write", "id-token": "write" });
@@ -275,6 +319,11 @@ test("deployment runs only for main in the production repository: on a push (mer
             if (step.uses) assert.match(step.uses, /@[0-9a-f]{40}$/, `${file}: ${step.uses}`);
         }
     }
+});
+
+test("the live check asks for the page at the site's root, since a host may redirect /index.html there", () => {
+    assert.equal(liveUrl("https://example.com", "index.html", "t"), "https://example.com/?live-check=t");
+    assert.equal(liveUrl("https://example.com", "js/app.js", "t"), "https://example.com/js/app.js?live-check=t");
 });
 
 test("the live check expects every approved file served and every other tracked file hidden", () => {

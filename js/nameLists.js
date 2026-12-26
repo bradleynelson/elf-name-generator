@@ -1,6 +1,6 @@
-import { track } from "./analytics.js?v=4.8.0";
-import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.8.0";
-import { formatNameWithKind } from "./core/species.js?v=4.8.0";
+import { track } from "./analytics.js?v=4.9.0";
+import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.9.0";
+import { formatNameWithKind } from "./core/species.js?v=4.9.0";
 import {
     MAX_FAVORITES,
     SAVED_NAME,
@@ -16,8 +16,8 @@ import {
     storageAvailable,
     watchHistory,
     watchSavedNames
-} from "./favorites.js?v=4.8.0";
-import { announce, renderMessage } from "./messages.js?v=4.8.0";
+} from "./favorites.js?v=4.9.0";
+import { announce, renderMessage } from "./messages.js?v=4.9.0";
 import {
     focusHistoryControl,
     focusListedName,
@@ -31,9 +31,9 @@ import {
     renderSavedNameMessage,
     rememberRowFocus,
     wireListControls
-} from "./nameListsView.js?v=4.8.0";
-import { readStoredSex } from "./storedResults.js?v=4.8.0";
-import { goToSection, renderConfirmation } from "./ui.js?v=4.8.0";
+} from "./nameListsView.js?v=4.9.0";
+import { readStoredSex } from "./storedResults.js?v=4.9.0";
+import { goToSection, renderConfirmation } from "./ui.js?v=4.9.0";
 
 const HISTORY_SIZE = 10;
 // "Saved · 3 left" and an amber count from this many spaces left

@@ -181,10 +181,12 @@
         --weight-bold: 700;
         --style-italic: italic;
         /* the text roles, each a whole font: WCAG large text is 24px, or 18.66px bold */
-        --text-title: var(--weight-regular) clamp(2rem, 9.6vw, 2.6rem) / 1.2 var(--font-name); /* large */
-        --text-title-wide: var(--weight-regular) 3.55rem / 1.2 var(--font-name); /* large */
-        /* the word over the title: two fifths of it, never under Small */
-        --text-title-kicker: var(--weight-regular) max(0.9rem, 0.4em) / 1 var(--font-name); /* not large */
+        --text-title: var(--weight-regular) clamp(1.65rem, 8.6vw, 2.6rem) / 1.2 var(--font-name); /* large */
+        --text-title-beside: var(--weight-regular) 1.95rem / 1.2 var(--font-name); /* large */
+        /* with the emblem, as wide as the name card, leaving room for the Beta badge */
+        --text-title-wide: var(--weight-regular) clamp(2.2rem, (100vw - 11.5rem) / 12.4, 4.06rem) / 1.2 var(--font-name); /* large */
+        /* under the title: as wide as the name above it, never under Small */
+        --text-subtitle: var(--weight-regular) max(0.9rem, 0.375em) / 1.3 var(--font-name); /* not large on a phone */
         --text-name: clamp(1.8rem, 4.1cqw, 2.8rem) / 1.2 var(--font-name); /* large */
         --text-script: 1.7rem / 1.2 var(--font-espruar); /* large */
         --text-heading: var(--weight-bold) 1.25rem / 1.2 var(--font-ui); /* large */
@@ -596,7 +598,7 @@
         .saved-arrange,
         .lore details,
         .privacy-dialog-choice,
-        .about-espruar-summary,
+        .about-site-summary,
         .site-footer
     ) {
         position: relative;
@@ -609,7 +611,7 @@
         .site-footer,
         .cookie-banner
     )::before,
-    :is(.about-espruar-summary, .saved-arrange)::after {
+    :is(.about-site-summary, .saved-arrange)::after {
         content: "";
         position: absolute;
         inset-inline: 0;
@@ -627,12 +629,12 @@
     )::before {
         inset-block-start: calc(var(--groove-height) * -1);
     }
-    :is(.about-espruar-summary, .saved-arrange)::after {
+    :is(.about-site-summary, .saved-arrange)::after {
         inset-block-end: calc(var(--groove-height) * -1);
     }
     /* free-standing bars get rounded ends; the others run into a frame */
     .lore details::before,
-    .about-espruar-summary::after {
+    .about-site-summary::after {
         border-radius: calc(var(--groove-height) / 2);
     }
     @media print, (forced-colors: active) {
@@ -644,7 +646,7 @@
             .site-footer,
             .cookie-banner
         )::before,
-        :is(.about-espruar-summary, .saved-arrange)::after {
+        :is(.about-site-summary, .saved-arrange)::after {
             content: none;
         }
     }
@@ -751,25 +753,27 @@
         padding: calc(var(--space) * 2) var(--space) calc(var(--space) * 1.5);
     }
     .site-title {
-        font: var(--text-title);
-        /* 36px at 375px wide; no overflow down to 320px */
-        margin: 0;
-        /* room above for the kicker, which sits out of the flow */
-        margin-block-start: 0.65em;
-    }
-    /* "An Unofficial" hangs over the first word, so it stays over the F wherever the title wraps */
-    .site-title-lead {
+        display: grid;
+        justify-items: center;
+        gap: 0.75rem;
         position: relative;
+        width: fit-content;
+        /* the name stays on one line down to 320px */
+        font: var(--text-title);
+        margin: 0 auto;
     }
-    .site-title-kicker {
-        position: absolute;
-        inset-block-end: 104%;
-        /* its A's ink starts where the F's does */
-        inset-inline-start: 0.05em;
-        font: var(--text-title-kicker);
-        /* small lettering opened up to match the title's spacing */
-        letter-spacing: 0.08em;
-        white-space: nowrap;
+    .site-emblem {
+        width: 5.5rem;
+        height: 5.5rem;
+    }
+    .site-title-name,
+    .site-subtitle {
+        display: block;
+    }
+    .site-subtitle {
+        font: var(--text-subtitle);
+        margin-block-start: 0.35rem;
+        text-wrap: balance;
     }
     /* metal lettering: a text shadow would paint over a text-clipped background, so the shadow is a filter, on the
        words only so the Beta badge stays flat */
@@ -779,17 +783,16 @@
             .site-title {
                 text-shadow: none;
             }
-            .site-title-text,
-            .site-title-kicker {
+            .site-title-name,
+            .site-subtitle {
                 background: var(--metal-text);
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
             }
-            .site-title-kicker {
+            .site-subtitle {
                 background-image: var(--metal-text-small);
             }
-            /* the kicker sits inside the words, so it takes their shadow from this filter */
             .site-title-text {
                 filter: var(--metal-text-depth);
             }
@@ -800,10 +803,6 @@
         /* uppercase in CSS so screen readers say "Beta" */
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        /* up and to the right of the title, as on wide screens: the top of the line, then down to the capitals */
-        vertical-align: top;
-        position: relative;
-        inset-block-start: 0.8em;
         padding: 0.41em 0.5rem;
         border-radius: var(--radius);
         background: var(--color-ruby);
@@ -814,24 +813,37 @@
         margin: 0.25rem auto 0;
         color: var(--color-text-muted);
     }
-    /* from 60rem the Beta badge fits beside the title */
-    @media (min-width: 60rem) {
-        /* the Beta badge floats outside the centring, so removing it moves nothing */
+    @media (min-width: 32rem) {
         .site-title {
-            position: relative;
-            width: fit-content;
-            margin-inline: auto;
-            /* the name is about 14em wide, filling the card's 50rem inside */
-            font: var(--text-title-wide);
+            grid-template-columns: auto auto;
+            align-items: center;
+            gap: 0.35em;
+            font: var(--text-title-beside);
+            text-align: start;
         }
+        .site-emblem {
+            width: 2.1em;
+            height: 2.1em;
+        }
+        /* over the end of the subtitle, which is longer than the name at this size */
         .site-beta {
             position: absolute;
-            inset-inline-start: 100%;
+            inset-inline-end: 0;
             inset-block-start: 0.35em;
-            margin-inline-start: 0.5rem;
         }
         .site-intro {
             max-width: 44rem;
+            margin-block-start: 0.75rem;
+        }
+    }
+    @media (min-width: 40rem) {
+        .site-title {
+            font: var(--text-title-wide);
+        }
+        /* outside the centering, so removing it moves nothing */
+        .site-beta {
+            inset-inline: 100% auto;
+            margin-inline-start: 0.5rem;
         }
     }
 
@@ -846,21 +858,21 @@
         cursor: not-allowed;
     }
 
-    /* --- About Espruar.com --- */
+    /* --- About --- */
     /* under the name card, folded away until opened; two columns where there is room, one on a phone */
-    .about-espruar {
+    .about-site {
         padding-inline: calc(var(--space) * 0.25);
         font: var(--text-small);
         color: var(--color-bronze);
     }
-    .about-espruar-summary {
+    .about-site-summary {
         padding-block-end: 0.3rem;
         border-block-end: var(--groove-height) solid var(--divider-line, transparent);
     }
-    .about-espruar-details[open] > .about-espruar-summary {
+    .about-site-details[open] > .about-site-summary {
         margin-block-end: 0.5rem;
     }
-    .about-espruar-title {
+    .about-site-title {
         display: inline;
         font: var(--text-heading);
         color: var(--color-bronze-bright);
@@ -868,7 +880,7 @@
     /* flat metal lettering, guarded as the title's is */
     @supports (background-clip: text) or (-webkit-background-clip: text) {
         @media screen and (not (forced-colors: active)) {
-            .about-espruar-title {
+            .about-site-title {
                 background: var(--metal-heading);
                 -webkit-background-clip: text;
                 background-clip: text;
@@ -877,24 +889,24 @@
         }
     }
     /* lightens with the caret and underline */
-    .about-espruar-summary:hover .about-espruar-title {
+    .about-site-summary:hover .about-site-title {
         color: var(--color-text);
     }
-    .about-espruar-list {
+    .about-site-list {
         display: grid;
         gap: 0.6rem;
         margin: 0;
     }
-    .about-espruar-term {
+    .about-site-term {
         font-weight: var(--weight-bold);
         color: var(--color-bronze-bright);
     }
-    .about-espruar-detail {
+    .about-site-detail {
         margin: 0;
         color: var(--color-bronze-deep);
     }
     @media (min-width: 36rem) {
-        .about-espruar-list {
+        .about-site-list {
             grid-template-columns: 1fr 1fr;
             gap: 0.6rem calc(var(--space) * 1.5);
         }
@@ -902,7 +914,7 @@
     /* beside the frame, in its right gutter (the frame's 5rem side space, the page padding and a gap), level with the
        name card; only where the gutter holds the column, which stays open (wireAboutColumn matches this width) */
     @media screen and (min-width: 96rem) {
-        .about-espruar {
+        .about-site {
             --frame-gutter: 5rem;
             --column-gap: 1.25rem;
             grid-area: 1 / 1;
@@ -911,15 +923,15 @@
             inline-size: 14rem;
             padding-inline: 0;
         }
-        .about-espruar-summary {
+        .about-site-summary {
             margin-block-end: 0.5rem;
             pointer-events: none;
         }
         /* always open here, so no arrow */
-        .about-espruar-summary::before {
+        .about-site-summary::before {
             content: none;
         }
-        .about-espruar-list {
+        .about-site-list {
             grid-template-columns: 1fr;
             gap: 1.1rem;
         }
@@ -2988,6 +3000,12 @@
         font: var(--text-small);
         color: var(--color-text-muted);
         text-align: center;
+    }
+    .site-footer-librarian {
+        display: block;
+        /* he stands on the footer's bottom edge */
+        margin: 1rem auto calc(var(--space) * -1.5);
+        image-rendering: pixelated;
     }
     /* a button is not exempt from the 24px minimum target size that an inline link is */
     .site-footer .privacy-link {

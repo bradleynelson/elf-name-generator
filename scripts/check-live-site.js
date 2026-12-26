@@ -27,8 +27,12 @@ export function getLiveExpectations(approved, tracked) {
     };
 }
 
-// a query string the CDN has not cached, so each check sees what the host serves now
-const fresh = (base, file, token) => `${base}/${file.split("/").map(encodeURIComponent).join("/")}?live-check=${token}`;
+// Cloudflare redirects /index.html to /, so ask for the page there on every host. The query string is one the CDN has
+// not cached, so each check sees what the host serves now.
+export function liveUrl(base, file, token) {
+    const address = file === "index.html" ? "" : file.split("/").map(encodeURIComponent).join("/");
+    return `${base}/${address}?live-check=${token}`;
+}
 
 async function status(url) {
     const response = await fetch(url, { redirect: "manual" });
@@ -73,11 +77,11 @@ export async function findDataProblems(base, root, version, served) {
 async function findProblems(base, root, version, served, hidden, token) {
     const problems = [];
     for (const file of served) {
-        const { code } = await status(fresh(base, file, token));
+        const { code } = await status(liveUrl(base, file, token));
         if (code !== 200) problems.push(`approved file not served (${code}): ${file}`);
     }
     for (const file of hidden) {
-        const { code } = await status(fresh(base, file, token));
+        const { code } = await status(liveUrl(base, file, token));
         if (code !== 404) problems.push(`file outside the release is reachable (${code}): ${file}`);
     }
     return [...problems, ...(await findDataProblems(base, root, version, served))];

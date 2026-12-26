@@ -377,7 +377,7 @@ describe("page flows", () => {
             ...document.querySelectorAll("footer p:has(a[href^=mailto])> a, footer p:has(a[href^=mailto])> button")
         ];
         expect(items.map((item) => item.textContent.trim())).toEqual([
-            "contact@espruar.com",
+            "contact@heraldsholdfast.com",
             "Support on Ko-fi",
             "View source code",
             "Privacy and cookies"
@@ -386,6 +386,21 @@ describe("page flows", () => {
         expect(source.href).toBe("https://github.com/bradleynelson/elf-name-generator");
         expect(source.target).toBe("_blank");
         expect(source.rel).toBe("noopener noreferrer");
+    });
+
+    it("ends the footer with the librarian, silent for screen readers", () => {
+        const librarian = document.querySelector(".site-footer-librarian");
+        expect(librarian.getAttribute("alt")).toBe("");
+        expect(document.querySelector(".site-footer").lastElementChild).toBe(librarian);
+    });
+
+    it("goes by one name in the browser tab, link previews and heading", () => {
+        const name = "Herald’s Holdfast | Unofficial Forgotten Realms Name Generator";
+        expect(document.title).toBe(name);
+        expect(document.querySelector('meta[property="og:title"]').content).toBe(name);
+        expect(document.querySelector('meta[property="og:site_name"]').content).toBe("Herald’s Holdfast");
+        const data = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+        expect(data.name).toBe("Herald’s Holdfast");
     });
 
     it("says what the site offers under the title and in the three link-preview descriptions", () => {
@@ -429,10 +444,10 @@ describe("page flows", () => {
         ]);
     });
 
-    it("describes the site in an About Espruar.com column that follows the name card", () => {
-        const about = document.querySelector("aside.about-espruar");
-        expect(about.getAttribute("aria-labelledby")).toBe("aboutEspruarTitle");
-        expect($("aboutEspruarTitle").textContent).toBe("About Espruar.com");
+    it("describes the site in an About column that follows the name card", () => {
+        const about = document.querySelector("aside.about-site");
+        expect(about.getAttribute("aria-labelledby")).toBe("aboutSiteTitle");
+        expect($("aboutSiteTitle").textContent).toBe("About Herald’s Holdfast");
         expect(about.previousElementSibling).toBe(document.querySelector(".name-card"));
         expect([...about.querySelectorAll("dt")].map((term) => term.textContent)).toEqual([
             "Lore-Accurate Names",
@@ -446,11 +461,11 @@ describe("page flows", () => {
         );
     });
 
-    it("folds About Espruar.com away under the name card, but keeps it open, and not a control, beside the frame", () => {
-        const details = $("aboutEspruar");
+    it("folds the About column away under the name card, but keeps it open, and not a control, beside the frame", () => {
+        const details = $("aboutSite");
         const summary = details.querySelector("summary");
         expect(details.open).toBe(false);
-        expect(summary.contains($("aboutEspruarTitle"))).toBe(true);
+        expect(summary.contains($("aboutSiteTitle"))).toBe(true);
         summary.click();
         expect(details.open).toBe(true);
         setWide(true);

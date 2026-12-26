@@ -7,8 +7,8 @@ import {
     PHRASE_WORD_ROLE,
     phraseWordKey,
     SECTION
-} from "./core/nameParts.js?v=4.8.0";
-import { getLineage, SEX } from "./core/species.js?v=4.8.0";
+} from "./core/nameParts.js?v=4.9.0";
+import { getLineage, SEX } from "./core/species.js?v=4.9.0";
 
 export const isText = (value) => typeof value === "string" && value !== "";
 

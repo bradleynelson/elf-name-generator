@@ -1,4 +1,4 @@
-# Faerûn Name Generator
+# Herald’s Holdfast
 
 Elf, dwarf, human, orc and dragonborn names for Dungeons & Dragons, built from official and licensed Forgotten Realms material and the naming
 systems published for them, with the meaning and sources of every component shown.
@@ -114,7 +114,7 @@ js/messages.js           messages and their announcements
 js/nameLists.js          Saved Names, More Names and History: what they keep and do
 js/nameListsView.js      rendering of those lists
 js/sourcesPanel.js       the Name Origins & Sources panel
-js/lore.js               Etymology & Realmslore: its links and sections
+js/lore.js               The Library (Etymology & Realmslore): its links and sections
 js/favorites.js          saved names, history and remembered settings (browser storage)
 js/analytics.js          consent and Google Analytics events (see ANALYTICS.md)
 js/core/                 name generators (elf, dwarf, human, orc, dragonborn) and shared helpers
@@ -146,11 +146,11 @@ Code: MIT License, copyright (c) 2025 Brad Nelson. Names and naming data are dra
 publications and remain their property.
 
 Dethek, Espruar, and Thorass fonts drawn from _Sword Coast Adventurer's Guide_ (5e) and Iokharic font from
-_Draconomicon: Chromatic Dragons_ (4e) by [Espruar.com](https://espruar.com).
+_Draconomicon: Chromatic Dragons_ (4e) by Herald’s Holdfast.
 
 Fonts Celestial and Dalelands Uncial by Neale Davidson, [Pixel Sagas](https://www.pixelsagas.com), and Lato by Łukasz
-Dziedzic, tyPoland (SIL Open Font License); the site icon is from Neale Davidson's dPoly Gamedings font. Icons from [Lucide](https://lucide.dev) (ISC).
+Dziedzic, tyPoland (SIL Open Font License). Icons from [Lucide](https://lucide.dev) (ISC).
 
-Faerûn Name Generator (Espruar.com) is unofficial Fan Content permitted under the
+Herald’s Holdfast is unofficial Fan Content permitted under the
 [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not approved/endorsed by Wizards.
 Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

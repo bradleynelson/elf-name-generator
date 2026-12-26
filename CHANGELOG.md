@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.9.0] - 2026-12-26
+
+### Changed
+
+- The site is now called Herald’s Holdfast, with a new emblem and header: a silver open book, after the library of the Heralds of Faerûn.
+- The site has a new home at heraldsholdfast.com. For now, espruar.com stays as it was, with your saved names.
+- A pixel-art librarian keeps watch at the bottom of the page.
+- The browser icon, the home-screen icon and the picture shown with shared links use the new emblem.
+- Etymology & Realmslore is now The Library (Etymology & Realmslore).
+- The contact address is contact@heraldsholdfast.com.
+
 ## [4.8.0] - 2026-12-26
 
 ### Added

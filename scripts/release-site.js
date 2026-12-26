@@ -9,7 +9,7 @@ const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 // self-hosted fonts, and the license the OFL requires to ship with those under it.
 const APPROVED_PATHS = [
     /^(?:index\.html|style\.css|CNAME|LICENSE|robots\.txt|sitemap\.xml)$/,
-    /^(?:favicon\.(?:ico|png)|apple-touch-icon\.png|share-card\.png|contours\.svg)$/,
+    /^(?:favicon\.(?:ico|png)|apple-touch-icon\.png|share-card\.png|librarian\.png|contours\.svg)$/,
     /^js\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.js$/,
     /^data\/[A-Za-z0-9_-]+\.json$/,
     /^fonts\/[a-z0-9-]+\.(?:otf|ttf|woff2)$/,

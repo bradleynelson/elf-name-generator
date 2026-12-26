@@ -96,7 +96,7 @@ describe("copying out of a collapsible section", () => {
     });
 
     it("leaves out the choices of a drop-down it passes over", () => {
-        const { text } = copy(textIn("#aboutEspruar dt"), textIn("#lore > details > p"));
+        const { text } = copy(textIn("#aboutSite dt"), textIn("#lore > details > p"));
 
         expect(text).not.toContain("Newest first");
         expect(text).not.toContain("Sort");
