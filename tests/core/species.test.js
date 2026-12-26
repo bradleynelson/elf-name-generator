@@ -156,6 +156,19 @@ describe("the species description", () => {
         });
     });
 
+    it("labels each script by its name, and by the people that borrow it", () => {
+        const borrowed = { aglarondan: "Aglarondan", damaran: "Damaran", tashalan: "Tashalan", mulan: "Mulhorandi" };
+        for (const { value } of Object.values(SPECIES).flatMap((s) => s.lineages)) {
+            const { font, label } = getLineage(value).script;
+            expect(label.toLowerCase(), value).toMatch(new RegExp(`^written in (the )?${font}\\b`));
+            if (borrowed[value]) expect(label).toContain(borrowed[value]);
+        }
+    });
+
+    it("ties the dragonborn data's own word to no lineage, and Bahamut's to Bahamut", () => {
+        expect(SPECIES.dragonborn.lineageWords).toEqual({ dragonborn: [], bahamut: ["bahamut"] });
+    });
+
     it("counts the smaller human peoples under the lineage they belong to, each word under exactly one", () => {
         const words = Object.entries(SPECIES.human.lineageWords);
         const joined = words.filter(([word, lineages]) => lineages.join() !== word);
@@ -182,13 +195,15 @@ describe("the species description", () => {
         expect([SPECIES.elf.label, SPECIES.elf.plural]).toEqual(["elf", "elves"]);
         expect([SPECIES.dwarf.label, SPECIES.dwarf.plural]).toEqual(["dwarf", "dwarves"]);
         expect([SPECIES.orc.label, SPECIES.orc.plural]).toEqual(["orc", "orcs"]);
+        expect([SPECIES.dragonborn.label, SPECIES.dragonborn.plural]).toEqual(["dragonborn", "dragonborn"]);
     });
 
     it.each([
         ["elf", "high-elf", ["common"]],
         ["dwarf", "shield-dwarf", ["common"]],
         ["orc", "orc", ["common"]],
-        ["human", "chondathan", ["common"]]
+        ["human", "chondathan", ["common"]],
+        ["dragonborn", "tymanther", []]
     ])("names the language of %s names as their data does, any other being common", (species, lineage, others) => {
         const forms = new Set(readLineageData(lineage).names.map((n) => n.form));
         expect(forms).toEqual(new Set([SPECIES[species].form, ...others]));
@@ -255,7 +270,7 @@ describe("SEX_BY_STYLE", () => {
         expect(SEX_BY_STYLE).toEqual({
             feminine: "female",
             masculine: "male",
-            neutral: "neutral",
+            unisex: "unisex",
             female: "female",
             male: "male"
         });
@@ -269,7 +284,7 @@ describe("SEX_BY_STYLE", () => {
 describe("getStylesFor", () => {
     it("offers unisex only where names imply no gender: elves, duergar and dragonborn of Bahamut", () => {
         const lineages = Object.values(SPECIES).flatMap((species) => species.lineages.map((l) => l.value));
-        const withUnisex = lineages.filter((lineage) => getStylesFor(lineage).includes("neutral"));
+        const withUnisex = lineages.filter((lineage) => getStylesFor(lineage).includes("unisex"));
         expect(withUnisex.sort()).toEqual([
             "bahamut",
             "drow",
@@ -284,17 +299,17 @@ describe("getStylesFor", () => {
     });
 
     it("adds the style of a name shown that its lineage no longer offers, first as in the picker", () => {
-        expect(getStylesFor("orc", "neutral")).toEqual(["neutral", "feminine", "masculine"]);
+        expect(getStylesFor("orc", "unisex")).toEqual(["unisex", "feminine", "masculine"]);
         expect(getStylesFor("orc", "masculine")).toEqual(["feminine", "masculine"]);
     });
 });
 
 describe("getStyleForSex", () => {
-    it("gives the page's style for a result's sex, neutral for anything else", () => {
+    it("gives the page's style for a result's sex, unisex for anything else", () => {
         expect(getStyleForSex("female")).toBe("feminine");
         expect(getStyleForSex("male")).toBe("masculine");
-        expect(getStyleForSex("neutral")).toBe("neutral");
-        expect(getStyleForSex(undefined)).toBe("neutral");
+        expect(getStyleForSex("unisex")).toBe("unisex");
+        expect(getStyleForSex(undefined)).toBe("unisex");
     });
 });
 
@@ -302,7 +317,7 @@ describe("formatNameKind", () => {
     it("says gender, species and lineage in the picker's words and order", () => {
         expect(formatNameKind({ sex: "female", subrace: "sun-elf" })).toBe("female elf · sun lineage");
         expect(formatNameKind({ sex: "male", subrace: "drow" })).toBe("male elf · drow lineage");
-        expect(formatNameKind({ sex: "neutral", subrace: "high-elf" })).toBe("unisex elf · any lineage");
+        expect(formatNameKind({ sex: "unisex", subrace: "high-elf" })).toBe("unisex elf · any lineage");
         expect(formatNameKind({ sex: "female", subrace: "gold-dwarf" })).toBe("female dwarf · gold lineage");
     });
 
@@ -313,7 +328,7 @@ describe("formatNameKind", () => {
 
     it("names no lineage for a species that has only one", () => {
         expect(formatNameKind({ sex: "male", subrace: "orc" })).toBe("male orc");
-        expect(formatNameKind({ sex: "neutral", subrace: "orc" })).toBe("unisex orc");
+        expect(formatNameKind({ sex: "unisex", subrace: "orc" })).toBe("unisex orc");
     });
 
     it("takes the lineage and species words from the species description", () => {

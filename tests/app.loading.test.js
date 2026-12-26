@@ -32,8 +32,7 @@ describe("loading the name lists", () => {
         await startPage(async (path, { cache }) => {
             caches.push(`${path}:${cache}`);
             // the first copy of each file is unusable; the cache-bypassing retry is good
-            if (cache === "default") return { ok: false, status: 500 };
-            return { ok: true, json: async () => fromDisk(path) };
+            return cache === "default" ? { ok: false, status: 500 } : { ok: true, json: async () => fromDisk(path) };
         });
         await vi.waitFor(() => expect($("nameText").textContent).not.toBe(""));
         expect(caches.some((entry) => /^data\/elfNames\.json\?v=[\w.-]+:reload$/.test(entry))).toBe(true);
@@ -190,7 +189,7 @@ describe("when the name lists don't load", () => {
     it("lists saved names and history while it waits, and explains when one is clicked", async () => {
         const result = {
             name: "Ilsevel",
-            sex: "neutral",
+            sex: "unisex",
             subrace: "moon-elf",
             parts: [{ key: "t0", role: "prefix", text: "ilsevel", meaning: "Gift", section: "given", kind: "prefix" }]
         };

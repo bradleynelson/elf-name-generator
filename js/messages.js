@@ -1,7 +1,7 @@
-// The page's messages and its one live region.
-import { $, button, element, icon } from "./dom.js?v=4.7.0";
+// Announce only through this module: the page has one live region.
+import { $, button, element, icon } from "./dom.js?v=4.7.1";
 
-/** Says a message to screen readers through the page's one live region; a repeated message is said again. */
+/** Replaces the whole paragraph, so a repeated message is said again. */
 export function announce(text) {
     $("announcer").replaceChildren(element("p", null, text));
 }
@@ -14,7 +14,7 @@ export function announce(text) {
  */
 
 /**
- * Shows a message in one of the page's message slots, or empties the slot (null), and announces it.
+ * Shows and announces a message in one of the page's message slots; null empties the slot.
  * @param {string} slotId
  * @param {PageMessage | null} message
  */
@@ -48,7 +48,7 @@ function messageBox({ kind, title, text, action, copyText }) {
     return box;
 }
 
-// once the box is on the page, where its name can be selected
+// Call once the box is on the page: the name in it can't be selected before.
 function showMessage({ title, text }, box) {
     announce(text ? `${title} ${text}` : title);
     const copy = box.querySelector(".message-box-copy");

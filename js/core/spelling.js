@@ -1,6 +1,5 @@
-// The spelling checks every generator applies to the words it builds. Each lineage gives its own limits and keep chance
-// (`SpellingRules`); the checks themselves live only here.
-import { VOWELS } from "./splitComponents.js?v=4.7.0";
+// Keep every check on built words here. A lineage gives only its own limits and keep chance (`SpellingRules`).
+import { VOWELS } from "./splitComponents.js?v=4.7.1";
 
 const VOWEL_GROUP = new RegExp(`[${VOWELS}]+`, "gi");
 // Inferred: doubled letters are published (Barendd, Torunn), a letter three times in a row never is.
@@ -28,7 +27,6 @@ const hasRepeatedWord = (text) => {
     return new Set(words).size < words.length;
 };
 
-/** Whether a word is within the rules' letter and syllable limits. */
 export function validateSpelling(word, rules) {
     const { minLetters = 0, maxLetters = Infinity, minSyllables = 0, maxSyllables = Infinity } = rules;
     const syllables = countSyllables(word);
@@ -40,15 +38,14 @@ export function validateSpelling(word, rules) {
 export const isLongWord = (word, { longSyllables, longLetters = Infinity }) =>
     countSyllables(word) >= longSyllables || word.length >= longLetters;
 
-/** A roll's length preference: a long word is kept with the rules' chance (one draw per long word judged). */
 export const keepsLengthOnRoll = (rules, random) => (word) => !isLongWord(word, rules) || random() < rules.longKeep;
 
-/** The length preference of an edit or structure change, which is not a roll: every length is kept. */
+/** For an edit or structure change: it isn't a roll, so the length preference doesn't apply. */
 export const keepsEveryLength = () => true;
 
 /**
- * The spelling of a built name: its parts' text when it has no apostrophe, triple letter or repeated word, is within
- * the limits and passes the length preference; else null.
+ * Null when the text has an apostrophe, triple letter or repeated word, is outside the limits or fails the length
+ * preference.
  */
 export function validateBuiltName(parts, rules, keepsLength) {
     const text = parts.map((p) => p.text).join("");

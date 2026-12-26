@@ -238,7 +238,7 @@ describe("renderFavorites: the line under each name", () => {
         expect(notes.map((n) => n.classList.contains("is-note"))).toEqual([false, true]);
     });
 
-    it("greys a name from an outdated generator and says it is not compatible, without calling it damaged", () => {
+    it("grays a name from an outdated generator and says it is not compatible, without calling it damaged", () => {
         const old = { name: "Amar Fireok", generatorType: "dwarven", subrace: "general" };
         show([old, record("Brix", "male", "drow")], (r) => (r === old ? "oldSite" : "shown"));
         expect(lines()).toEqual([
@@ -252,7 +252,7 @@ describe("renderFavorites: the line under each name", () => {
         expect(document.querySelector(".name-list-kind").classList.contains("is-note")).toBe(true);
     });
 
-    it("greys a name saved by a newer version of the site and says a reload shows it, without calling it damaged", () => {
+    it("grays a name saved by a newer version of the site and says a reload shows it, without calling it damaged", () => {
         const newer = record("Lidda", "female", "lightfoot-halfling");
         show([newer], () => "newerSite");
         expect(lines()).toEqual([

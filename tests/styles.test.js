@@ -23,7 +23,7 @@ describe("footer 'Privacy and cookies' button", () => {
 });
 
 describe("Roll Name gem switched off", () => {
-    it("is only greyed; the engraving filter stays on the button text", () => {
+    it("is only grayed; the engraving filter stays on the button text", () => {
         const button = document.querySelector(".generate-button");
         button.setAttribute("aria-disabled", "true");
         expect(getComputedStyle(button.closest(".generate")).filter).toBe("grayscale(0.8)");
@@ -181,16 +181,16 @@ const currentPickerText = () => {
 };
 
 describe("metal-edged controls", () => {
-    it("draw the edge under a transparent border, so a state's border colour paints over the metal", () => {
+    it("draw the edge under a transparent border, so a state's border color paints over the metal", () => {
         const save = document.querySelector(".name-card-save");
-        // the page starts with no name, so the button starts switched off, with dashes of its own colour
+        // the page starts with no name, so the button starts switched off, with dashes of its own color
         save.removeAttribute("aria-disabled");
         expect(getComputedStyle(save).borderTopColor).toBe("rgba(0, 0, 0, 0)");
         save.setAttribute("aria-pressed", "true");
         expect(getComputedStyle(save).borderTopColor).toBe(rgb(token("--color-on-strong")));
     });
 
-    it("let a kept name component drop its brass underline for the plain line in the on colour", () => {
+    it("let a kept name component drop its brass underline for the plain line in the on color", () => {
         renderResult(elf, new Set([elf.parts[0].key]), { onToggleLock: () => {}, onChoose: () => {} });
         const kept = getComputedStyle(document.querySelector(".name-part.is-locked .name-part-text"));
         expect(kept.borderImageSource).toBe("none");
@@ -198,7 +198,7 @@ describe("metal-edged controls", () => {
     });
 });
 
-describe("the active colour in light mode", () => {
+describe("the active color in light mode", () => {
     it("is a vivid orange holding 3:1 for borders, icons and large text on every parchment", () => {
         ["--color-page", "--color-surface", "--color-raised"].forEach((ground) => {
             expect(contrast(token("--color-on-strong"), token(ground))).toBeGreaterThanOrEqual(3);
@@ -231,7 +231,7 @@ describe("the active colour in light mode", () => {
         expect(getComputedStyle(currentPickerText()).color).toBe(rgb(token("--color-on-text")));
     });
 
-    it("is one colour in dark mode, where the kept gold already meets text contrast", () => {
+    it("is one color in dark mode, where the kept gold already meets text contrast", () => {
         asDark();
         expect(token("--color-on-text")).toBe(token("--color-on-strong"));
         const toggle = pressedWildMagic();
@@ -554,7 +554,7 @@ describe("text roles", () => {
     });
 });
 
-describe("forced colours", () => {
+describe("forced colors", () => {
     beforeEach(asForcedColors);
 
     it.each(HEADINGS)("shows %s as plain text", expectPlainText);
@@ -609,7 +609,7 @@ describe("forced colours", () => {
         [step, slot].forEach((node) => expect(getComputedStyle(node).borderTopColor).toBe("rgb(0, 0, 0)"));
     });
 
-    it("shows the title in the system text colour, with no metal fill or shadow", () => {
+    it("shows the title in the system text color, with no metal fill or shadow", () => {
         const title = getComputedStyle(document.querySelector(".site-title"));
         expect(title.color).not.toBe("rgba(0, 0, 0, 0)");
         expect(title.filter).toBe("none");
@@ -619,7 +619,7 @@ describe("forced colours", () => {
     });
 
     it("gives controls a plain system border and the browser's own select arrow", () => {
-        // jsdom resolves the system colour ButtonText to black
+        // jsdom resolves the system color ButtonText to black
         expect(getComputedStyle(document.querySelector("select")).borderTopColor).toBe("rgb(0, 0, 0)");
         expect(getComputedStyle(document.querySelector("select")).appearance).toBe("auto");
     });

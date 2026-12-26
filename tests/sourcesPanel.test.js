@@ -318,6 +318,12 @@ describe("renderSources", () => {
         ]);
     });
 
+    it("gives the printed pronunciation of a name saved without its books", () => {
+        const spoken = { pronunciation: "AT-ee-ah", pronunciationSource: "Cormanthyr" };
+        renderSources({ ...elf, subrace: "faerunian", parts: [published("Atia", [], spoken)] });
+        expect(rows()[0].slice(1)).toEqual(["Atia (AT\u202f·\u202fee\u202f·\u202fah)"]);
+    });
+
     it("gives the printed pronunciation of a published name that a built one matches", () => {
         const own = "Mayhem in the Earthspur Mines (5e)";
         const spoken = { pronunciation: "AL-rah", pronunciationSource: own };
@@ -500,6 +506,7 @@ describe("the link to the species' lore", () => {
 
     it("leaves it out for a name saved with a lineage no species offers", () => {
         renderSources({ ...elf, subrace: "gnome-of-another-version" });
-        expect(document.querySelector(".name-sources-lore")).toBeNull();
+        const drawn = [...document.querySelector("#nameSources").childNodes];
+        expect(drawn.map((node) => node.className)).toEqual(elf.parts.map(() => "name-sources-row"));
     });
 });

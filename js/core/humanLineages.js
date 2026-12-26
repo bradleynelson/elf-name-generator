@@ -1,10 +1,10 @@
-// What makes each human lineage's names differ, as data its generator reads in place of knowing the lineage.
+// Lineage differences go here as data, so the generator never has to ask which lineage it's building.
 
 /**
  * @typedef {Object} HumanLineageRules
  * @property {string} lineage - the stored lineage value
  * @property {string[][]} peoples - the data's words for the peoples it covers; a built first name keeps to one list
- * @property {import("./spelling.js?v=4.7.0").SpellingRules} [spelling] - a built first name's limits
+ * @property {import("./spelling.js?v=4.7.1").SpellingRules} [spelling] - a built first name's limits
  * @property {boolean} [pairsWords] - a built first name is two whole words of published names
  * @property {boolean} [isFamilyFirst] - the family name comes first, in every name
  * @property {Object<string, number>} [familyShares] - by people, the share of its first names a roll gives a family
@@ -19,8 +19,8 @@
 // the Shining Sea 2e p56)
 const CALISHITE_PARTICLES = { childOf: { female: "yr", male: "yn" }, ofFamily: ["el", "al"] };
 
-// Inferred: each spelling's limits are the range of the lineage's published first names (measured 2026-12-24). Chosen:
-// what counts as long, about the longest 1 in 6 to 1 in 28; Inferred: `longKeep`, tuned so long built names are as common
+// Inferred: each spelling's limits are the range of the lineage's published first names. Chosen: what counts as
+// long, about the longest 1 in 6 to 1 in 28; Inferred: `longKeep`, so long built names are as common as long published ones
 const spelling = ({ letters: [minLetters, maxLetters], syllables: [minSyllables, maxSyllables], long, longKeep }) => ({
     minLetters,
     maxLetters,
@@ -49,7 +49,7 @@ export const HUMAN_LINEAGE_RULES = {
         spelling: spelling({ letters: [4, 10], syllables: [2, 4], long: { letters: 9, syllables: 4 }, longKeep: 0.35 })
     },
     bedine: {
-        // Sourced: Bedine do not use surnames (FR13 Anauroch 2e, PDF p2), so their data holds none
+        // Sourced: Bedine do not use surnames (FR13 Anauroch 2e), so their data holds none
         lineage: "bedine",
         peoples: [["bedine"]],
         spelling: spelling({ letters: [2, 10], syllables: [1, 4], long: { letters: 9, syllables: 4 }, longKeep: 0.28 })
@@ -78,7 +78,7 @@ export const HUMAN_LINEAGE_RULES = {
         peoples: [["chultan"]],
         spelling: spelling({ letters: [2, 10], syllables: [1, 5], long: { letters: 9, syllables: 4 }, longKeep: 0.39 }),
         // Sourced: some Chultans take an old dynastic name as a surname (Tomb of Annihilation 5e p13), and earlier none did
-        // (Forgotten Realms Campaign Setting 3e p13). Inferred: 18 of the 59 Chultans met in the books have one (2026-12-23)
+        // (Forgotten Realms Campaign Setting 3e p13). Inferred: 18 of the 59 Chultans met in the books have one
         familyShares: { chultan: 0.3 }
     },
     damaran: {

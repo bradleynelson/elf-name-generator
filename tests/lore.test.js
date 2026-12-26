@@ -70,7 +70,7 @@ describe("the page's lore section", () => {
 
         it("names every species or lineage that offers unisex, and no other", () => {
             const [, unisex] = topic("Gender").split("A separate unisex option is offered for ");
-            const offering = SUBRACES.filter((lineage) => getStylesFor(lineage).includes("neutral"));
+            const offering = SUBRACES.filter((lineage) => getStylesFor(lineage).includes("unisex"));
             const isNamed = (lineage) => getSpeciesName(lineage) === "elf" || ["duergar", "bahamut"].includes(lineage);
             expect(offering).toEqual(SUBRACES.filter(isNamed));
             expect(unisex).toMatch(/^elves, duergar and the Dragonborn of Bahamut\./);

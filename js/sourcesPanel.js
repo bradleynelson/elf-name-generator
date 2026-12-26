@@ -1,42 +1,40 @@
-// The name card's sources panel: where each part of the name comes from, with its books.
 import {
     capitalize,
     formatPartLabel,
+    formatSectionText,
     givenPartsOf,
     groupWords,
     hasKnownMeaning,
     hasListMeaning,
     KIND,
-    METHOD,
-    SECTION
-} from "./core/nameStructure.js?v=4.7.0";
-import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.7.0";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.7.0";
-import { $, button, element } from "./dom.js?v=4.7.0";
+    METHOD
+} from "./core/nameParts.js?v=4.7.1";
+import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.7.1";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.7.1";
+import { $, button, element } from "./dom.js?v=4.7.1";
 
 const ED_GREENWOOD = "Ed Greenwood";
-// creators whose titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans); any other creator source is Ed's
+// These creators' titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans). Credit any other creator
+// source to Ed.
 const CREDITED_CREATORS = [ED_GREENWOOD, "Erin M. Evans"];
 const creatorNamedIn = (title) => CREDITED_CREATORS.find((creator) => title.includes(creator));
 
-/** The creator a source comes from, or undefined for a book. */
 export const getCreatorOf = ({ title, authority }) =>
     authority === "creator" ? (creatorNamedIn(title) ?? ED_GREENWOOD) : undefined;
 
-/** A book's title as credited: Ed Greenwood's own sources say so, unless the title already names its author. */
 export const formatSourceTitle = (source) =>
     getCreatorOf(source) && !creatorNamedIn(source.title) ? `${source.title} (Ed Greenwood’s own)` : source.title;
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 export function renderSources(result) {
-    // a species whose published names carry no meanings says so, so an empty meaning is not taken for a fault
+    // Say when a species' published names carry no meanings, or an empty meaning looks like a fault.
     const { meaningsNote } = getLineage(result.subrace)?.species ?? {};
     const note = meaningsNote && !result.parts.some(hasKnownMeaning) ? [element("p", "panel-note", meaningsNote)] : [];
     $("nameSources").replaceChildren(...note, ...formatSourceRows(result).map(renderRow), ...renderLoreLink(result));
 }
 
-// a record with a lineage no species offers (saved by another version) has no lore to point to
+// A record with a lineage no species offers (saved by another version) has no lore to point to.
 function renderLoreLink({ subrace }) {
     const speciesName = getSpeciesName(subrace);
     if (!speciesName) return [];
@@ -55,7 +53,8 @@ function renderRow(row) {
     if (row.asIn) text.append(" as in ", ...renderList(row.asIn, (name) => name, NAME_LIST));
     if (row.note) text.append(`. ${row.note}`);
     value.append(text);
-    // a rule's book joins the source line, as a meaning's does; a part with no books (a joining letter) gives it a line
+    // Put a rule's book on the source line, as a meaning's is. A part with no books (a joining letter) gets a line for
+    // it.
     if (row.sources?.length) value.append(renderSourceLine(row));
     else if (row.ruleFrom) {
         const line = element("p", "name-sources-from", "rule from ");
@@ -94,7 +93,7 @@ const NAME_LIST = { shown: 2, separator: ", ", last: " and ", noun: " names" };
 const EXAMPLE_LIST = { ...NAME_LIST, noun: " examples" };
 const SOURCE_LIST = { shown: 1, separator: "; ", last: "; ", noun: "" };
 
-// everything shows when only one more would be hidden, so there is never an "and 1 more"
+// Show everything when only one more would be hidden, so there's never an "and 1 more".
 function renderList(items, show, { shown: limit, separator, last, noun }) {
     const shown = items.length <= limit + 1 ? items.length : limit;
     const rest = items.slice(shown);
@@ -119,23 +118,17 @@ function renderList(items, show, { shown: limit, separator, last, noun }) {
 }
 
 function formatSourceRows(result) {
-    // a component that is a whole word on its own is no word's start or end
-    const wholeWords = new Set(groupWords(result.parts).flatMap((word) => (word.length === 1 ? word : [])));
+    // Don't call a component that is a whole word on its own a word's start or end.
+    const wholeWords = new Set(
+        groupWords(result.parts)
+            .filter((word) => word.length === 1)
+            .flat()
+    );
     const shownOf = (part, index) =>
         wholeWords.has(index) ? part.text : (AFFIXED[part.kind]?.(part.text) ?? part.text);
     const rows = result.parts.flatMap((part, index) => formatPartRows(part, shownOf(part, index)));
     if (result.published) {
-        // the first name's parts give its place and length in the name (an elf compound name is two words, a dragonborn
-        // clan comes before it)
-        const start = result.parts.findIndex((p) => p.section === SECTION.GIVEN && p.kind !== KIND.JOINT);
-        const before = result.parts
-            .slice(0, start)
-            .map((p) => p.text)
-            .join("").length;
-        const { length } = givenPartsOf(result)
-            .map((p) => p.text)
-            .join("");
-        const personal = result.name.slice(before, before + length);
+        const personal = formatSectionText(givenPartsOf(result));
         const { sources } = result.published;
         const spoken = formatPronunciation({ ...result.published, text: personal });
         rows.unshift({ label: "Published name", text: personal, sources, ...spoken });
@@ -145,7 +138,7 @@ function formatSourceRows(result) {
 
 const keepTogether = (text) => text.replaceAll(" ", " ");
 
-// a split component cites only some of its names; records saved before `fromTotal` say so by citing the most
+// Records saved before `fromTotal` don't say they cite only some names. Citing the most is the only sign.
 function formatSample({ from, fromTotal, sourcesTotal }) {
     const isSample = fromTotal === undefined ? from?.length >= CITED_NAMES : fromTotal > from.length;
     return isSample ? { names: fromTotal, books: sourcesTotal } : undefined;
@@ -153,10 +146,10 @@ function formatSample({ from, fromTotal, sourcesTotal }) {
 
 const AFFIXED = { [KIND.PREFIX]: (text) => `${text}-`, [KIND.SUFFIX]: (text) => `-${text}` };
 
-// one book is named only when it is not the one shown first
+// Name a book only when it isn't the one shown first.
 const otherBook = (title, { sources }) => (title !== sources[0]?.title ? title : undefined);
 
-// a printed "AT-ee-ah" with a dot between narrow spaces that do not break, so it stays on one line
+// Keep the spaces round the dot non-breaking, so a printed "AT-ee-ah" stays on one line.
 const dotSyllables = (pronunciation) => pronunciation.replaceAll("-", "\u202f·\u202f");
 
 const formatPronunciation = (part) =>
@@ -181,7 +174,7 @@ const ROWS_BY_METHOD = {
         const meanings = [part, ...(part.otherMeanings ?? [])];
         const text = `${row.text} means ${meanings.map(({ meaning }) => `"${meaning}"`).join(" or ")}`;
         const titles = meanings.map(({ meaningSource }) => meaningSource);
-        // meanings from different books name them in the same order, so a reader can tell which source says which
+        // Name the books in the same order as the meanings, so a reader can tell which source says which.
         if (new Set(titles).size > 1) return { ...row, text, meaningsFrom: titles };
         return { ...row, text, meaningFrom: otherBook(titles[0], part) };
     },
@@ -194,7 +187,6 @@ const ROWS_BY_METHOD = {
     })
 };
 
-/** A part's row (one per word for a composed family name), or null for an apostrophe or a space. */
 function formatPartRows(part, shown) {
     const label = capitalize(formatPartLabel(part));
     const byMethod = ROWS_BY_METHOD[part.method];
@@ -203,7 +195,7 @@ function formatPartRows(part, shown) {
         const text = `-${part.text}- added so the components join smoothly`;
         return { label: "Joining letter", text, ruleFrom: part.basis };
     }
-    // a particle of the names' own language ("yn"); the English words of a phrase carry no meaning
+    // Gloss a particle of the names' own language ("yn"). The English words of a phrase carry no meaning.
     if (part.kind === KIND.JOINT && part.meaning) {
         return { label, text: `${part.text} means "${part.meaning}"`, sources: part.sources };
     }
@@ -220,7 +212,7 @@ function formatComposedRows(part, label) {
             sources: word.sources
         }));
     }
-    // names saved by earlier versions say only where the words come from, or nothing
+    // Names saved by earlier versions say only where the words come from, or nothing.
     const from = part.wordsFrom && `words from ${part.wordsFrom}`;
     return { label, text: `${part.text}: "${first}" and "${second}"`, from };
 }

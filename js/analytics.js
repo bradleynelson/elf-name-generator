@@ -1,9 +1,9 @@
-// Loads only after consent and only on production; events carry controlled values only (ANALYTICS.md), never names.
-// A failure here never reaches the generator.
+// Load only after consent and only on production, and send controlled values only (ANALYTICS.md), never names. A
+// failure here must never reach the generator.
 const MEASUREMENT_ID = "G-8T9GFW6PVK";
 const CONSENT_KEY = "analytics_consent";
 const PRODUCTION_HOSTS = ["espruar.com", "www.espruar.com"];
-// ?analytics_debug: on production, marks events for GA4 DebugView; elsewhere, logs them to the console instead
+// ?analytics_debug: on production, marks events for GA4 DebugView. Elsewhere, logs them to the console instead.
 const isDebug = () => new URLSearchParams(location.search).has("analytics_debug");
 const isProduction = () => PRODUCTION_HOSTS.includes(location.hostname);
 
@@ -21,7 +21,7 @@ function loadAnalytics() {
     window.gtag("config", MEASUREMENT_ID, isDebug() ? { debug_mode: true } : {});
 }
 
-/** Sends a usage event if the visitor accepted analytics on the production site; otherwise does nothing. */
+/** `gtag` exists only once the visitor accepts on the production site, so this does nothing otherwise. */
 export function track(event, params = {}) {
     try {
         if (window.gtag) window.gtag("event", event, params);
@@ -32,7 +32,7 @@ export function track(event, params = {}) {
 }
 
 /**
- * Logs an error; with consent, also sends its area and type ("generator_typeerror"), never its message, which may
+ * Logs an error and, with consent, sends its area and type ("generator_typeerror"). Never send its message, which may
  * hold page content.
  * @param {string} where - a fixed area: "generator", "data_load", "click", "page" or "promise"
  */
@@ -43,29 +43,31 @@ export function reportError(error, where = "page") {
 }
 
 /**
- * The cookie banner and privacy links. Analytics loads only once the visitor accepts (now or on an earlier visit).
- * The privacy dialog repeats the choice as a switch, always, so a visitor can see what they chose and change it.
- * Declining after accepting stops sending at once, in every open tab (Google's `ga-disable` switch); the script stays
- * loaded until the page is left. An answer given in another tab, or that tab clearing the site's storage, shows here.
- * @param {{ banner: Element, accept: NodeList, decline: NodeList, toggle: HTMLInputElement, dialog: HTMLDialogElement, links: NodeList }} page
+ * The cookie banner and privacy links. Load analytics only once the visitor accepts (now or on an earlier visit).
+ * Always show the choice as a switch in the privacy dialog, so a visitor can see it and change it. Declining after
+ * accepting must stop sending at once, in every open tab (Google's `ga-disable` switch), as the script stays loaded
+ * until the page is left. An answer given in another tab, or that tab clearing the site's storage, shows here.
+ * @param {{ banner: Element, accept: NodeList, decline: NodeList, toggle: HTMLInputElement, dialog: HTMLDialogElement,
+ *   links: NodeList }} page
  */
 export function setUpConsent({ banner, accept, decline, toggle, dialog, links }) {
-    // the privacy explanation is always available, whatever happens to consent below
+    // Do this first: the privacy explanation must open whatever happens to consent below.
     links.forEach((link) => link.addEventListener("click", () => dialog.showModal()));
     let consent;
     try {
         consent = localStorage.getItem(CONSENT_KEY);
     } catch {
-        // storage is blocked: no choice could be kept, so the banner and the dialog's switch stay hidden
+        // Storage is blocked, so no choice could be kept. Leave the banner and the dialog's switch hidden.
         return;
     }
     dialog.querySelectorAll(".privacy-dialog-choice").forEach((choice) => (choice.hidden = false));
-    // the stored answer ("true", "false" or null for none yet) in the banner, the switch and whether anything is sent
+    // `answer` is as stored: "true", "false", or null for none yet.
     const show = (answer) => {
         const accepted = answer === "true";
         const hadFocus = banner.contains(document.activeElement);
         banner.hidden = answer !== null;
-        // a hidden button cannot keep focus: it goes to the privacy link outside the banner, the nearest related control
+        // A hidden button can't keep focus, so move it to the privacy link outside the banner, the nearest related
+        // control.
         if (banner.hidden && hadFocus) [...links].find((link) => !banner.contains(link))?.focus();
         toggle.checked = accepted;
         window[`ga-disable-${MEASUREMENT_ID}`] = !accepted;
@@ -80,7 +82,7 @@ export function setUpConsent({ banner, accept, decline, toggle, dialog, links })
         }
         show(String(accepted));
     };
-    // another tab answered, or cleared this site's storage (key null); session storage holds no answer
+    // A null key means another tab cleared this site's storage. Session storage holds no answer.
     window.addEventListener("storage", (event) => {
         if (event.storageArea === localStorage && (event.key === CONSENT_KEY || event.key === null)) {
             show(event.newValue);
@@ -89,7 +91,7 @@ export function setUpConsent({ banner, accept, decline, toggle, dialog, links })
     accept.forEach((button) => button.addEventListener("click", () => choose(true)));
     decline.forEach((button) => button.addEventListener("click", () => choose(false)));
     toggle.addEventListener("change", () => {
-        // the squish plays only for the visitor's own change, not when the page sets the switch
+        // Mark only the visitor's own change, so the squish doesn't play when the page sets the switch.
         toggle.dataset.moved = "";
         choose(toggle.checked);
     });

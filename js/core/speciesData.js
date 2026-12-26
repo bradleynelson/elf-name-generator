@@ -1,15 +1,14 @@
-// The data file holds only what the sources say; decisions such as source order and lineage mapping are made here.
+// The data file holds only what the sources say. Make decisions such as source order and lineage mapping here.
 
-import { cutPublishedNames } from "./splitComponents.js?v=4.7.0";
+import { cutPublishedNames } from "./splitComponents.js?v=4.7.1";
 
-// The data shape this version reads. Another schema (usually a stale cached copy) is refused, so the page asks for a
-// refresh.
+// Refuse any other schema (usually a stale cached copy), so the page asks for a refresh.
 export const SCHEMA = 6;
 
 export const NAME_TYPE = Object.freeze({ GIVEN: "given", FAMILY: "family", HOUSE: "house" });
 
-// Chosen: official sources first, then Ed Greenwood's own; within each, the source giving the most names first, then
-// file order. One order for every list, so a book never moves between lists.
+// Official books first, then the creators' own; within each, whichever gives the most names. Use this one order in every
+// list, or the same book turns up in different places.
 const AUTHORITY_ORDER = ["official", "creator"];
 
 /**
@@ -41,7 +40,7 @@ export function loadSpeciesData(raw, species) {
     }
     const rank = (id) => AUTHORITY_ORDER.indexOf(raw.sources[id].authority);
     const count = (id) => namesPerSource.get(id) || 0;
-    // sort is stable, so sources alike in both keep the order the file lists them
+    // Sources alike in both keep the file's order, because sort is stable.
     const shown = Object.keys(raw.sources).sort((a, b) => rank(a) - rank(b) || count(b) - count(a));
     const position = new Map(shown.map((id, index) => [id, index]));
     const ordered = (cited) => [...cited].sort((a, b) => position.get(a) - position.get(b)).map(sourceOf);
@@ -55,7 +54,7 @@ export function loadSpeciesData(raw, species) {
         return {
             peoples: words,
             lineages: [...new Set(lineages.flat())],
-            // a file leaves `lineages` out when its sources say only the species' own word ("elf")
+            // A file leaves `lineages` out when its sources say only the species' own word ("elf").
             generic: !words.length || lineages.some((tied) => !tied.length)
         };
     };

@@ -1,16 +1,15 @@
-// The app, page and storage read lineages only from here. Stored records call a lineage `subrace` (renaming it would
-// break saved names).
+// The app, page and storage read lineages only from here. Don't rename `subrace`, the word stored records use for a
+// lineage: it would break saved names.
 
-// A result's sex: stored with saved names and sent as a controlled analytics value, so keep the values stable.
-export const SEX = Object.freeze({ FEMALE: "female", MALE: "male", NEUTRAL: "neutral" });
-// The sex the name data records for a name published as both female and male.
-export const UNISEX = "unisex";
+// Stored with saved names, sent to analytics and used by the name data, so keep the values stable. In the data, unisex
+// marks a name published as both female and male.
+export const SEX = Object.freeze({ FEMALE: "female", MALE: "male", UNISEX: "unisex" });
 
 // Sourced: the drow write in Espruar too (Forgotten Realms Campaign Setting 3e p85; Forgotten Realms Player's Guide 4e
 // p156)
 const ESPRUAR = { font: "espruar", label: "Written in Espruar, the elven alphabet" };
 
-// high elf, the default, stands for any surface elf
+// High elf stands for any surface elf. It's retired, but saved names still use it.
 export const ELF_SUBRACES = ["high-elf", "sun-elf", "moon-elf", "wood-elf"];
 export const DROW = "drow";
 
@@ -29,10 +28,10 @@ const D = DWARF_LINEAGES;
 // Sourced: Draconic is written in Iokharic (Draconomicon: Chromatic Dragons 4e p25; Forgotten Realms Player's Guide 4e
 // p157)
 const IOKHARIC = { font: "iokharic", label: "Written in Iokharic, the draconic script" };
-// Sourced: the scripts of the human tongues (Forgotten Realms Campaign Setting 3e p85). Chosen: Thorass for Faerûnian,
-// and one script for all of a lineage's peoples
+// Sourced: the scripts of the human tongues (Forgotten Realms Campaign Setting 3e p85). Thorass for Faerûnian, and one
+// script for all of a lineage's peoples, are our own picks.
 const THORASS = { font: "thorass", label: "Written in Thorass, the script of most human tongues" };
-// Chosen: no published Celestial alphabet was found, so the letters are those of Agrippa's Of Occult Philosophy
+// We found no published Celestial alphabet, so the letters are those of Agrippa's Of Occult Philosophy.
 const CELESTIAL = { font: "celestial", label: "Written in the Celestial script, which Mulhorandi uses" };
 const DAMARAN_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script Damaran uses" };
 const TASHALAN_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script Tashalan uses" };
@@ -40,18 +39,18 @@ const AGLARONDAN_ESPRUAR = { ...ESPRUAR, label: "Written in Espruar, the elven a
 // Chosen: no unisex where it would only mean names whose sex no source states. Elves and dragonborn of Bahamut offer
 // it, as their names are built from parts that imply no sex; duergar, as a source says their names do not differ by sex
 export const FEMALE_AND_MALE = [SEX.FEMALE, SEX.MALE];
-export const UNISEX_FEMALE_AND_MALE = [SEX.NEUTRAL, ...FEMALE_AND_MALE];
+export const UNISEX_FEMALE_AND_MALE = [SEX.UNISEX, ...FEMALE_AND_MALE];
 
 /**
- * Every species: `label` and `plural` (as the page words them), `adjective` (capitalized, for titles such as
- * "Elven"), `analytics` (sent, see ANALYTICS.md), `generatorType` (stored with saved names), `form` (its names' own
- * language; the other is "common"), `sexes` it offers, `dataFile`, `script` (the default), `lineages` in picker order, and `lineageWords`, mapping the lineage words the sources print
+ * Every species, in alphabetical order, as the species picker shows them: `label` and `plural` (as the page words
+ * them), `adjective` (capitalized, for titles such as "Elven"), `analytics` (sent, see ANALYTICS.md), `generatorType`
+ * (stored with saved names), `form` (its names' own language; the other is "common"), `sexes` it offers, `dataFile`,
+ * `script` (the default), `lineages` in picker order, and `lineageWords`, mapping the lineage words the sources print
  * to the app's lineages (an empty list ties a name to no particular lineage). Optional: `meaningsNote` (the sources
  * panel's note when no part of the name has a known meaning).
- * A lineage: `value` (stored), `label`, `analytics` (sent), and optionally `script`, `sexes` (when they differ from its species'), `note` (shown on the name card
- * with every name of the lineage), `wildMagicOff` (why Wild Magic is switched off for it) and `retired` (no longer
- * offered). Species are listed in alphabetical order, as the
- * species picker shows them.
+ * A lineage: `value` (stored), `label`, `analytics` (sent), and optionally `script`, `sexes` (when they differ from its
+ * species'), `note` (shown on the name card with every name of the lineage), `wildMagicOff` (why Wild Magic is switched
+ * off for it) and `retired` (no longer offered).
  */
 export const SPECIES = {
     dragonborn: {
@@ -65,7 +64,7 @@ export const SPECIES = {
         // Sourced: no book gives either meaning; Erin M. Evans' blog gives two clans' (Kepeshkmolik, Verthisathurgiesh)
         meaningsNote:
             "No source gives the meaning of a dragonborn’s personal name. Only two clan names have a published meaning, Kepeshkmolik and Verthisathurgiesh, both from Erin M. Evans’ blog.",
-        dataFile: "data/dragonbornNames.json?v=4.7.0",
+        dataFile: "data/dragonbornNames.json?v=4.7.1",
         script: IOKHARIC,
         // Sourced: the Player's Handbook dragonborn live in Tymanther (Forgotten Realms Campaign Guide 4e pp186-187);
         // the dragonborn of Bahamut are reborn from other races (Races of the Dragon 3.5e pp18-19)
@@ -93,13 +92,13 @@ export const SPECIES = {
         plural: "dwarves",
         adjective: "Dwarven",
         analytics: "dwarf",
-        // saved records of the v3 site said "dwarven" too; they carry no result, so they stay listed only
+        // The v3 site saved "dwarven" too. Those records carry no result, so they stay listed only.
         generatorType: "dwarven",
         form: "dwarvish",
         sexes: FEMALE_AND_MALE,
         meaningsNote:
             "Books give the meaning of only a few dwarf first names and clan names. Names built from the dwarven name tables (Wild Magic Mode) show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.7.0",
+        dataFile: "data/dwarfNames.json?v=4.7.1",
         script: DETHEK,
         lineages: [
             {
@@ -149,10 +148,10 @@ export const SPECIES = {
         generatorType: "elven",
         form: "elvish",
         sexes: UNISEX_FEMALE_AND_MALE,
-        dataFile: "data/elfNames.json?v=4.7.0",
+        dataFile: "data/elfNames.json?v=4.7.1",
         script: ESPRUAR,
         lineages: [
-            // Chosen (2026-11-23): no longer offered, so every name has a lineage; kept so names saved with it still show
+            // No longer offered, so every name has a lineage. Keep it, or names saved with it won't show.
             { value: L.HIGH, label: "any", analytics: "any", retired: true },
             { value: L.SUN, label: "sun", analytics: "sun_elf" },
             { value: L.MOON, label: "moon", analytics: "moon_elf" },
@@ -191,7 +190,7 @@ export const SPECIES = {
         generatorType: "human",
         form: "human",
         sexes: FEMALE_AND_MALE,
-        dataFile: "data/humanNames.json?v=4.7.0",
+        dataFile: "data/humanNames.json?v=4.7.1",
         script: THORASS,
         lineages: [
             { value: "faerunian", label: "Faerûnian", analytics: "faerunian" },
@@ -251,14 +250,14 @@ export const SPECIES = {
         plural: "orcs",
         adjective: "Orcish",
         analytics: "orc",
-        // saved records of the v3 site said "orc" too; they carry no result, so they stay listed only
+        // The v3 site saved "orc" too. Those records carry no result, so they stay listed only.
         generatorType: "orc",
         form: "orcish",
         sexes: FEMALE_AND_MALE,
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.7.0",
+        dataFile: "data/orcNames.json?v=4.7.1",
         script: ORC_DETHEK,
         // Chosen: no Realms source names orc peoples differently, so orogs count as orcs and there is one lineage
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],
@@ -266,7 +265,7 @@ export const SPECIES = {
     }
 };
 
-/** The species the site starts on, with its first offered lineage. */
+/** The site starts on this species' first offered lineage. */
 export const DEFAULT_SPECIES = "elf";
 
 export const SUBRACES = Object.values(SPECIES).flatMap((species) => species.lineages.map((lineage) => lineage.value));
@@ -285,73 +284,64 @@ export function getLineage(value) {
     return undefined;
 }
 
-/** The lineages the picker offers for a species: all but the retired ones, unless one is the lineage shown now. */
 export const getOfferedLineages = (speciesName, current) =>
     SPECIES[speciesName].lineages.filter((lineage) => !lineage.retired || lineage.value === current);
 
-/** The id of a species' section in the page's lore ("lore-elves"). */
 export const getLoreId = (speciesName) => `lore-${SPECIES[speciesName].plural}`;
 
-/** The words of the link from a name's sources to its species' lore: the section's title, with the species' adjective. */
 export const formatLoreLinkText = (speciesName) => `${SPECIES[speciesName].adjective} Etymology & Realmslore`;
 
-/** The name of the species that offers a lineage ("elf", "dwarf"), or undefined. */
 export const getSpeciesName = (subrace) =>
     Object.keys(SPECIES).find((name) => SPECIES[name].lineages.some((lineage) => lineage.value === subrace));
 
-// The sex each name style implies; a style with no entry leaves it to the generator.
+// A style with no entry leaves the sex to the generator.
 export const SEX_BY_STYLE = {
     feminine: SEX.FEMALE,
     masculine: SEX.MALE,
-    neutral: SEX.NEUTRAL,
+    unisex: SEX.UNISEX,
     female: SEX.FEMALE,
     male: SEX.MALE
 };
 
 const SEXES = new Set(Object.values(SEX_BY_STYLE));
 
-// The word people see for a sex whose stored value reads differently; the stored value is kept for saved names and analytics.
-const SEX_LABELS = { [SEX.NEUTRAL]: "unisex" };
-
 /**
- * The words that say what a name is, in the picker's order and words: "female elf · sun lineage", or "male orc" for a
- * species with one lineage. Leaves out a part it does not know (older records, other races from the previous site), so
- * the line can be empty.
+ * What a name is, in the picker's order and words: "female elf · sun lineage", or "male orc" for a species with one
+ * lineage. Leave out a part we don't know (older records, other races from the previous site), so the line can be
+ * empty.
  * @param {{ sex?: string, subrace?: string }} kind - a result's sex and lineage
  */
 export function formatNameKind({ sex, subrace }) {
     const lineage = getLineage(subrace);
-    const gender = SEXES.has(sex) ? SEX_LABELS[sex] || sex : undefined;
+    const gender = SEXES.has(sex) ? sex : undefined;
     const species = [gender, lineage?.species.label].filter(Boolean).join(" ");
     const hasLineageChoice = lineage?.species.lineages.length > 1;
     return [species, hasLineageChoice && `${lineage.label} lineage`].filter(Boolean).join(" · ");
 }
 
 /**
- * Whose names a note about a lineage speaks of, in the plural: "wild dwarves", or "female orcs" for a species with one
- * lineage, whose note concerns one gender's names.
+ * Whose names a lineage's note is about: "wild dwarves", or "female orcs" for a species with one lineage, where the
+ * note concerns one gender's names.
  */
 export function formatPluralKind({ sex, subrace }) {
     const { label, species } = getLineage(subrace);
-    const kind = species.lineages.length > 1 ? label : SEX_LABELS[sex] || sex;
+    const kind = species.lineages.length > 1 ? label : sex;
     return `${kind} ${species.plural}`;
 }
 
-/** A name with what it is after it in parentheses ("Aelar (male elf · moon lineage)"); the bare name if nothing is known. */
 export function formatNameWithKind(name, kind) {
     const words = formatNameKind(kind);
     return words ? `${name} (${words})` : name;
 }
 
 const SEXED_STYLES = ["feminine", "masculine"];
-const PICKER_STYLES = ["neutral", ...SEXED_STYLES];
+const PICKER_STYLES = ["unisex", ...SEXED_STYLES];
 
-/** The picker's styles a lineage offers, in picker order, with the style of the name shown now when it no longer does. */
+/** Includes the shown name's style even when the lineage no longer offers it. */
 export function getStylesFor(subrace, current) {
     const { sexes, species } = getLineage(subrace);
     const isOffered = (style) => (sexes ?? species.sexes).includes(SEX_BY_STYLE[style]);
     return PICKER_STYLES.filter((style) => isOffered(style) || style === current);
 }
 
-/** The page's style for a result's sex (a restored name sets the picker back to it); "neutral" for any other sex. */
-export const getStyleForSex = (sex) => SEXED_STYLES.find((style) => SEX_BY_STYLE[style] === sex) || "neutral";
+export const getStyleForSex = (sex) => SEXED_STYLES.find((style) => SEX_BY_STYLE[style] === sex) || "unisex";

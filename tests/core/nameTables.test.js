@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    FirstNameTable,
     filterEntriesFor,
     formsFor,
     hasSameForms,
@@ -38,6 +39,15 @@ describe("tableTextsOf", () => {
     });
 });
 
+describe("FirstNameTable", () => {
+    it("has nothing to draw in either slot, for any sex, when the lineage has no table", () => {
+        const none = new FirstNameTable();
+        expect(none.isEmpty).toBe(true);
+        for (const sex of ["female", "male", "unisex"])
+            for (const slot of ["prefix", "suffix"]) expect(none.has(slot, sex), `${sex} ${slot}`).toBe(false);
+    });
+});
+
 describe("the entries a sex may use", () => {
     const shared = { female: ["el"], male: ["el"] };
     const paired = { female: ["ra"], male: ["ran"] };
@@ -46,7 +56,7 @@ describe("the entries a sex may use", () => {
     const entries = [shared, paired, maleOnly, femaleOnly];
 
     it("gives a unisex name only the entries whose two forms are the same", () => {
-        expect(filterEntriesFor(entries, "neutral")).toEqual([shared]);
+        expect(filterEntriesFor(entries, "unisex")).toEqual([shared]);
     });
 
     it("gives a female or male name every entry with a form for that sex", () => {
@@ -62,7 +72,7 @@ describe("the entries a sex may use", () => {
     it("reads a female name's forms from the female side and any other name's from the male side", () => {
         expect(formsFor(paired, "female")).toEqual(["ra"]);
         expect(formsFor(paired, "male")).toEqual(["ran"]);
-        expect(formsFor(shared, "neutral")).toEqual(["el"]);
+        expect(formsFor(shared, "unisex")).toEqual(["el"]);
     });
 
     it("takes the first spelling as the main one", () => {

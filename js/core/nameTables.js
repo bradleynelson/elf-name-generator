@@ -1,5 +1,6 @@
-// Reading a species' name tables, and the rule that gives each sex the entries it may use.
-import { SEX } from "./species.js?v=4.7.0";
+import { GIVEN_SLOT, KIND, tablePart } from "./nameParts.js?v=4.7.1";
+import { selectRandom } from "./random.js?v=4.7.1";
+import { SEX } from "./species.js?v=4.7.1";
 
 /**
  * A table entry as every generator reads it.
@@ -14,7 +15,6 @@ import { SEX } from "./species.js?v=4.7.0";
 // list of alternate spellings.
 const spellingsFor = (entry, sex) => [entry[sex] ?? entry.text ?? []].flat();
 
-/** A name table's prefixes and suffixes as TableEntry lists, in table order. */
 export function readTable(table) {
     const read = (entry) => ({
         female: spellingsFor(entry, SEX.FEMALE),
@@ -25,7 +25,7 @@ export function readTable(table) {
     return { prefixes: table.prefixes.map(read), suffixes: table.suffixes.map(read) };
 }
 
-/** Every spelling of a table's prefixes and of its suffixes, in lower case: what split components leave out. */
+/** In lower case. Split components leave these spellings out. */
 export function tableTextsOf({ prefixes, suffixes }) {
     const spellings = (entries) =>
         new Set(entries.flatMap((e) => [...e.female, ...e.male]).map((t) => t.toLowerCase()));
@@ -34,13 +34,44 @@ export function tableTextsOf({ prefixes, suffixes }) {
 
 export const hasSameForms = (entry) => entry.female.join() === entry.male.join();
 
-/** An entry's spellings for a sex; a unisex name takes the male side, the same as the female for every entry it uses. */
+/** A unisex name takes the male side, which is the same as the female for every entry it uses. */
 export const formsFor = (entry, sex) => (sex === SEX.FEMALE ? entry.female : entry.male);
 
-/** The first spelling of an entry printed with one form for both sexes, such as a prefix. */
+/** Only for an entry printed with one form for both sexes, such as a prefix. */
 export const mainSpelling = (entry) => entry.male[0];
 
 // Chosen: a unisex name uses only entries whose female and male forms are the same; a female or male name, every entry
 // with a form for that sex (a sexed table's suffix gives the sex).
 export const filterEntriesFor = (entries, sex) =>
-    sex === SEX.NEUTRAL ? entries.filter(hasSameForms) : entries.filter((entry) => formsFor(entry, sex).length);
+    sex === SEX.UNISEX ? entries.filter(hasSameForms) : entries.filter((entry) => formsFor(entry, sex).length);
+
+export class FirstNameTable {
+    /** @param {Object} [table] - a data file's name table */
+    constructor(table = { prefixes: [], suffixes: [] }) {
+        const { prefixes, suffixes } = readTable(table);
+        this.isEmpty = !prefixes.length;
+        this.texts = tableTextsOf({ prefixes, suffixes });
+        this.entries = Object.fromEntries(
+            Object.values(SEX).map((sex) => [
+                sex,
+                { [KIND.PREFIX]: filterEntriesFor(prefixes, sex), [KIND.SUFFIX]: filterEntriesFor(suffixes, sex) }
+            ])
+        );
+    }
+
+    has(slot, sex) {
+        return this.entries[sex][slot].length > 0;
+    }
+
+    getParts({ key, slot }, sex) {
+        return this.entries[sex][slot].flatMap((entry) =>
+            formsFor(entry, sex).map((form) => tablePart(entry, form, key, slot, GIVEN_SLOT))
+        );
+    }
+
+    /** Draw the row first: its spellings are the same component, so having more mustn't make it likelier. */
+    draw({ key, slot }, sex, random) {
+        const entry = selectRandom(this.entries[sex][slot], random);
+        return tablePart(entry, selectRandom(formsFor(entry, sex), random), key, slot, GIVEN_SLOT);
+    }
+}

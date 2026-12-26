@@ -1,6 +1,6 @@
 // `random` is any function like Math.random; tests pass a seeded one.
 
-// Chosen: how many times a generator rebuilds a name that broke a rule before it gives up.
+// Give up after this many names that broke a rule, so locks nothing can satisfy don't hang the page.
 const MAX_ATTEMPTS = 300;
 
 export function selectRandom(items, random = Math.random) {
@@ -17,7 +17,6 @@ export function selectWeighted(items, weightOf, random = Math.random) {
     return items.length ? items[items.length - 1] : null;
 }
 
-/** A copy of `items` in random order (Fisher-Yates). */
 export function shuffle(items, random = Math.random) {
     const out = [...items];
     for (let i = out.length - 1; i > 0; i--) {
@@ -27,7 +26,6 @@ export function shuffle(items, random = Math.random) {
     return out;
 }
 
-/** Remembers the last few names so they are not repeated; a repeat is allowed when nothing else is possible. */
 export class RecentNames {
     constructor(size = 5) {
         this.size = size;

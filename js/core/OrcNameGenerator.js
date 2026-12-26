@@ -1,20 +1,11 @@
-import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.7.0";
-import { selectRandom, selectWeighted } from "./random.js?v=4.7.0";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.0";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.7.0";
-import { SEX, UNISEX } from "./species.js?v=4.7.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
-import {
-    generateWithPart,
-    getOfferedStructureControls,
-    givenPartsOf,
-    KIND,
-    METHOD,
-    NAME_STRUCTURE_CONTROL,
-    publishedPart,
-    SECTION,
-    structurePart
-} from "./nameStructure.js?v=4.7.0";
+import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.7.1";
+import { selectRandom, selectWeighted } from "./random.js?v=4.7.1";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.1";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.7.1";
+import { SEX } from "./species.js?v=4.7.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.1";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.7.1";
+import { givenPartsOf, KIND, METHOD, publishedPart, SECTION, structurePart } from "./nameParts.js?v=4.7.1";
 
 // Chosen: half of built female names are derived from a published male name, the rest join split components
 const DERIVED_SHARE = 0.5;
@@ -31,15 +22,14 @@ const FEMALE_ENDINGS = [
 ];
 const FEMALE_ENDING_BASIS = "Sons of Gruumsh (3.5e)";
 
-// Sourced kinds: surnames (FRCS 3e p12) and epithets given by tribe mates (Volo's Guide to Monsters p89). Chosen: the
-// tab words, and an epithet sits in the phrase section as a dwarf's personal qualifier does.
+// Sourced kinds: surnames (FRCS 3e p12) and epithets given by tribe mates (Volo's Guide to Monsters p89). Keep an
+// epithet in the phrase section, as a dwarf's personal qualifier is.
 const SECOND_NAMES = {
     surname: { role: "surname", tab: "Surname", section: SECTION.FAMILY },
     epithet: { role: "epithet", tab: "Epithet", section: SECTION.PHRASE }
 };
 const SECOND_KINDS = Object.keys(SECOND_NAMES);
-// Chosen: orcs use proper names only when they must (FRCS 2e p26), so half of rolls carry no second name; reconsider if
-// names feel bare or cluttered
+// Chosen: orcs use proper names only when they must (FRCS 2e p26), so half of rolls carry no second name
 const NO_SECOND_WEIGHT = 2;
 const SECOND_WEIGHT = 1;
 const STRUCTURE_CONTROLS = {
@@ -57,15 +47,14 @@ const STRUCTURE_CONTROLS = {
  * Orc names (a NameGenerator, generators.js): one first name and at most one second name, a surname or an epithet.
  */
 export class OrcNameGenerator {
-    /** Whether the published names for this style are few enough that they repeat often. */
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./orcLineages.js?v=4.7.0").OrcLineageRules} rules */
+    /** @param {import("./orcLineages.js?v=4.7.1").OrcLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
-        this.firstNames = new PublishedFirstNames({ names, split, sources }, rules.spelling);
-        // the female names Wild Magic can derive, each from a published male name, within the spelling limits; a name
-        // the books print is not among them, so it stays published
+        this.firstNames = new FirstNames({ names, split, sources }, rules);
+        // The female names Wild Magic can derive from a published male name. Leave out any the books print, so they
+        // stay published.
         this.derived = this.firstNames.given
             .filter(isDerivable)
             .map(deriveFemale)
@@ -84,8 +73,8 @@ export class OrcNameGenerator {
 
     generate({ style, expanded = false, locks = {}, random = Math.random } = {}) {
         return this.rolls.generate(style, locks, (sex) => {
-            // a refused build (null) has the whole roll tried again, as every generator does
-            const given = this.firstNames.generate(sex, { locks, expanded, random, instead: this._deriveInstead });
+            // A refused build (null) has the whole roll tried again, as in every generator.
+            const given = this._rollGiven(sex, { locks, expanded, random });
             const second = SECOND_KINDS.map((kind) => locks[kind]).find(Boolean) || this._rollSecond(sex, random);
             return given && this._assemble({ given, second, sex });
         });
@@ -94,12 +83,9 @@ export class OrcNameGenerator {
     generatePartChange(result, key, choice) {
         return generateWithPart(result, key, choice, () => {
             const sections = orcPartsOf(result);
-            if (key === GIVEN_KEY) return this._assemble({ ...sections, given: [choice] });
-            if (this.firstNames.isBuiltKey(key)) {
-                const built = this.firstNames.generateEdit(sections.given, key, choice);
-                return built && this._assemble({ ...sections, given: built });
-            }
-            return this._assemble({ ...sections, second: choice });
+            if (SECOND_KINDS.includes(key)) return this._assemble({ ...sections, second: choice });
+            const given = this.firstNames.generateChange(sections.given, key, choice);
+            return given && this._assemble({ ...sections, given });
         });
     }
 
@@ -113,14 +99,12 @@ export class OrcNameGenerator {
             : this._firstNameTabs(result, key, locked, options);
     }
 
-    // a second name and a first name of the other kind fill the part's place; the other parts stay
     generateKindChange(result, key, choice, { random = Math.random } = {}) {
         if (SECOND_KINDS.includes(key)) return this.generatePartChange(result, key, choice);
-        const given = this.firstNames.generateOfKind(result.sex, choice, random);
+        const given = this.firstNames.generateOfKind(result.sex, choice, { random });
         return given && this._assemble({ ...orcPartsOf(result), given });
     }
 
-    // the second name's tabs are its kinds that have records; a locked part keeps its own
     _secondNameTabs(result, key, locked) {
         const pools = this.secondNames[result.sex];
         const kinds = SECOND_KINDS.filter((kind) => kind === key || pools[kind].length);
@@ -134,7 +118,6 @@ export class OrcNameGenerator {
 
     getStructureControls = getOfferedStructureControls;
 
-    // takes the second name away (unless it is locked), or adds a surname or an epithet
     generateStructureChange(result, control, { locked = new Set(), random = Math.random } = {}) {
         if (!STRUCTURE_CONTROLS[control]) return null;
         const sections = orcPartsOf(result);
@@ -147,9 +130,14 @@ export class OrcNameGenerator {
         return this._assemble({ ...sections, second: selectRandom(pools[kind], random) });
     }
 
-    // in place of a free built female name, at the derived share; undefined builds one
-    _deriveInstead = (sex, random) =>
-        sex === SEX.FEMALE && random() < DERIVED_SHARE ? this._derive(random) : undefined;
+    // Only orcs derive a female name from a male one, so choose it here and leave the shared first names out of it.
+    _rollGiven(sex, roll) {
+        const { firstNames } = this;
+        const isFree = !roll.locks[GIVEN_KEY] && !firstNames.keepsComponent(roll.locks);
+        if (sex !== SEX.FEMALE || !isFree) return firstNames.generate(sex, roll);
+        if (!firstNames.takesBuiltName(roll)) return firstNames.selectPublished(sex, roll);
+        return roll.random() < DERIVED_SHARE ? this._derive(roll.random) : firstNames.generateBuilt(sex, roll);
+    }
 
     _rollSecond(sex, random) {
         const choices = [
@@ -160,7 +148,7 @@ export class OrcNameGenerator {
         return entries.length ? selectRandom(entries, random) : null;
     }
 
-    // a long derived name is kept at the roll's chance, as a built one is; a refused one has the whole roll tried again
+    // Keep a long derived name at the roll's chance, as a built one is. A refused one has the whole roll tried again.
     _derive(random) {
         if (!this.derived.length) return null;
         const part = selectRandom(this.derived, random);
@@ -168,13 +156,11 @@ export class OrcNameGenerator {
     }
 
     _candidatesFor(result, key, options) {
-        const part = result.parts.find((p) => p.key === key);
         if (key === GIVEN_KEY) {
             const published = this.firstNames.getPublishedChoices(result, options);
-            return part?.method === METHOD.DERIVED ? [...published, ...this.derived] : published;
+            return result.parts[0].method === METHOD.DERIVED ? [...published, ...this.derived] : published;
         }
         if (SECOND_KINDS.includes(key)) return this.secondNames[result.sex][key];
-        if (!this.firstNames.isBuiltKey(key)) return [];
         return this.firstNames.getSlotCandidates(result, key);
     }
 
@@ -195,13 +181,13 @@ export class OrcNameGenerator {
 // suits only names of that sex, and so never a unisex one
 const secondPools = (entriesByKind) =>
     Object.fromEntries(
-        [SEX.FEMALE, SEX.MALE, SEX.NEUTRAL].map((sex) => [
+        [SEX.FEMALE, SEX.MALE, SEX.UNISEX].map((sex) => [
             sex,
             Object.fromEntries(
                 SECOND_KINDS.map((kind) => [
                     kind,
                     entriesByKind[kind]
-                        .filter((e) => !e.sex || e.sex === sex || e.sex === UNISEX)
+                        .filter((e) => !e.sex || e.sex === sex || e.sex === SEX.UNISEX)
                         .map((e) => secondPart(e, kind))
                 ])
             )
@@ -213,7 +199,7 @@ function orcPartsOf(result) {
     return { given: givenPartsOf(result), second, sex: result.sex };
 }
 
-// an epithet with no form of its own is printed in English ("the Brutal")
+// An epithet with no form of its own is printed in English ("the Brutal").
 const secondPart = (entry, kind) => ({
     ...publishedPart(entry, kind, SECOND_NAMES[kind].role, SECOND_NAMES[kind].section),
     form: entry.form || "common"
@@ -222,7 +208,7 @@ const secondPart = (entry, kind) => ({
 // would gain an Orcish ending) that does not end in -a (no pair in the book does, so the rule says nothing for one)
 const isDerivable = (n) => n.sex === SEX.MALE && n.form !== "common" && !n.text.endsWith("a");
 
-// one whole part, so it locks and is picked whole; it carries the published male name it was made from
+// Keep it one whole part, so it locks and is picked whole, with the published male name it was made from.
 function deriveFemale(male) {
     const [ending, femaleEnding] = FEMALE_ENDINGS.find(([end]) => male.text.endsWith(end));
     const text = male.text.slice(0, male.text.length - ending.length) + femaleEnding;

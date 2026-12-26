@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createGeneratorFor } from "../../js/core/generators.js";
-import { sectionsOf } from "../../js/core/nameStructure.js";
+import { sectionsOf } from "../../js/core/nameParts.js";
 import { SPECIES } from "../../js/core/species.js";
 import { SAVED_NAME, getSavedNameState, loadFavorites } from "../../js/favorites.js";
 import { readLineageData, readSpeciesData, stylesOf } from "../helpers/nameData.js";

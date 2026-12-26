@@ -1,7 +1,6 @@
-// Saved Names, More Names and History: what is kept, copied, removed and put back, and the messages about it.
-import { track } from "./analytics.js?v=4.7.0";
-import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.7.0";
-import { formatNameWithKind } from "./core/species.js?v=4.7.0";
+import { track } from "./analytics.js?v=4.7.1";
+import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.7.1";
+import { formatNameWithKind } from "./core/species.js?v=4.7.1";
 import {
     MAX_FAVORITES,
     SAVED_NAME,
@@ -17,8 +16,8 @@ import {
     storageAvailable,
     watchHistory,
     watchSavedNames
-} from "./favorites.js?v=4.7.0";
-import { announce, renderMessage } from "./messages.js?v=4.7.0";
+} from "./favorites.js?v=4.7.1";
+import { announce, renderMessage } from "./messages.js?v=4.7.1";
 import {
     focusHistoryControl,
     focusListedName,
@@ -32,14 +31,14 @@ import {
     renderSavedNameMessage,
     rememberRowFocus,
     wireListControls
-} from "./nameListsView.js?v=4.7.0";
-import { goToSection, renderConfirmation } from "./ui.js?v=4.7.0";
+} from "./nameListsView.js?v=4.7.1";
+import { readStoredSex } from "./storedResults.js?v=4.7.1";
+import { goToSection, renderConfirmation } from "./ui.js?v=4.7.1";
 
 const HISTORY_SIZE = 10;
 // "Saved · 3 left" and an amber count from this many spaces left
 const FEW_SAVES_LEFT = 10;
 
-// Why a saved name that is clicked cannot be shown, by its SAVED_NAME state
 const CANNOT_SHOW = {
     [SAVED_NAME.OLD_SITE]: {
         kind: "warning",
@@ -58,7 +57,6 @@ const CANNOT_SHOW = {
     }
 };
 
-/** The message when a name cannot be saved because Saved Names is full. */
 export const SAVED_NAMES_FULL = {
     kind: "warning",
     title: "Saved Names is full.",
@@ -69,14 +67,14 @@ export const SAVED_NAMES_FULL = {
 const lists = {
     favorites: [],
     moreNames: [],
-    // where in moreNames the names removed from it are; they keep their rows, with an Undo, until the list is replaced
+    // Where in moreNames the removed names are. They keep their rows, with an Undo, until the list is replaced.
     removedFromList: new Set(),
-    // saved names unsaved this visit, each with the row it had, shown struck out until the page is left
+    // Saved names unsaved this visit, each with the row it had. Keep them, struck out, until the page is left.
     removed: [],
     history: [],
     isConfirmingClear: false,
     clearedHistory: [],
-    // Saved Names' order (one of SAVED_SORT, remembered) and the species listed (none for all, forgotten on leaving)
+    // The sort is one of SAVED_SORT and remembered. No species means all, and the choice is forgotten on leaving.
     savedSort: SAVED_SORT.NEWEST,
     savedSpecies: []
 };
@@ -102,8 +100,8 @@ const SORT_SAID = {
 let app;
 
 /**
- * Draws the stored saved names and history, keeps both in step with other tabs, wires the list buttons and
- * says where storage is blocked. Saved Names and history work before the name lists load.
+ * Call before the name lists load: Saved Names and History work without them. Also keeps both in step with other tabs,
+ * and says where storage is blocked.
  * @param {NameListsApp} appHooks
  */
 export function startNameLists(appHooks) {
@@ -128,7 +126,7 @@ export function startNameLists(appHooks) {
     watchSavedNames(loadSavedNames);
     setHistory(loadHistory());
     watchHistory(keepingRowFocus(showOtherTabsHistory));
-    // the generator works without storage, but nothing can be saved and history is lost on leaving: say so there
+    // The generator works without storage, but nothing can be saved and history is lost on leaving, so say so there.
     if (!storageAvailable()) {
         renderMessage("favoritesStorage", {
             kind: "warning",
@@ -147,7 +145,6 @@ export const isSaved = (result) => Boolean(result) && lists.favorites.some((f) =
 const savesLeft = () => MAX_FAVORITES - lists.favorites.length;
 export const isSavedNamesFull = () => savesLeft() <= 0;
 
-/** Puts a name shown on the card at the top of History, once. */
 export function addToHistory(result) {
     setHistory([result, ...lists.history.filter((r) => r.name !== result.name)].slice(0, HISTORY_SIZE));
 }
@@ -163,7 +160,7 @@ const keepingRowFocus = (redraw) => () => {
     restoreFocus();
 };
 
-// Drawn as stored, not written back (that would undo the other tab's next change); emptied, it has nothing to clear.
+// Don't write this back: it would undo the other tab's next change.
 function showOtherTabsHistory() {
     const history = loadHistory();
     if (history.length === 0) lists.isConfirmingClear = false;
@@ -183,7 +180,7 @@ const renderHistoryClear = () =>
         canUndo: lists.clearedHistory.length > 0
     });
 
-/** What every list of names does with its copy buttons and bookmarks; `source` is "list" or "history". */
+/** `source` is an analytics value: "list" or "history". */
 const createRowHandlers = (listId, source, explain) => ({
     onCopy: app.guarded((result, index, row) =>
         copyToClipboard(formatNameWithKind(result.name, result), source, {
@@ -216,7 +213,6 @@ function renderHistory() {
 
 const withoutRepeats = (results) => results.filter((r, i) => results.findIndex((o) => o.name === r.name) === i);
 
-/** Replaces More Names with a new roll of names (none clears it), forgetting the names removed from the last. */
 export function setMoreNames(results) {
     lists.moreNames = results;
     lists.removedFromList = new Set();
@@ -251,7 +247,7 @@ function setRemovedFromList(change) {
 
 const isStillRemoved = (ghost) => !lists.favorites.some((f) => f.name === ghost.record.name);
 
-/** Saved Names in saved order, with each name removed this visit back in the row it had. */
+/** Puts each name removed this visit back in the row it had. */
 function savedRows() {
     const rows = lists.favorites.map((record) => ({ record }));
     [...lists.removed]
@@ -260,7 +256,6 @@ function savedRows() {
     return rows;
 }
 
-/** Saved Names as listed: of the species chosen, in the order chosen. */
 const listedRows = (rows) => sortSavedRows(filterSavedRows(rows, lists.savedSpecies), lists.savedSort);
 const listedFavorites = () =>
     listedRows(savedRows())
@@ -274,7 +269,8 @@ function renderSavedNames(restored) {
     renderSavedList(restored);
 }
 
-// a species no longer listed (another tab unsaved its last name) stops filtering; returns the species offered
+// Stop filtering by a species no longer listed (another tab may have unsaved its last name). Returns the species
+// offered.
 function renderSavedList(restored) {
     const rows = savedRows();
     const speciesOptions = listSavedSpecies(rows);
@@ -319,7 +315,6 @@ function unsaveFromRow(name) {
     announce(`Unsaved ${name}. Its bookmark saves it again.`);
 }
 
-// back in the row it had among the saved names
 function saveAgainInPlace(record) {
     const rows = savedRows();
     const before = rows.slice(
@@ -333,14 +328,13 @@ function saveAgainInPlace(record) {
     announce(`${record.name} is back in Saved Names.`);
 }
 
-// Where a message about a list goes: under Roll 10 More, under History, in Saved Names, or in a saved name's row.
 export const renderListMessage = (message) => renderMessage("nameListMessage", message);
 const renderHistoryMessage = (message) => renderMessage("historyMessage", message);
 const renderSavedMessage = (message) => renderMessage("favoritesMessage", message);
 const rowExplainer = (name) => (message) => renderSavedNameMessage(name, message);
 
-// A refused change is explained by failure.explain and changes nothing; `removed` replaces the names shown struck
-// out, `restored` is the name just saved again.
+// Change nothing when refused; failure.explain says why. `removed` replaces the names shown struck out, `restored` is
+// the name just saved again.
 function setFavorites(change, failure, { removed = lists.removed, restored } = {}) {
     try {
         lists.favorites = change();
@@ -353,7 +347,6 @@ function setFavorites(change, failure, { removed = lists.removed, restored } = {
     return true;
 }
 
-/** Unsaves a name, leaving its row in Saved Names struck out. */
 function removeSaved(name, explain) {
     const record = lists.favorites.find((f) => f.name === name);
     const row = savedRows().findIndex((r) => r.record === record);
@@ -362,9 +355,9 @@ function removeSaved(name, explain) {
 }
 
 /**
- * Copies text for any Copy button. `source` is a copy_source value (ANALYTICS.md); a success counts. `confirm(word,
- * iconName)` confirms on the button pressed. A refusal is explained where pressed, with the text selected; neither
- * shows once isStillShown() fails (a copy can outlast a roll).
+ * Every Copy button goes through here. `source` is a copy_source value (ANALYTICS.md); count only a success.
+ * `confirm(word, iconName)` confirms on the button pressed. Explain a refusal where it was pressed, with the text
+ * selected. Show neither once isStillShown() fails: a copy can outlast a roll.
  */
 export async function copyToClipboard(text, source, { explain, confirm, done = "Copied", isStillShown = () => true }) {
     explain(null);
@@ -386,7 +379,7 @@ export async function copyToClipboard(text, source, { explain, confirm, done = "
 }
 
 const formatSavedLine = (record) =>
-    formatNameWithKind(record.name, { sex: record.result?.sex, subrace: record.subrace });
+    formatNameWithKind(record.name, { sex: readStoredSex(record.result?.sex), subrace: record.subrace });
 
 function handleCopyAllSaved() {
     const lines = listedFavorites().map(formatSavedLine);
@@ -413,7 +406,6 @@ function handleCopyAllList() {
     );
 }
 
-/** What the bookmark and screen readers say after a save: the spaces left, once few remain. */
 function formatSaveConfirmation(left) {
     if (left === 0) return { word: "Saved · now full", said: "Saved. Saved Names is now full." };
     if (left > FEW_SAVES_LEFT) return { word: "Saved", said: "Saved." };
@@ -421,7 +413,7 @@ function formatSaveConfirmation(left) {
 }
 
 /**
- * Saves the name, or unsaves a saved one (its row in Saved Names stays, struck out). `source` is a save_source value.
+ * Saves the name, or unsaves a saved one. `source` is a save_source value (ANALYTICS.md).
  * @returns {{ word: string, said: string } | null} what the bookmark and screen readers say; null when refused, after
  *   `explain` has said why
  */
@@ -463,11 +455,10 @@ function setSavedSpecies(species) {
     announce(`Showing ${formatList(labels)}: ${shown}.`);
 }
 
-// "elves", "elves and dwarves", "elves, dwarves and unknown"
 const formatList = (words) =>
     words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 
-// Clearing asks first (Cancel or Delete); what was cleared comes back with Undo, after any names viewed since.
+// Undo puts what was cleared back after any names viewed since.
 const historyClearHandlers = () => ({
     onHistoryClear: () => {
         setConfirmingClear(true);
