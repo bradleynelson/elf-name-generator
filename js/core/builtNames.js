@@ -14,7 +14,7 @@ import { isStructurePart, jointKey, slotKey, slotPart, structurePart } from "./n
  * @property {Object} locks - parts kept, by key; a locked joining letter is kept while it fits
  * @property {import("./nameParts.js?v=4.7.1").SlotPlace & { keyPrefix: string }} section - where the slots sit
  * @property {function(string): Object[]} splitsFor - the split components a slot may take (none without Wild Magic)
- * @property {function(string): boolean} [hasTable] - whether a slot has table entries to draw; left out, none has
+ * @property {function(string): boolean} hasTable - whether a slot has table entries to draw
  * @property {function({ key: string, slot: string }): Object} [drawTable] - a table component for the slot; needed only
  *   where hasTable can be true
  * @property {import("./joiningLetters.js?v=4.7.1").JoinRules} joinRules
@@ -49,7 +49,7 @@ export function generateBuiltName(plan, random) {
 
 // If no split component joins, fall back to the table rather than fail the roll.
 function drawComponent(plan, place, neighbors, random) {
-    const hasTable = plan.hasTable?.(place.slot);
+    const hasTable = plan.hasTable(place.slot);
     const splits = plan.splitsFor(place.slot);
     const takesSplit = splits.length && (!hasTable || takesSplitComponent(random));
     const split = takesSplit ? selectJoinable(splits, neighbors, plan.joinRules, random) : null;

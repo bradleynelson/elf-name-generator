@@ -100,10 +100,7 @@ export function getChangedShape(control, shape, locked, keyPrefix, { short, long
 export const getKeptParts = (parts, keyPrefix) =>
     Object.fromEntries(
         parts
-            .filter(({ key }) => {
-                const slot = getSlotNumber(key, keyPrefix);
-                return isJointKey(key, keyPrefix) || (slot !== undefined && slot < FIRST_WORD_SLOTS);
-            })
+            .filter(({ key }) => isJointKey(key, keyPrefix) || getSlotNumber(key, keyPrefix) < FIRST_WORD_SLOTS)
             .map((part) => [part.key, part])
     );
 

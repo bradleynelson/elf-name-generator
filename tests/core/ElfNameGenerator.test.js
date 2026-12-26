@@ -304,6 +304,12 @@ describe("ElfNameGenerator rules", () => {
         sample(gen, 20, { locks }).forEach((r) => expect(r.name).toBe(first.name));
     });
 
+    it("asks for a gender when the style is none it knows", () => {
+        expect(() => elfGenerator(data).generate({ style: "none", random: seededRandom(1) })).toThrow(
+            "Could not make an elf name without a gender. Choose one."
+        );
+    });
+
     it("explains when components cannot be joined at all, or the tables are missing", () => {
         const unjoinable = elfGenerator(fixture({ prefixes: [{ text: "alt", meaning: "" }], joinClusters: [] }));
         expect(() => unjoinable.generate({ random: seededRandom(1) })).toThrow(/unlocking/);

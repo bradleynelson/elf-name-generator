@@ -111,9 +111,8 @@ export class BahamutNameGenerator {
 
     _candidatesFor(result, key) {
         if (key === UX_KEY) return [this._uxPart(result.shape)];
-        const index = getSlotNumber(key, SLOTS);
-        if (index === undefined) return [];
-        return this.words[result.sex].map((w) => wordPart(w, key, result.shape[index]));
+        const kind = result.shape[getSlotNumber(key, SLOTS)];
+        return this.words[result.sex].map((w) => wordPart(w, key, kind));
     }
 
     // Null has the roll tried again: a word is missing (none for the sex, or no ux in the list), or a joined word

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    FirstNameTable,
     filterEntriesFor,
     formsFor,
     hasSameForms,
@@ -35,6 +36,15 @@ describe("tableTextsOf", () => {
     it("lists every spelling of either sex, in lower case, prefixes apart from suffixes", () => {
         const read = readTable(table([{ text: ["Ael", "ail"] }], [{ female: "ra", male: "RAN" }, { male: "ak" }]));
         expect(tableTextsOf(read)).toEqual({ prefix: new Set(["ael", "ail"]), suffix: new Set(["ra", "ran", "ak"]) });
+    });
+});
+
+describe("FirstNameTable", () => {
+    it("has nothing to draw in either slot, for any sex, when the lineage has no table", () => {
+        const none = new FirstNameTable();
+        expect(none.isEmpty).toBe(true);
+        for (const sex of ["female", "male", "unisex"])
+            for (const slot of ["prefix", "suffix"]) expect(none.has(slot, sex), `${sex} ${slot}`).toBe(false);
     });
 });
 

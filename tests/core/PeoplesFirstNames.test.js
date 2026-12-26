@@ -49,6 +49,27 @@ describe("the first name's picker tabs", () => {
     });
 });
 
+describe("a published first name of a people no built name is made from", () => {
+    const names = firstNamesOf(given("Landor", "nar"), given("Kelgarth", "vaasan"));
+    const landor = { key: "given", text: "Landor", method: METHOD.PUBLISHED };
+    const kelgarth = { key: "given", text: "Kelgarth", method: METHOD.PUBLISHED };
+
+    it("can still be picked", () => {
+        expect(names.generateChange([landor], "given", kelgarth)).toEqual([kelgarth]);
+    });
+});
+
+describe("formatFirstName", () => {
+    it("notes the published name a built one matches, but not for a name that is itself published", () => {
+        const names = firstNamesOf(given("Landor", "nar"));
+        const opening = { key: "g0", kind: "prefix", text: "lan", method: METHOD.SPLIT };
+        const ending = { key: "g1", kind: "suffix", text: "dor", method: METHOD.SPLIT };
+        expect(names.formatFirstName([opening, ending]).fields.published).toBeDefined();
+        const published = { key: "given", text: "Landor", method: METHOD.PUBLISHED };
+        expect(names.formatFirstName([published])).toEqual({ text: "Landor", fields: {} });
+    });
+});
+
 describe("uniqueTexts", () => {
     it("keeps the first part of each text, in order", () => {
         const [first, second, other] = [

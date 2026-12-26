@@ -40,6 +40,7 @@ describe("part keys", () => {
         expect(getSlotNumber("tj1", "t")).toBeUndefined(); // a joining letter is not a slot
         expect(getSlotNumber("n0", "t")).toBeUndefined();
         expect(getSlotNumber("family", "n")).toBeUndefined();
+        expect(getSlotNumber("t2_word", "t")).toBeUndefined();
     });
 
     it("names a slot by its section's key prefix and position, and a joining letter by its place among the parts", () => {
