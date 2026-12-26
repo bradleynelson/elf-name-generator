@@ -356,10 +356,10 @@ describe("history", () => {
             kind: "prefix"
         });
         expect(table.sources).toEqual([
-            { title: "Races of the Wild (3.5e)", authority: "official" },
-            { title: "Dragon #251", authority: "official" }
+            { title: "Races of the Wild (3.5e)", authority: "official", setting: "neutral" },
+            { title: "Dragon #251", authority: "official", setting: "neutral" }
         ]);
-        expect(drow.parts[0].sources).toEqual([{ title: "Dragon #267", authority: "official" }]);
+        expect(drow.parts[0].sources).toEqual([{ title: "Dragon #267", authority: "official", setting: "neutral" }]);
         expect(joint.sources).toBeUndefined();
         expect(family).toMatchObject({
             section: "family",

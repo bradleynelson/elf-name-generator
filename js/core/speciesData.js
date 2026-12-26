@@ -1,6 +1,6 @@
 // The data file holds only what the sources say. Make decisions such as source order and lineage mapping here.
 
-import { cutPublishedNames } from "./splitComponents.js?v=4.7.1";
+import { cutPublishedNames } from "./splitComponents.js?v=4.8.0";
 
 // Refuse any other schema (usually a stale cached copy), so the page asks for a refresh.
 export const SCHEMA = 6;
@@ -17,7 +17,7 @@ const AUTHORITY_ORDER = ["official", "creator"];
  * @returns {{ sources: Object[], names: Object[], tables: Object[], words: Object[], split: Object }} sources in display
  *   order; names, tables and words with `lineages`, `generic` (tied to no particular lineage) and `peoples` (the
  *   lineage words the file gives); `split`, the
- *   components cut from the names. Sources are { title, authority }; a `meaningSource` or
+ *   components cut from the names. Sources are { title, authority, setting? }; a `meaningSource` or
  *   `pronunciationSource` is a title, in `otherMeanings` too.
  * @throws {Error} when the schema is not SCHEMA, or an id, authority or lineage word is unknown
  */

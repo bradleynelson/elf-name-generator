@@ -96,7 +96,7 @@ describe("the long-name preference keeps long built names about as common as lon
         ["wild dwarves", "wild-dwarf", ["feminine", "masculine"], 4 * ROLLS],
         ["duergar", "duergar", ["feminine", "masculine"], 4 * ROLLS],
         ["orcs", "orc", ["feminine", "masculine"]],
-        ["Tymanther dragonborn", "tymanther", ["feminine", "masculine"]],
+        ["Tymanther dragonborn", "tymanther", ["feminine", "masculine"], 4 * ROLLS],
         // Shou builds from whole words, so it has no length to prefer
         ...SPECIES.human.lineages
             .filter((l) => l.value !== "shou")

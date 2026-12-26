@@ -56,6 +56,9 @@
         --color-controls: var(--color-page);
         --color-text: #f1efe8;
         --color-text-muted: #b4b2a9;
+        --color-source-official: #e6d5a8;
+        --color-source-creator: #a5c4b5;
+        --color-source-neutral: #b9c3ce;
         --color-ruby: #a30d19;
         --color-ruby-light: #ee3b30;
         --color-ruby-dark: #6f0610;
@@ -207,6 +210,9 @@
             --color-raised: #efe0c1;
             --color-text: #3a2a1a;
             --color-text-muted: #6b5640;
+            --color-source-official: #6b4f00;
+            --color-source-creator: #2a6d4f;
+            --color-source-neutral: #47525f;
             --color-ruby: #9a0b16;
             --color-ruby-light: #b80e1c;
             --color-ruby-dark: #60060e;
@@ -1317,6 +1323,31 @@
     }
     .name-sources-books {
         font-style: var(--style-italic);
+        /* widens only the space after each semicolon, which looks lost before a mark */
+        word-spacing: 0.25em;
+    }
+    .name-sources-books cite {
+        word-spacing: normal;
+    }
+    .source-kind-official {
+        color: var(--color-source-official);
+    }
+    .source-kind-creator {
+        color: var(--color-source-creator);
+    }
+    .source-kind-neutral {
+        color: var(--color-source-neutral);
+    }
+    .source-kind-start {
+        white-space: nowrap;
+    }
+    .source-kind-mark {
+        inline-size: 0.8em;
+        block-size: 0.8em;
+        margin-inline-end: 0.05em;
+    }
+    .source-key {
+        padding-inline-start: 1.25rem;
     }
     .name-sources-more {
         margin-inline-start: 0.3em;

@@ -85,7 +85,14 @@ const shapeOf = (species) => {
     return record({
         schema: is(SCHEMA),
         // "creator": the Realms' authors writing outside a publication (Ed Greenwood's works, Erin M. Evans' blog)
-        sources: idMap(record({ title: text, authority: oneOf("official", "creator") })),
+        // "setting": the world an official book is for, when its class says
+        sources: idMap(
+            record({
+                title: text,
+                authority: oneOf("official", "creator"),
+                setting: optional(oneOf("neutral", "realms"))
+            })
+        ),
         names: list((value, at) =>
             record({
                 text: spelled,
@@ -256,7 +263,7 @@ const ACQUISITION_LABEL = new RegExp(
     ].join("|"),
     "i"
 );
-const SOURCE_FIELDS = new Set(["title", "authority"]);
+const SOURCE_FIELDS = new Set(["title", "authority", "setting"]);
 
 function checkSourcesSayOnlyTheirNames(data, at) {
     const acquired = (text, where) => {
@@ -268,7 +275,7 @@ function checkSourcesSayOnlyTheirNames(data, at) {
         acquired(id, where);
         acquired(source?.title, field(where, "title"));
         for (const name of Object.keys(source ?? {}).filter((name) => !SOURCE_FIELDS.has(name)))
-            fail(field(where, name), "a source carries only its title and authority");
+            fail(field(where, name), "a source carries only its title, authority and setting");
     }
 }
 

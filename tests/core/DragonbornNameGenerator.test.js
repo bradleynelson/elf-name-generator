@@ -82,9 +82,10 @@ describe("first names by the requested sex", () => {
         expectFirstNames(sampleOf({ style }), POOLS[style], (result) => firstNameParts(result)[0])
     );
 
-    it("says the published names are few for each sex, so repeats are expected", () => {
+    it("says the published female names are few, so repeats are expected, and the male names are not", () => {
         const gen = generator();
-        for (const style of STYLES) expect(gen.hasSmallPool(style)).toBe(true);
+        expect(gen.hasSmallPool("feminine")).toBe(true);
+        expect(gen.hasSmallPool("masculine")).toBe(false);
     });
 });
 

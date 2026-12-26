@@ -899,7 +899,7 @@ describe("the settings note", () => {
     beforeEach(startPage);
 
     it("is announced when a species change shows it", () => {
-        $("pickerSex").value = "masculine";
+        $("pickerSex").value = "feminine";
         $("pickerSex").dispatchEvent(new Event("change"));
         $("announcer").replaceChildren();
         $("pickerSpecies").value = "dragonborn";
