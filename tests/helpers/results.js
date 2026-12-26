@@ -24,7 +24,7 @@ export const published = (text, sources, more = {}) => ({
 });
 export const elf = {
     name: "Alra Starym",
-    sex: "neutral",
+    sex: "unisex",
     subrace: "sun-elf",
     parts: [
         split("t0", "prefix", "al", "given", [book("Cormanthyr")]),
@@ -42,7 +42,7 @@ export const meaning = (key, role, text, value, section = "given") => ({
 export const joint = (key, role, text, section = "given") => ({ key, role, text, ...placed(section, "joint") });
 export const drow = {
     name: "Vic'ril Quarlin Baenre",
-    sex: "neutral",
+    sex: "unisex",
     subrace: "drow",
     parts: [
         meaning("f0", "prefix", "vic", "Dagger, knife"),
@@ -61,7 +61,7 @@ export const withFamily = (part, name = elf.name) => ({ ...elf, name, parts: [..
 /** A built family name joined by a joining letter whose rule cites Dragon #251. */
 export const joinedSurname = {
     name: "Lamath Kerelar",
-    sex: "neutral",
+    sex: "unisex",
     subrace: "high-elf",
     parts: [
         meaning("t0", "prefix", "lam", "Song"),

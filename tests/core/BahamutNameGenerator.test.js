@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BahamutNameGenerator } from "../../js/core/BahamutNameGenerator.js";
 import { DRAGONBORN_LINEAGE_RULES } from "../../js/core/dragonbornLineages.js";
 import { createGeneratorFor } from "../../js/core/generators.js";
-import { getLocks, KIND } from "../../js/core/nameStructure.js";
+import { getLocks } from "../../js/core/nameEditing.js";
+import { KIND } from "../../js/core/nameParts.js";
 import { hasTripleLetter } from "../../js/core/spelling.js";
 import { readLineageData, readSpeciesData, source } from "../helpers/nameData.js";
 import { fixedRandom, seededRandom } from "../helpers/random.js";
@@ -23,7 +24,7 @@ const nameWords = (result) => result.name.split(" ");
 
 describe("a dragonborn of Bahamut's name: words of the Draconic word list", () => {
     it("every part is a list word, with the meaning the list gives and the book it comes from", () => {
-        for (const result of sampleOf({ style: "neutral" })) {
+        for (const result of sampleOf({ style: "unisex" })) {
             for (const part of wordParts(result)) {
                 const listed = WORDS.get(part.text.toLowerCase());
                 expect(listed, `${result.name}: ${part.text}`).toBeDefined();
@@ -42,7 +43,7 @@ describe("a dragonborn of Bahamut's name: words of the Draconic word list", () =
 
     // Sampling: 3,000 unisex rolls from one seed; the rates are the chosen ones, so a wide band catches a wrong weight
     it("puts ux in about 4 names of 5, as Word ux Word or Ux Word about 3 to 2, and joins about 1 name word in 7", () => {
-        const results = sampleOf({ style: "neutral" }, 3000);
+        const results = sampleOf({ style: "unisex" }, 3000);
         const withUx = results.filter(hasUx);
         const leading = withUx.filter((r) => r.parts[0].key === "ux");
         expect(withUx.length / results.length).toBeGreaterThan(0.76);
@@ -56,7 +57,7 @@ describe("a dragonborn of Bahamut's name: words of the Draconic word list", () =
     });
 
     it("capitalizes each name word, but not ux after the first word", () => {
-        for (const result of sampleOf({ style: "neutral" })) {
+        for (const result of sampleOf({ style: "unisex" })) {
             nameWords(result).forEach((w, index) => {
                 if (index > 0 && w.toLowerCase() === "ux") expect(w, result.name).toBe("ux");
                 else expect(w[0], result.name).toBe(w[0].toUpperCase());
@@ -65,7 +66,7 @@ describe("a dragonborn of Bahamut's name: words of the Draconic word list", () =
     });
 
     it("never joins two words into a triple letter", () => {
-        for (const result of sampleOf({ style: "neutral" }, 2000)) expect(hasTripleLetter(result.name)).toBe(false);
+        for (const result of sampleOf({ style: "unisex" }, 2000)) expect(hasTripleLetter(result.name)).toBe(false);
     });
 });
 
@@ -75,7 +76,7 @@ describe("words that name a sex", () => {
     it("uses aesthyr (female) only in female names and sthyr (male) only in male ones", () => {
         const female = sampleOf({ style: "feminine" }, 3000);
         const male = sampleOf({ style: "masculine" }, 3000);
-        const unisex = sampleOf({ style: "neutral" }, 3000);
+        const unisex = sampleOf({ style: "unisex" }, 3000);
         expect(uses(female, "aesthyr")).toBe(true);
         expect(uses(male, "sthyr")).toBe(true);
         expect(uses(female, "sthyr") || uses(male, "aesthyr")).toBe(false);
@@ -153,11 +154,18 @@ describe("changing and keeping parts", () => {
 
     it("refuses a lock on a part these names do not have", () => {
         const locks = { clan: { key: "clan", text: "Kerrhylon" } };
-        expect(() => gen.generate({ style: "masculine", locks, random: seededRandom(1) })).toThrow(/no such part/);
+        expect(() => gen.generate({ style: "masculine", locks, random: seededRandom(1) })).toThrow(
+            "Dragonborn of Bahamut names have no such part"
+        );
+    });
+
+    it("offers no choices for a part it does not hold or one with no picker", () => {
+        for (const key of ["nothing", "s1"]) expect(gen.optionsFor(twoWords, key), key).toEqual([]);
     });
 
     it("has no + or - controls", () => {
         expect(gen.getStructureControls(twoWords)).toEqual([]);
+        expect(gen.generateStructureChange(twoWords, "optional")).toBeNull();
     });
 });
 
@@ -184,7 +192,7 @@ describe("a small made-up word list", () => {
 
     // draws: the shape (Word ux Word first, a joined single word last), then each word slot's word in turn
     it("builds Word ux Word, each word with its meaning and ux lower case inside the name", () => {
-        const result = gen.generate({ style: "neutral", random: fixedRandom(0, 0, 0.9) });
+        const result = gen.generate({ style: "unisex", random: fixedRandom(0, 0, 0.9) });
         expect(result.name).toBe("Vyth ux Jhank");
         expect(wordParts(result).map((p) => [p.text, p.meaning])).toEqual([
             ["vyth", "steel"],
@@ -198,7 +206,9 @@ describe("a small made-up word list", () => {
             { names: [], tables: [], words: [listWord("sthyr", "male", { sex: "male" }), listWord("ux", "platinum")] },
             DRAGONBORN_LINEAGE_RULES[BAHAMUT]
         );
-        expect(() => female.generate({ style: "feminine", random: seededRandom(2) })).toThrow(/Could not make/);
+        expect(() => female.generate({ style: "feminine", random: seededRandom(2) })).toThrow(
+            "Could not make a dragonborn of Bahamut name"
+        );
     });
 
     it("uses a word marked for both sexes in names of every sex", () => {
@@ -210,7 +220,7 @@ describe("a small made-up word list", () => {
             },
             DRAGONBORN_LINEAGE_RULES[BAHAMUT]
         );
-        for (const style of ["feminine", "masculine", "neutral"])
+        for (const style of ["feminine", "masculine", "unisex"])
             expect(both.generate({ style, random: seededRandom(7) }).name).toMatch(/Vyth/);
     });
 
@@ -220,11 +230,11 @@ describe("a small made-up word list", () => {
             DRAGONBORN_LINEAGE_RULES[BAHAMUT]
         );
         const random = seededRandom(6);
-        for (let i = 0; i < 20; i++) expect(hasUx(noUx.generate({ style: "neutral", random }))).toBe(false);
+        for (let i = 0; i < 20; i++) expect(hasUx(noUx.generate({ style: "unisex", random }))).toBe(false);
     });
 
     it("joins two words into one name word, each part keeping its own meaning", () => {
-        const result = gen.generate({ style: "neutral", random: fixedRandom(0.9999, 0, 0.9) });
+        const result = gen.generate({ style: "unisex", random: fixedRandom(0.9999, 0, 0.9) });
         expect(result.name).toBe("Vythjhank");
         expect(wordParts(result).map((p) => [p.kind, p.meaning])).toEqual([
             [KIND.PREFIX, "steel"],

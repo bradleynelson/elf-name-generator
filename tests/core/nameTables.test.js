@@ -46,7 +46,7 @@ describe("the entries a sex may use", () => {
     const entries = [shared, paired, maleOnly, femaleOnly];
 
     it("gives a unisex name only the entries whose two forms are the same", () => {
-        expect(filterEntriesFor(entries, "neutral")).toEqual([shared]);
+        expect(filterEntriesFor(entries, "unisex")).toEqual([shared]);
     });
 
     it("gives a female or male name every entry with a form for that sex", () => {
@@ -62,7 +62,7 @@ describe("the entries a sex may use", () => {
     it("reads a female name's forms from the female side and any other name's from the male side", () => {
         expect(formsFor(paired, "female")).toEqual(["ra"]);
         expect(formsFor(paired, "male")).toEqual(["ran"]);
-        expect(formsFor(shared, "neutral")).toEqual(["el"]);
+        expect(formsFor(shared, "unisex")).toEqual(["el"]);
     });
 
     it("takes the first spelling as the main one", () => {

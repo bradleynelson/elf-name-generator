@@ -3,26 +3,19 @@ import { createGeneratorFor } from "../../js/core/generators.js";
 import { HUMAN_LINEAGE_RULES } from "../../js/core/humanLineages.js";
 import { HumanNameGenerator } from "../../js/core/HumanNameGenerator.js";
 import { PeoplesFirstNames } from "../../js/core/PeoplesFirstNames.js";
-import {
-    getLocks,
-    givenPartsOf,
-    isLockableWord,
-    METHOD,
-    NAME_STRUCTURE_CONTROL,
-    phraseWordKey,
-    SECTION
-} from "../../js/core/nameStructure.js";
+import { getLocks, NAME_STRUCTURE_CONTROL } from "../../js/core/nameEditing.js";
+import { givenPartsOf, isLockableWord, METHOD, phraseWordKey, SECTION } from "../../js/core/nameParts.js";
 import { SPECIES } from "../../js/core/species.js";
 import { cutPublishedNames } from "../../js/core/splitComponents.js";
 import {
-    expectPublishedFirstNames,
+    expectFirstNames,
     firstNamePoolsByStyle,
     publishedName,
     readLineageData,
     readSpeciesData,
     stylesOf
 } from "../helpers/nameData.js";
-import { seededRandom } from "../helpers/random.js";
+import { fixedRandom, seededRandom } from "../helpers/random.js";
 
 const { OPTIONAL_PART, OPTIONAL_PART_BEFORE_FAMILY } = NAME_STRUCTURE_CONTROL;
 const LINEAGES = SPECIES.human.lineages.map((l) => l.value);
@@ -65,7 +58,7 @@ describe("which names each lineage draws", () => {
         const families = texts(lineage, "family");
         for (const style of stylesOf(lineage)) {
             const results = sampleOf(lineage, { style }, 100);
-            expectPublishedFirstNames(results, pools[style], (result) => partOf(result, "given"));
+            expectFirstNames(results, pools[style], (result) => partOf(result, "given"));
             for (const result of results.filter((r) => partOf(r, "family")))
                 expect(families.has(partOf(result, "family").text), result.name).toBe(true);
         }
@@ -108,6 +101,15 @@ describe("which names each lineage draws", () => {
         expect(navarra).toHaveLength(1);
         const cited = new Set(records.flatMap((n) => n.sources));
         expect(navarra[0].sources).toEqual(sources.filter((source) => cited.has(source)));
+    });
+});
+
+describe("hasSmallPool: whether the published names alone will repeat often", () => {
+    it("is true for Ulutiuns, whose published names are few, and false for Faerûnian humans", () => {
+        for (const style of ["feminine", "masculine"]) {
+            expect(generatorFor("ulutiun").hasSmallPool(style), style).toBe(true);
+            expect(generatorFor("faerunian").hasSmallPool(style), style).toBe(false);
+        }
     });
 });
 
@@ -282,6 +284,7 @@ describe("Shou names", () => {
         for (const result of built) {
             const [first, space, second] = givenPartsOf(result);
             expect([space.role, first.method, second.method]).toEqual(["space", METHOD.SPLIT, METHOD.SPLIT]);
+            expect([first.role, second.role]).toEqual(["first word", "second word"]);
             expect(words.has(first.text) && words.has(second.text), result.name).toBe(true);
             expect(first.text, result.name).not.toBe(second.text);
             expect(result.name).toMatch(/^\S+ \p{Lu}\S* \p{Lu}\S*$/u);
@@ -325,7 +328,7 @@ describe("locks a lineage's names cannot have", () => {
 
     it("refuses a unisex name, saying which genders there are", () => {
         expect(() =>
-            generatorFor("calishite").generate({ style: "neutral", locks: lockOf("calishite", "parent") })
+            generatorFor("calishite").generate({ style: "unisex", locks: lockOf("calishite", "parent") })
         ).toThrow("Human names are female or male");
     });
 });
@@ -356,13 +359,25 @@ describe("Calishite names", () => {
                 expect(parent.text).not.toBe(own);
             }
             expect(new Set(full.map((r) => wordsOf(r)[1]))).toEqual(new Set(["el", "al"]));
+            expect(full.some((r) => sexOf.get(partOf(r, "parent").text) === sex)).toBe(true);
+        }
+    });
+
+    it("never offers the parent's name for the first name, on either picker tab", () => {
+        const built = sampleOf("calishite", { expanded: true }).filter((r) => isBuilt(r) && partOf(r, "parent"));
+        expect(built.length).toBeGreaterThan(10);
+        for (const result of built) {
+            const tabs = generatorFor("calishite").getPartTabs(result, "g0", new Set(), { expanded: true });
+            const published = tabs.find((tab) => tab.kind === "published").options.map((o) => o.text);
+            expect(published.length).toBeGreaterThan(0);
+            expect(published, result.name).not.toContain(partOf(result, "parent").text);
         }
     });
 
     it("a plain name has no particle and no parent, and one saved as unisex is offered none", () => {
         const plain = sampleOf("calishite").filter((r) => !partOf(r, "parent"));
         for (const result of plain) expect(wordsOf(result)).toEqual([]);
-        const unisex = { ...plain.find((r) => partOf(r, "family")), sex: "neutral" };
+        const unisex = { ...plain.find((r) => partOf(r, "family")), sex: "unisex" };
         const controls = generatorFor("calishite").getStructureControls(unisex, new Set(), { random: seededRandom(1) });
         expect(controls.map((c) => c.control)).toEqual([OPTIONAL_PART]);
     });
@@ -462,31 +477,35 @@ describe("what a name's parts carry", () => {
     it("offers a component any of its peoples can join, though another people's cannot", () => {
         const rashemi = generatorFor("rashemi");
         const random = seededRandom(7);
-        const { groups } = rashemi.firstNames;
+        const candidatesOfEvery = (result, key) =>
+            rashemi.firstNames.groups.flatMap(({ firstNames }) => firstNames.getSlotCandidates(result, key));
         const missing = [];
         for (let i = 0; i < 400; i++) {
             const result = rashemi.generate({ style: i % 2 ? "feminine" : "masculine", expanded: true, random });
             for (const { key } of result.parts.filter((p) => rashemi.firstNames.isBuiltKey(p.key))) {
                 const offered = new Set(rashemi.optionsFor(result, key).map((o) => o.text));
-                for (const { firstNames } of groups)
-                    for (const candidate of firstNames.getSlotCandidates(result, key))
-                        if (!offered.has(candidate.text) && rashemi.generatePartChange(result, key, candidate))
-                            missing.push(`${result.name}: ${candidate.text}`);
+                const refused = candidatesOfEvery(result, key).filter((c) => !offered.has(c.text));
+                const joinable = refused.filter((c) => rashemi.generatePartChange(result, key, c));
+                missing.push(...joinable.map((c) => `${result.name}: ${c.text}`));
             }
         }
         expect(missing).toEqual([]);
     });
 
+    const given = (text, peoples) => publishedName(text, "given", { sex: "male", peoples });
+    const firstNamesOf = (names) =>
+        new PeoplesFirstNames(
+            { names, split: cutPublishedNames(names), sources: [] },
+            { peoples: [["nar"], ["damaran"]] }
+        );
+
     it("builds a changed component's name in whichever of its peoples can join it", () => {
-        const given = (text, peoples) => publishedName(text, "given", { sex: "male", peoples });
         // only the second people has a name with "nd" inside it
-        const names = [
+        const firstNames = firstNamesOf([
             given("Ana", ["nar", "damaran"]),
             given("Tador", ["nar", "damaran"]),
             given("Landor", ["damaran"])
-        ];
-        const data = { names, split: cutPublishedNames(names), sources: [] };
-        const firstNames = new PeoplesFirstNames(data, { peoples: [["nar"], ["damaran"]] });
+        ]);
         const part = (key, kind, text, from) => ({
             key,
             kind,
@@ -497,15 +516,12 @@ describe("what a name's parts carry", () => {
             section: "given"
         });
         const shown = [part("g0", "prefix", "an", ["Ana"]), part("g1", "suffix", "a", ["Ana"])];
-        const edited = firstNames.generateEdit(shown, "g1", part("g1", "suffix", "dor", ["Tador"]));
+        const edited = firstNames.generateChange(shown, "g1", part("g1", "suffix", "dor", ["Tador"]));
         expect(edited?.map((p) => p.text).join("")).toBe("andor");
     });
 
     it("builds around a saved component whose published name has since left the data", () => {
-        const given = (text, peoples) => publishedName(text, "given", { sex: "male", peoples });
-        const names = [given("Landor", ["nar"]), given("Tador", ["damaran"])];
-        const data = { names, split: cutPublishedNames(names), sources: [] };
-        const firstNames = new PeoplesFirstNames(data, { peoples: [["nar"], ["damaran"]] });
+        const firstNames = firstNamesOf([given("Landor", ["nar"]), given("Tador", ["damaran"])]);
         const saved = (from) => ({ key: "g0", kind: "prefix", text: "lan", from, method: "split", section: "given" });
         const built = (from) =>
             firstNames
@@ -516,6 +532,12 @@ describe("what a name's parts carry", () => {
         expect(firstNames.getPeoplesOf([saved(["Gone"])])).toEqual(["nar", "damaran"]);
     });
 
+    it("offers no choices for a part it does not hold or one with no picker", () => {
+        const full = sampleOf("calishite").find((r) => partOf(r, "parent"));
+        for (const key of ["nothing", "s1", phraseWordKey("parent")])
+            expect(generatorFor("calishite").optionsFor(full, key), key).toEqual([]);
+    });
+
     it("refuses a lock on a part human names do not have", () => {
         const locks = { clan: { key: "clan", text: "Dummik" } };
         expect(() => generatorFor("turami").generate({ style: "feminine", locks })).toThrow(/no such part/);
@@ -523,9 +545,10 @@ describe("what a name's parts carry", () => {
 });
 
 describe("a small made-up set", () => {
-    const human = (names) =>
-        new HumanNameGenerator({ names, tables: [], words: [], split: {}, sources: [] }, HUMAN_LINEAGE_RULES.turami);
-    const name = (text, type, sex) => publishedName(text, type, { sex, form: "human", peoples: ["turami"] });
+    const human = (names, lineage = "turami", words = []) =>
+        new HumanNameGenerator({ names, tables: [], words, split: {}, sources: [] }, HUMAN_LINEAGE_RULES[lineage]);
+    const name = (text, type, sex, people = "turami") =>
+        publishedName(text, type, { sex, form: "human", peoples: [people] });
 
     it("gives a bare first name when there is no family name to draw", () => {
         const gen = human([name("Anton", "given", "male")]);
@@ -536,6 +559,103 @@ describe("a small made-up set", () => {
 
     it("fails plainly when no first name has the requested sex", () => {
         const gen = human([name("Anton", "given", "male")]);
-        expect(() => gen.generate({ style: "feminine", random: seededRandom(2) })).toThrow(/Could not make/);
+        expect(() => gen.generate({ style: "feminine", random: seededRandom(2) })).toThrow(
+            "Could not make a human name"
+        );
+    });
+
+    it("fails plainly when a family-first lineage has no family name: every name there has one", () => {
+        const gen = human([name("Mai", "given", "female", "kozakuran")], "kozakuran");
+        expect(() => gen.generate({ style: "feminine", random: seededRandom(2) })).toThrow(
+            "Could not make a human name"
+        );
+    });
+
+    describe("a first name two records give", () => {
+        const family = name("Tiir", "family");
+        const roll = (names, style) => human(names).generate({ style, random: seededRandom(2) }).name;
+
+        it("serves both sexes when the records differ", () => {
+            const names = [name("Kim", "given", "female"), name("Kim", "given", "male"), family];
+            expect(["feminine", "masculine"].map((style) => roll(names, style))).toEqual(["Kim Tiir", "Kim Tiir"]);
+        });
+
+        it("keeps the sex only one of them states", () => {
+            const names = [name("Kim", "given"), name("Kim", "given", "female"), family];
+            expect(roll(names, "feminine")).toBe("Kim Tiir");
+            expect(() => roll(names, "masculine")).toThrow("Could not make");
+        });
+    });
+
+    // Untheric names take a family name on 1 roll in 10; the draws are the first name, that share, then the family name
+    describe("the share of first names a people gives a family name", () => {
+        const roll = (peoples, share) => {
+            const given = peoples.map((people) => name("Anna", "given", "female", people));
+            const gen = human([...given, name("Tiir", "family", undefined, "mulan")], "mulan");
+            return gen.generate({ style: "feminine", random: fixedRandom(0, share, 0) }).name;
+        };
+
+        it("is taken on a draw under it, and not at it", () => {
+            expect(roll(["untheric"], 0.0999)).toBe("Anna Tiir");
+            expect(roll(["untheric"], 0.1)).toBe("Anna");
+        });
+
+        it("holds a name recorded twice for the people", () => {
+            expect(roll(["untheric", "untheric"], 0.5)).toBe("Anna");
+        });
+
+        it("is the highest of its peoples' for a name several share", () => {
+            expect(roll(["untheric", "mulan"], 0.99)).toBe("Anna Tiir");
+            expect(roll(["mulan", "untheric"], 0.99)).toBe("Anna Tiir");
+        });
+    });
+
+    describe("a Calishite name with a parent", () => {
+        const particle = (text) => ({ text, use: "particle", meaning: text, sources: [] });
+        const calishite = () =>
+            human(
+                [
+                    name("Anna", "given", "female", "calishite"),
+                    name("Berta", "given", "female", "calishite"),
+                    name("Tiir", "family", undefined, "calishite")
+                ],
+                "calishite",
+                ["yr", "yn", "el", "al"].map(particle)
+            );
+        // the draws: the first name, whether to take a parent, then the parent, the family name and its particle
+        const rollAt = (share) => calishite().generate({ style: "feminine", random: fixedRandom(0, share, 0) });
+
+        it("is rolled on a draw under 1 in 4, and not at it", () => {
+            expect(rollAt(0.2499).name).toBe("Anna yr Berta el Tiir");
+            expect(rollAt(0.25).name).toBe("Anna Tiir");
+        });
+
+        it("keys the family's particle by its place among the parts", () => {
+            const { parts } = rollAt(0);
+            expect(parts[6]).toMatchObject({ text: "el", key: "p6" });
+        });
+
+        it("takes a parent whose name serves both sexes, for a daughter and a son", () => {
+            const names = [
+                name("Anna", "given", "female", "calishite"),
+                name("Bor", "given", "male", "calishite"),
+                name("Kim", "given", "unisex", "calishite"),
+                name("Tiir", "family", undefined, "calishite")
+            ];
+            const gen = human(names, "calishite", ["yr", "yn", "el", "al"].map(particle));
+            const parentOf = (style) => partOf(gen.generate({ style, random: fixedRandom(0, 0, 0) }), "parent").text;
+            expect(["feminine", "masculine"].map(parentOf)).toEqual(["Kim", "Kim"]);
+        });
+
+        it("cannot take the parent's name as its first name", () => {
+            const full = rollAt(0);
+            const berta = { ...partOf(full, "given"), text: "Berta" };
+            expect(calishite().generatePartChange(full, "given", berta)).toBeNull();
+            expect(
+                calishite()
+                    .optionsFor(full, "given")
+                    .map((o) => o.text)
+            ).toEqual(["Anna"]);
+        });
     });
 });

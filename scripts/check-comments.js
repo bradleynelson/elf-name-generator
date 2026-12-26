@@ -8,14 +8,20 @@ const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const MAX_LINES = 2;
 const SKIPPED_DIRECTORIES = new Set(["node_modules", "dist", "coverage", "reports", "data"]);
 const HASH_FILES = new Set([".gitignore", ".prettierignore", ".gitattributes", "CODEOWNERS", "robots.txt"]);
-const NAMING_EXEMPT = new Set([
-    ".github/CODEOWNERS",
-    ".prettierignore",
-    "scripts/release-site.js",
-    "scripts/release-site.checks.js"
-]);
+const NAMING_EXEMPT = new Set([".github/CODEOWNERS", "scripts/release-site.js", "scripts/release-site.checks.js"]);
 const TICKET = { pattern: /\bBMN-\d+/i, what: "a ticket" };
 const PRIVATE_ID = { pattern: /\b[DQ]\d{1,2}\b/, what: "a private rule or decision ID" };
+// Any note or settings folder that is not one of the repository's own.
+const PRIVATE_FILE = {
+    pattern:
+        /\b(?!(?:ANALYTICS|CHANGELOG|README)\.md\b)[A-Z][A-Z_]+(?:\.[a-z]+)?\.md\b|(?<![\w./*-])\.(?!github\/)[a-z]+\//,
+    what: "a private file"
+};
+// How a value was arrived at, and when, belongs in private notes; a comment says only why the value is right.
+const PROCESS_NOTE = {
+    pattern: /\b20\d\d-\d\d-\d\d\b|\bPDF p+\.?\s?\d|\breconsider\b|\btuned\b/i,
+    what: "a date, a scan's page, tuning or a reminder"
+};
 const STRING_CHECKED = /^(js|tests)\/.*\.js$/;
 const FORBIDDEN = [
     TICKET,
@@ -24,11 +30,8 @@ const FORBIDDEN = [
         pattern: /\b(brad|bradley|nelson|bradleynelson|(project|repo|repository) (owner|maintainer)s?)\b/i,
         what: "the owner"
     },
-    {
-        pattern:
-            /\b(AGENTS(\.override)?|DECISIONS|PROJECT_ASSESSMENT|RELEASE_CHECKLIST|LOCAL_DEVELOPMENT|CLAUDE)\.md\b|\.(claude|codex|agents)\//i,
-        what: "a private file"
-    }
+    PRIVATE_FILE,
+    PROCESS_NOTE
 ];
 
 const linter = new Linter();

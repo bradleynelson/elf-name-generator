@@ -1,67 +1,62 @@
-// Joining letters, shared by every generator that builds names from components: a roll and a picker edit join by the
-// same rule, so an edit makes only names a roll would make.
-import { isStructurePart, joiningLetter, KIND } from "./nameStructure.js?v=4.7.0";
-import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.7.0";
-import { selectRandom } from "./random.js?v=4.7.0";
-import { joinsCleanly } from "./splitComponents.js?v=4.7.0";
+// Rolls and picker edits must both join through here, or an edit could make a name no roll would.
+import { isStructurePart, joiningLetter, KIND } from "./nameParts.js?v=4.7.1";
+import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.7.1";
+import { selectRandom } from "./random.js?v=4.7.1";
+import { joinsCleanly } from "./splitComponents.js?v=4.7.1";
 
 /**
  * @typedef {Object} JoinRules
- * @property {string[]} letters - the letters the source allows at an awkward join
- * @property {string} basis - that source, shown with the letter
+ * @property {string[]} [letters] - the letters the source allows at an awkward join; left out, none
+ * @property {string} [basis] - that source, shown with the letter
  * @property {{ has: function(string): boolean }} clusters - consonant runs found inside the pool's published names
  *   (a Set; they join cleanly), or EVERY_CLUSTER
  * @property {string} keyPrefix - the section's slot key prefix, for the letter's key
  * @property {string} section - the section the letter sits in
  */
 
-/** The clusters of a lineage without joining rules: it takes its components as they meet. */
+/** For a lineage without joining rules, whose components join as they meet. */
 export const EVERY_CLUSTER = Object.freeze({ has: () => true });
 
-/** The rules' letters, in their order, that meet both `left` and `right` cleanly. */
-const fittingLetters = (left, right, { letters, clusters }) =>
+const fittingLetters = (left, right, { letters = [], clusters }) =>
     letters.filter((l) => joinsCleanly(left, l, clusters) && joinsCleanly(left + l, right, clusters));
 
-// Chosen: most components join, so a few draws checked one at a time find one far sooner than checking a slot's
-// thousands; only when they all miss is every option checked
+// Most components join, so try a few at random before checking all of them; a slot can have thousands.
 const QUICK_DRAWS = 8;
 
-/** Whether `right` can follow `left`: cleanly, or through one of the rules' letters. */
 export const canJoin = (left, right, rules) =>
     joinsCleanly(left, right, rules.clusters) || fittingLetters(left, right, rules).length > 0;
 
-// whether an option can join the components on either side of it (missing on a side with none)
 const joinerOf =
     ({ before, after }, rules) =>
     (o) =>
         (!before || canJoin(before.text, o.text, rules)) && (!after || canJoin(o.text, after.text, rules));
 
 /**
- * One of a slot's options that can join its neighbours, each equally likely, or null when none can. A roll draws this
- * way, as a picker offers only these, instead of drawing blind and failing at the join.
+ * Draw only among options that join, or a roll keeps failing at the join. A picker offers only these too. Null when
+ * none can.
  * @param {Object[]} options - components for the slot
- * @param {{ before?: Object, after?: Object }} neighbours
+ * @param {{ before?: Object, after?: Object }} neighbors
  * @param {JoinRules} rules
  */
-export function selectJoinable(options, neighbours, rules, random) {
-    const joins = joinerOf(neighbours, rules);
+export function selectJoinable(options, neighbors, rules, random) {
+    const joins = joinerOf(neighbors, rules);
     for (let draw = 0; draw < QUICK_DRAWS && options.length; draw++) {
         const option = selectRandom(options, random);
         if (joins(option)) return option;
     }
-    return selectRandom(joinableOf(options, neighbours, rules), random);
+    return selectRandom(joinableOf(options, neighbors, rules), random);
 }
 
-// Chosen: remembered per list, rules and neighbours, as a roll that cannot join asks again on each of its retries
+// Cached because a roll that can't join retries, and each retry asks the same question.
 const joinable = new WeakMap();
-function joinableOf(options, neighbours, rules) {
+function joinableOf(options, neighbors, rules) {
     if (!joinable.has(options)) joinable.set(options, new WeakMap());
     const byRules = joinable.get(options);
     if (!byRules.has(rules)) byRules.set(rules, new Map());
-    const byNeighbours = byRules.get(rules);
-    const key = `${neighbours.before?.text ?? ""}|${neighbours.after?.text ?? ""}`;
-    if (!byNeighbours.has(key)) byNeighbours.set(key, options.filter(joinerOf(neighbours, rules)));
-    return byNeighbours.get(key);
+    const byNeighbors = byRules.get(rules);
+    const key = `${neighbors.before?.text}|${neighbors.after?.text}`;
+    if (!byNeighbors.has(key)) byNeighbors.set(key, options.filter(joinerOf(neighbors, rules)));
+    return byNeighbors.get(key);
 }
 
 /**
@@ -100,8 +95,8 @@ export function generateJoined(components, rules, orderLetters, spell) {
 }
 
 /**
- * `parts` with `choice` in the place of the component keyed `key`, joined again. An edit draws nothing: a joining
- * letter still needed is kept while it fits, else the first in the rules' order that completes a name.
+ * `parts` with `choice` in the place of the component keyed `key`, joined again. Draw nothing at random here: keep a
+ * joining letter while it's needed and fits, else take the first in the rules' order that completes a name.
  * @returns {{ text: string, parts: Object[] } | null}
  */
 export function generateComponentChange(parts, key, choice, rules, spell) {
@@ -118,9 +113,8 @@ export function generateComponentChange(parts, key, choice, rules, spell) {
 }
 
 /**
- * A built name's parts with `choice` in the place of the component keyed `key`, joined again (generateComponentChange)
- * and spelled as an edit: within the lineage's limits, every length kept.
- * @param {import("./spelling.js?v=4.7.0").SpellingRules} spelling
+ * generateComponentChange, spelled as an edit: within the lineage's limits, every length kept.
+ * @param {import("./spelling.js?v=4.7.1").SpellingRules} spelling
  * @returns {Object[] | null}
  */
 export function generateEditedName(parts, key, choice, rules, spelling) {

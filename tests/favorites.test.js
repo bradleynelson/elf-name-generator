@@ -18,12 +18,12 @@ import { SUBRACES } from "../js/core/species.js";
 import { readSpeciesData, stylesOf } from "./helpers/nameData.js";
 import { seededRandom } from "./helpers/random.js";
 import { drowSavedBy415, savedBy415 } from "./helpers/storedNames.js";
-import { isLockableWord } from "../js/core/nameStructure.js";
+import { isLockableWord } from "../js/core/nameParts.js";
 
 // Saved Names and history live only in this browser; saving must never lose existing names or break the page.
 const result = (name) => ({
     name,
-    sex: "neutral",
+    sex: "unisex",
     subrace: "moon-elf",
     parts: [{ key: "t0", role: "prefix", text: name, meaning: "Gift", section: "given", kind: "prefix" }]
 });
@@ -313,7 +313,7 @@ describe("records a page cannot render", () => {
         const made = SUBRACES.flatMap((subrace) =>
             stylesOf(subrace).flatMap((style) =>
                 Array.from({ length: 30 }, () =>
-                    generatorFor(subrace).generate({ subrace, style, expanded: style === "neutral", random })
+                    generatorFor(subrace).generate({ subrace, style, expanded: style === "unisex", random })
                 )
             )
         );

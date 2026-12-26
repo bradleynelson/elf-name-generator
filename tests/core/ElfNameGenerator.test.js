@@ -4,7 +4,8 @@ import { changeSurnameKind, otherSurnameKind } from "../helpers/results.js";
 import { ElfNameGenerator } from "../../js/core/ElfNameGenerator.js";
 import { ELF_LINEAGE_RULES } from "../../js/core/elfLineages.js";
 import { fixedRandom, seededRandom, sample } from "../helpers/random.js";
-import { getLocks, isSamePart } from "../../js/core/nameStructure.js";
+import { getLocks } from "../../js/core/nameEditing.js";
+import { isSamePart } from "../../js/core/nameParts.js";
 import { SPECIES } from "../../js/core/species.js";
 import { readTable } from "../../js/core/nameTables.js";
 import {
@@ -105,11 +106,11 @@ describe("ElfNameGenerator with the published tables", () => {
         expect(used.length).toBeGreaterThan(300);
     });
 
-    it("gives neutral names only suffixes the tables give both genders, with each part's own meaning", () => {
+    it("gives unisex names only suffixes the tables give both genders, with each part's own meaning", () => {
         // a spelling can appear in two rows (-ro is an alternate of -aro "Summer" and its own row "Walker")
         const shared = new Set(suffixes.filter(isShared).flatMap((s) => s.male.map((form) => `${form}=${s.meaning}`)));
         const meaningOf = new Map(prefixes.map((p) => [p.text, p.meaning]));
-        sample(elfGenerator(data), 300, { style: "neutral" }).forEach((r) => {
+        sample(elfGenerator(data), 300, { style: "unisex" }).forEach((r) => {
             tableParts(r, "suffix").forEach((p) => expect(shared.has(`${p.text}=${p.meaning}`)).toBe(true));
             tableParts(r, "prefix").forEach((p) => expect(meaningOf.get(p.text)).toBe(p.meaning));
         });
@@ -247,7 +248,7 @@ describe("ElfNameGenerator with the published tables", () => {
 
     it("offers in the picker only options that fit the rest of the name, and every one can be chosen", () => {
         const gen = elfGenerator(data);
-        sample(gen, 30, { style: "neutral" }).forEach((result) => {
+        sample(gen, 30, { style: "unisex" }).forEach((result) => {
             const key = result.parts.find((p) => p.role === "suffix").key;
             const options = gen.optionsFor(result, key);
             const shared = new Set(suffixes.filter(isShared).flatMap((s) => s.male));
@@ -256,7 +257,7 @@ describe("ElfNameGenerator with the published tables", () => {
             options.forEach((option) => {
                 expect(shared.has(option.text)).toBe(true);
                 const chosen = gen.generate({
-                    style: "neutral",
+                    style: "unisex",
                     locks: { ...locks, [key]: option },
                     random: seededRandom(1)
                 });
@@ -268,7 +269,8 @@ describe("ElfNameGenerator with the published tables", () => {
 
 describe("one elf generator per lineage, steered only by its description", () => {
     it("names no lineage in its code", () => {
-        const code = readFileSync("js/core/ElfNameGenerator.js", "utf8").toLowerCase();
+        const files = ["ElfNameGenerator", "TableSection", "elfSurnames"];
+        const code = files.map((file) => readFileSync(`js/core/${file}.js`, "utf8").toLowerCase()).join("\n");
         // "any" is an everyday word, so only its stored value is looked for
         const words = SPECIES.elf.lineages.flatMap((l) => [l.value, l.label]).filter((w) => w !== "any");
         for (const word of new Set(words)) expect(code, word).not.toMatch(new RegExp(`\\b${word}\\b`));
@@ -459,7 +461,7 @@ describe("ElfNameGenerator rolls under locks", () => {
         });
     });
 
-    it("still favours the commoner shapes among those that remain", () => {
+    it("still favors the commoner shapes among those that remain", () => {
         // not exactly 40/30/20: the length rules reject some shapes more often than others
         const results = rolls(lockOf(start(), "t0"), 3000);
         const share = (shape) => results.filter((r) => r.shape.join() === shape).length / results.length;
@@ -634,7 +636,7 @@ describe("ElfNameGenerator long names", () => {
     const gen = elfGenerator(data);
     const roll = (count, seed, locks = {}) => {
         const random = seededRandom(seed);
-        return Array.from({ length: count }, () => gen.generate({ style: "neutral", locks, random }));
+        return Array.from({ length: count }, () => gen.generate({ style: "unisex", locks, random }));
     };
     const longShare = (results) =>
         results.filter((r) => (firstWord(r).match(/[aeiouy]+/gi) || []).length >= 4).length / results.length;
@@ -1246,13 +1248,15 @@ describe("ElfNameGenerator composed family names and Wild Magic", () => {
             expect(splitFamilyParts({}).length).toBe(0);
         });
 
-        it("switches to a constructed surname that only a split ending completes, and only with Wild Magic", () => {
-            // "lr" joins cleanly, so the table builds only Alra and Alrara, both published houses: every table-only
-            // surname is refused
-            const houses = [family("Alra"), family("Alrara"), family("Moonwhisper"), family("Sunsong")];
-            const blocked = fixture({ familyNames: houses });
+        // "lr" joins cleanly, so with every name the table can build published as a house, only a split ending works
+        const blockedGenerator = (houses, tables = {}) => {
+            const blocked = fixture({ familyNames: houses.map((house) => family(house)), ...tables });
             const familySplit = { ...cutFamily, joins: [{ text: "lr", from: ["Moonwhisper"] }] };
-            const blockedGen = elfGenerator({ ...blocked, split: { ...blocked.split, family: familySplit } });
+            return elfGenerator({ ...blocked, split: { ...blocked.split, family: familySplit } });
+        };
+
+        it("switches to a constructed surname that only a split ending completes, and only with Wild Magic", () => {
+            const blockedGen = blockedGenerator(["Alra", "Alrara", "Moonwhisper", "Sunsong"]);
             const named = sample(blockedGen, 100).find((r) => part(r, "family"));
             const switchWith = (expanded) => ({ expanded, random: seededRandom(1) });
             expect(otherSurnameKind(blockedGen, named, new Set(), switchWith(false)).options).toEqual([]);
@@ -1282,11 +1286,9 @@ describe("ElfNameGenerator composed family names and Wild Magic", () => {
         });
 
         it("builds the surname from the prefix chosen when every draw fails", () => {
-            // as above, with two table prefixes; a draw at 0.9999 always takes the table ending, so the search builds it
-            const houses = ["Alra", "Alrara", "Elra", "Elrara", "Moonwhisper", "Sunsong"].map((h) => family(h));
-            const blocked = fixture({ familyNames: houses, prefixes: [{ text: "el" }, { text: "al" }] });
-            const familySplit = { ...cutFamily, joins: [{ text: "lr", from: ["Moonwhisper"] }] };
-            const blockedGen = elfGenerator({ ...blocked, split: { ...blocked.split, family: familySplit } });
+            // a draw at 0.9999 always takes the table ending, so the search has to build it
+            const houses = ["Alra", "Alrara", "Elra", "Elrara", "Moonwhisper", "Sunsong"];
+            const blockedGen = blockedGenerator(houses, { prefixes: [{ text: "el" }, { text: "al" }] });
             const named = sample(blockedGen, 100).find((r) => part(r, "family"));
             const lastEveryTime = { expanded: true, random: fixedRandom(0.9999) };
             const { options } = otherSurnameKind(blockedGen, named, new Set(), lastEveryTime);

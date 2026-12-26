@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { validateNameData } from "../../scripts/check-data.js";
 import { RULE_SETS } from "../../js/core/generators.js";
 import { SPECIES } from "../../js/core/species.js";
 import { countSyllables } from "../../js/core/spelling.js";
+import { readJson } from "../helpers/files.js";
 import { createCheckedGeneratorFor, readSpeciesData, stylesOf } from "../helpers/nameData.js";
 import { seededRandom } from "../helpers/random.js";
 
@@ -27,10 +29,10 @@ describe("every lineage's spelling limits are the measured range of its publishe
         return [ruleSets.map((ruleSet) => ruleSet.lineages[0]).join(", "), ruleSets[0].rules.spelling, ruleSets];
     });
 
-    it("covers every species that builds names", () => {
-        expect(new Set(limited.map((ruleSet) => ruleSet.species))).toEqual(
-            new Set(["elf", "dwarf", "orc", "dragonborn", "human"])
-        );
+    // drow have their own rule for length, Shou pair whole words and Bahamut joins list words freely
+    it("covers every lineage but the three whose built names have no such limits", () => {
+        const unlimited = RULE_SETS.filter((ruleSet) => !limited.includes(ruleSet)).map(({ lineages }) => lineages[0]);
+        expect(unlimited).toEqual(["drow", "shou", "bahamut"]);
     });
 
     it.each(groups)(
@@ -46,6 +48,40 @@ describe("every lineage's spelling limits are the measured range of its publishe
     );
 });
 
+describe("the data check refuses a file without what a lineage's generator needs", () => {
+    const needs = (list, text, what) => ({ list, isNeeded: (entry) => entry[what] === text, text });
+    const table = (type) => needs("tables", type, "type");
+    const word = (text) => needs("words", text, "text");
+
+    it.each([
+        ["elf", table("given"), ["high-elf", "sun-elf", "moon-elf", "wood-elf", "drow"]],
+        ["elf", table("house"), ["drow"]],
+        ["dwarf", table("given"), ["shield-dwarf", "gold-dwarf", "duergar"]],
+        ["dwarf", word("daul of"), ["shield-dwarf", "gold-dwarf"]],
+        ["dwarf", word("mac"), ["shield-dwarf"]],
+        ["dwarf", word("Than"), ["duergar"]],
+        ["human", word("yr"), ["calishite"]],
+        ["human", word("yn"), ["calishite"]],
+        ["human", word("el"), ["calishite"]],
+        ["human", word("al"), ["calishite"]],
+        ["dragonborn", word("ux"), ["bahamut"]]
+    ])("%s data without one of them, case %#", (species, { list, isNeeded, text }, lineages) => {
+        const [file] = SPECIES[species].dataFile.split("?");
+        const whole = readJson(file);
+        expect(validateNameData(file, whole)).toEqual([]);
+        const without = { ...whole, [list]: whole[list].filter((entry) => !isNeeded(entry)) };
+        const what = list === "tables" ? `a "${text}" table` : `the word "${text}"`;
+        expect(validateNameData(file, without)).toEqual(
+            lineages.map((lineage) => `${file}: ${list}: lineages ${lineage} need ${what}; found none`)
+        );
+    });
+
+    it("and asks no table or word of the orc data", () => {
+        const file = "data/orcNames.json";
+        expect(validateNameData(file, readJson(file))).toEqual([]);
+    });
+});
+
 // Sampling: per lineage, Wild Magic rolls from one seed, styles cycled; every word of each built first name is judged
 // as the spelling judges it. A rarer long name needs more rolls, so about 40 or more long built words are expected.
 const ROLLS = 3000;
@@ -55,7 +91,7 @@ const generatorFor = createCheckedGeneratorFor(data);
 
 describe("the long-name preference keeps long built names about as common as long published ones", () => {
     it.each([
-        ["surface elves", "high-elf", ["neutral", "feminine", "masculine"]],
+        ["surface elves", "high-elf", ["unisex", "feminine", "masculine"]],
         ["shield dwarves", "shield-dwarf", ["feminine", "masculine"], 4 * ROLLS],
         ["wild dwarves", "wild-dwarf", ["feminine", "masculine"], 4 * ROLLS],
         ["duergar", "duergar", ["feminine", "masculine"], 4 * ROLLS],

@@ -1,41 +1,40 @@
-import { selectRandom } from "./random.js?v=4.7.0";
-import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.0";
-import { hasTripleLetter } from "./spelling.js?v=4.7.0";
-import { SEX, UNISEX } from "./species.js?v=4.7.0";
+import { selectRandom } from "./random.js?v=4.7.1";
+import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.1";
+import { hasTripleLetter } from "./spelling.js?v=4.7.1";
+import { SEX } from "./species.js?v=4.7.1";
+import { generateWithPart, selectRollShape } from "./nameEditing.js?v=4.7.1";
 import {
     capitalize,
-    generateWithPart,
+    getComponentKeys,
     getSlotNumber,
+    isComponentSlot,
     KIND,
     SECTION,
-    selectRollShape,
     slotKey,
     structurePart
-} from "./nameStructure.js?v=4.7.0";
+} from "./nameParts.js?v=4.7.1";
 
 const SLOTS = "d";
 const UX = "ux";
 const UX_KEY = "ux";
-// Sourced: many dragonborn of Bahamut add ux, "platinum" (Races of the Dragon pp18-19). Chosen:
-// about 4 names in 5, the book's "many"
+// Sourced: many dragonborn of Bahamut add ux, "platinum" (Races of the Dragon pp18-19). Chosen: about 4 names in 5, for
+// the book's "many"
 const UX_SHARE = 0.8;
 // Inferred: the printed names take Word ux Word 3 times and Ux Word twice (Races of the Dragon, Rules Compendium p22)
 const WORD_UX_WORD_SHARE = 0.6;
 // Inferred: one name word of the printed names' 7 is two list words joined (Vythjhank: steel, hammer); the grammar
 // joins words (Races of the Dragon p146)
 const JOINED_SHARE = 1 / 7;
-// Chosen: the words a list word may not join into, as for every built word (spelling.js). Sourced: no length limit,
+// Chosen: don't join two words into a triple letter, as for every built word (spelling.js). Sourced: no length limit,
 // since the grammar joins words freely
 const joinsCleanly = (a, b) => !hasTripleLetter(a + b);
 
-// a name word is one list word, or two joined; either way its first word is lower case and capitalized where shown
 const SINGLE = [KIND.PREFIX];
 const JOINED = [KIND.PREFIX, KIND.SUFFIX];
 const NAME_WORDS = [
     [SINGLE, 1 - JOINED_SHARE],
     [JOINED, JOINED_SHARE]
 ];
-// every shape with its weight: Word ux Word, then Ux Word, then one word; each name word single or joined
 const SHAPES = [
     ...NAME_WORDS.flatMap(([first, a]) =>
         NAME_WORDS.map(([second, b]) => ({
@@ -47,30 +46,27 @@ const SHAPES = [
     ...NAME_WORDS.map(([word, a]) => ({ shape: word, weight: (1 - UX_SHARE) * a }))
 ];
 const ROLE = "Draconic word";
-const isWordSlot = (slot) => slot === KIND.PREFIX || slot === KIND.SUFFIX;
-const PART_KEYS = new Set([
-    UX_KEY,
-    ...SHAPES.flatMap(({ shape }) => shape.flatMap((slot, index) => (isWordSlot(slot) ? [slotKey(SLOTS, index)] : [])))
-]);
+const PART_KEYS = new Set([UX_KEY, ...SHAPES.flatMap(({ shape }) => getComponentKeys(shape, SLOTS))]);
 
 /**
- * Names of the dragonborn of Bahamut (a NameGenerator, generators.js): the new name taken at the Rite of Rebirth, a
- * Draconic word or phrase (Races of the Dragon p18), built here from the book's word list (p148). Each part is a list
- * word with its meaning.
+ * Names of the dragonborn of Bahamut (a NameGenerator, generators.js). Sourced: a new name taken at the Rite of
+ * Rebirth, a Draconic word or phrase (Races of the Dragon p18). We build it from the book's word list (p148).
  */
 export class BahamutNameGenerator {
-    /** The list words a data file must give this generator (the data check reads it). */
+    /** The data check reads this: a data file must give these list words. */
     static neededWords = [UX];
 
-    /** @param {import("./dragonbornLineages.js?v=4.7.0").DragonbornLineageRules} rules */
+    /** @param {import("./dragonbornLineages.js?v=4.7.1").DragonbornLineageRules} rules */
     constructor({ words }, rules) {
         this.rules = rules;
-        const listed = words.filter((w) => w.use === "draconic");
-        this.ux = listed.find((w) => w.text === UX);
-        const nameWords = listed.filter((w) => w !== this.ux);
-        // a word that names a sex suits only names of that sex, and so never a unisex one; one marked for both suits all
+        this.ux = words.find((w) => w.text === UX);
+        const nameWords = words.filter((w) => w !== this.ux);
+        // Keep a word that names a sex out of every other name, unisex ones too. One marked for both suits all.
         this.words = Object.fromEntries(
-            Object.values(SEX).map((sex) => [sex, nameWords.filter((w) => !w.sex || w.sex === sex || w.sex === UNISEX)])
+            Object.values(SEX).map((sex) => [
+                sex,
+                nameWords.filter((w) => !w.sex || w.sex === sex || w.sex === SEX.UNISEX)
+            ])
         );
         this.rolls = new LockedNameRolls(PART_KEYS, {
             names: "Dragonborn of Bahamut names",
@@ -79,7 +75,7 @@ export class BahamutNameGenerator {
         });
     }
 
-    // a locked word is kept as it is, so a saved name keeps a word the list has since respelled or dropped
+    // Keep a locked word as it is, or a saved name loses a word the list has since respelled or dropped.
     generate({ style, reshape = false, locks = {}, random = Math.random } = {}) {
         const keepsShape = !reshape && Boolean(locks.shape) && [...PART_KEYS].some((key) => locks[key]);
         const candidates = keepsShape ? [{ shape: locks.shape, weight: 1 }] : SHAPES;
@@ -87,7 +83,7 @@ export class BahamutNameGenerator {
         return this.rolls.generate(style, locks, (sex) => {
             const shape = selectRollShape(fitting, locks, SLOTS, random);
             const words = shape.map((slot, index) =>
-                isWordSlot(slot) ? (locks[slotKey(SLOTS, index)] ?? selectRandom(this.words[sex], random)) : slot
+                isComponentSlot(slot) ? (locks[slotKey(SLOTS, index)] ?? selectRandom(this.words[sex], random)) : slot
             );
             return this._assemble(shape, words, sex);
         });
@@ -95,9 +91,8 @@ export class BahamutNameGenerator {
 
     generatePartChange(result, key, choice) {
         return generateWithPart(result, key, choice, () => {
-            const words = result.shape.map((slot, index) => {
+            const words = result.shape.map((_slot, index) => {
                 const slotOf = slotKey(SLOTS, index);
-                if (!isWordSlot(slot)) return slot;
                 return key === slotOf ? choice : result.parts.find((p) => p.key === slotOf);
             });
             return this._assemble(result.shape, words, result.sex);
@@ -115,16 +110,18 @@ export class BahamutNameGenerator {
     }
 
     _candidatesFor(result, key) {
-        if (key === UX_KEY) return this.ux ? [this._uxPart(result.shape)] : [];
+        if (key === UX_KEY) return [this._uxPart(result.shape)];
         const index = getSlotNumber(key, SLOTS);
         if (index === undefined) return [];
         return this.words[result.sex].map((w) => wordPart(w, key, result.shape[index]));
     }
 
-    // null when a word is missing (none for the sex, or no ux in the list) or a joined word would break the spelling
-    // rule, so the roll is tried again
+    // Null has the roll tried again: a word is missing (none for the sex, or no ux in the list), or a joined word
+    // breaks the spelling rule.
     _assemble(shape, words, sex) {
-        const isMissing = shape.some((slot, index) => (slot === UX ? !this.ux : isWordSlot(slot) && !words[index]));
+        const isMissing = shape.some((slot, index) =>
+            slot === UX ? !this.ux : isComponentSlot(slot) && !words[index]
+        );
         if (isMissing) return null;
         const parts = shape.map((slot, index) => {
             if (slot === " ") return structurePart(" ", index);
@@ -146,7 +143,7 @@ export class BahamutNameGenerator {
 // Sourced: ux is written in lower case after a name word (Benesvelk ux Thurirl), capitalized when it opens the name
 // (Ux Caex), Races of the Dragon pp4-14
 const formatUx = (shape) => (shape[0] === UX ? capitalize(UX) : UX);
-// a shape keeps a locked ux where ux reads as it was locked, so it keeps its place: first, or after the first word
+// Only keep a shape where a locked ux still reads the same, so ux stays put: first, or after the first word.
 const keepsUx = (shape, locked) => !locked || (shape.includes(UX) && formatUx(shape) === locked.text);
 
 const wordPart = (word, key, kind) => ({

@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { OrcNameGenerator } from "../../js/core/OrcNameGenerator.js";
 import { ORC_LINEAGE_RULES } from "../../js/core/orcLineages.js";
 import { createGeneratorFor } from "../../js/core/generators.js";
-import { getLocks, METHOD, NAME_STRUCTURE_CONTROL, SECTION } from "../../js/core/nameStructure.js";
+import { getLocks, NAME_STRUCTURE_CONTROL } from "../../js/core/nameEditing.js";
+import { METHOD, SECTION } from "../../js/core/nameParts.js";
 import {
     cutFrom,
     cutWithAnUnjoinableEnding,
     cutWithTooLongOpenings,
-    expectPublishedFirstNames,
+    expectFirstNames,
     firstNamePoolsByStyle,
     publishedName,
     readLineageData,
@@ -62,7 +63,7 @@ const A_SURNAME = 0.6;
 
 describe("first names by the requested sex", () => {
     it.each(STYLES)("%s: only published names recorded with that sex, by default", (style) =>
-        expectPublishedFirstNames(sampleOf({ style }), POOLS[style], firstName)
+        expectFirstNames(sampleOf({ style }), POOLS[style], firstName)
     );
 
     it("offers every published name of the sex in the picker, none filtered by the built-name limits", () => {
@@ -612,7 +613,7 @@ describe("locks and pickers", () => {
     it("changes one part from its picker and keeps the others", () => {
         const gen = orcGenerator(SMALL);
         const named = gen.generate({ style: "masculine", random: fixedRandom(0, A_SURNAME) });
-        const [agar] = gen.optionsFor({ ...named, sex: "neutral" }, "given"); // as a name saved as unisex
+        const [agar] = gen.optionsFor({ ...named, sex: "unisex" }, "given"); // as a name saved as unisex
         expect(agar.text).toBe("Agar");
         expect(gen.generatePartChange(named, "given", agar).name).toBe("Agar Dummik");
     });
@@ -638,7 +639,9 @@ describe("contradictory inputs and empty pools", () => {
     it("refuses a lock of a part orc names do not have", () => {
         const gen = orcGenerator(SMALL);
         const clan = { key: "clan", role: "clan name", text: "Ironfist" };
-        expect(() => gen.generate({ style: "masculine", locks: { clan }, random: seededRandom(1) })).toThrow(/Unlock/);
+        expect(() => gen.generate({ style: "masculine", locks: { clan }, random: seededRandom(1) })).toThrow(
+            "Orc names have no such part. Unlock it."
+        );
     });
 
     it("offers no choices or tabs for a part it does not hold or one with no picker", () => {

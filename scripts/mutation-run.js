@@ -10,7 +10,7 @@ const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const REPORT = path.join(repositoryRoot, "reports", "mutation", "mutation.json");
 const RERUN_REPORT = "reports/mutation/mutation.rerun.json";
 const RERUN = new Set(["Timeout", "RuntimeError"]);
-// Chosen: ten minutes per mutant and two per test, so a slow test finishes; a mutant that really loops still ends.
+// Long enough for a slow test to finish, but an endless loop still gets stopped.
 const RERUN_TIMEOUT_MS = 600000;
 const RERUN_TEST_TIMEOUT_MS = 120000;
 

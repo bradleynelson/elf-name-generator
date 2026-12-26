@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DragonbornNameGenerator } from "../../js/core/DragonbornNameGenerator.js";
 import { DRAGONBORN_LINEAGE_RULES } from "../../js/core/dragonbornLineages.js";
 import { createGeneratorFor } from "../../js/core/generators.js";
-import { getLocks, METHOD, SECTION } from "../../js/core/nameStructure.js";
+import { getLocks } from "../../js/core/nameEditing.js";
+import { METHOD, SECTION } from "../../js/core/nameParts.js";
 import { getLineage } from "../../js/core/species.js";
 import { validateSpelling } from "../../js/core/spelling.js";
 import {
-    expectPublishedFirstNames,
+    expectFirstNames,
     firstNamePoolsByStyle,
     publishedName,
     readLineageData,
@@ -78,7 +79,7 @@ describe("a dragonborn name: clan name first, then the personal name", () => {
 
 describe("first names by the requested sex", () => {
     it.each(STYLES)("%s: only published names of that sex, by default", (style) =>
-        expectPublishedFirstNames(sampleOf({ style }), POOLS[style], (result) => firstNameParts(result)[0])
+        expectFirstNames(sampleOf({ style }), POOLS[style], (result) => firstNameParts(result)[0])
     );
 
     it("says the published names are few for each sex, so repeats are expected", () => {
@@ -100,6 +101,12 @@ describe("with Wild Magic", () => {
             expect(parts.map((p) => p.method)).toEqual([METHOD.SPLIT, METHOD.SPLIT]);
             expect(validateSpelling(firstNameText(result).toLowerCase(), spelling), result.name).toBe(true);
         }
+    });
+
+    it.each(STYLES)("%s: draws whole only published first names, never a clan", (style) => {
+        const given = new Set(data.names.filter((n) => n.type === "given").map((n) => n.text));
+        const whole = sampleOf({ style, expanded: true }).filter((r) => !r.shape);
+        for (const result of whole) expect(given.has(firstNameText(result)), result.name).toBe(true);
     });
 
     it("never derives a female name from a male one (that rule is the orcs')", () => {
@@ -193,11 +200,18 @@ describe("changing and keeping parts", () => {
 
     it("refuses a lock on a part dragonborn names do not have", () => {
         const locks = { surname: { key: "surname", text: "Dummik" } };
-        expect(() => gen.generate({ style: "feminine", locks, random: seededRandom(1) })).toThrow(/no such part/);
+        expect(() => gen.generate({ style: "feminine", locks, random: seededRandom(1) })).toThrow(
+            "Dragonborn names have no such part"
+        );
+    });
+
+    it("offers no choices for a part it does not hold or one with no picker", () => {
+        for (const key of ["nothing", "s1"]) expect(gen.optionsFor(result, key), key).toEqual([]);
     });
 
     it("has no + or - controls: every dragonborn name has its clan", () => {
         expect(gen.getStructureControls(result)).toEqual([]);
+        expect(gen.generateStructureChange(result, "optional")).toBeNull();
     });
 });
 
@@ -210,7 +224,9 @@ describe("a small made-up set", () => {
 
     it("fails plainly when there is no clan to draw", () => {
         const gen = dragonborn([male("Arjhan")]);
-        expect(() => gen.generate({ style: "masculine", random: seededRandom(2) })).toThrow(/Could not make/);
+        expect(() => gen.generate({ style: "masculine", random: seededRandom(2) })).toThrow(
+            "Could not make a dragonborn name"
+        );
     });
 
     it("fails plainly when no first name has the requested sex", () => {

@@ -32,7 +32,7 @@ describe("generatorFor", () => {
     it("gives drow an elf generator of its own, built with its description and its own share of the data", () => {
         expect(generatorFor("drow")).toBeInstanceOf(ElfNameGenerator);
         expect(generatorFor("drow").rules).toBe(ELF_LINEAGE_RULES.drow);
-        expect(generatorFor("drow").tables).not.toBe(generatorFor("high-elf").tables);
+        expect(generatorFor("drow").firstName.tables).not.toBe(generatorFor("high-elf").firstName.tables);
     });
 
     it("has a generator for every lineage the app offers", () => {

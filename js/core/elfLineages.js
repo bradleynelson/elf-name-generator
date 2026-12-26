@@ -1,8 +1,8 @@
-// What makes each elf lineage's names differ, as data the elf generators read in place of knowing the lineage.
-// Which records a lineage gets is its rule set's `reads` in generators.js, not repeated here.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.7.0";
-import { DROW, SEX } from "./species.js?v=4.7.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
+// Lineage differences go here as data, so the generator never has to ask which lineage it's building. Which records a
+// lineage gets is its rule set's `reads` in generators.js.
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.7.1";
+import { DROW, SEX } from "./species.js?v=4.7.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.1";
 
 /**
  * @typedef {Object} ElfLineageRules
@@ -16,7 +16,7 @@ import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
  *   second the long one for the structure controls
  * @property {number} compoundShape - the index of the shape the compound-name control adds or removes
  * @property {Object<string, SlotRules>} slots - how a prefix and a suffix slot read the first-name table
- * @property {import("./spelling.js?v=4.7.0").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
+ * @property {import("./spelling.js?v=4.7.1").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
  *   chance by sex
  * @property {boolean} [judgesWholeName] - true: a name is long when any of its words is (one keep chance per name);
  *   left out, each word is judged by its part after an apostrophe
@@ -36,8 +36,8 @@ import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
  *   female one
  */
 
-// Inferred: with this chance a roll keeps a long word (10 letters or 4 syllables, Chosen), so long built words are
-// about as common as long published ones, 11% (tuned on 6,000 rolls, 2026-12-03; applied per word)
+// Inferred: a roll keeps a long word (10 letters or 4 syllables, Chosen) with this chance, so long built words are
+// about as common as long published ones, 11%. Apply it per word
 const SURFACE_LONG_KEEP = 0.1;
 // Sourced: the elven name tables of Races of the Wild (3.5e, pp30-31), a reprint of "By Any Other Name" (Dragon #251)
 /** @type {Omit<ElfLineageRules, "lineage">} */
@@ -57,8 +57,8 @@ const SURFACE = {
     compoundShape: 2,
     // Sourced: the tables give "alternate spellings" and print paired meanings male first ("Lord/Lady")
     slots: { prefix: {}, suffix: { sexed: true, drawsSpelling: true, splitsPairedMeaning: true } },
-    // Inferred: published first names run from 2 to 13 letters and 1 to 5 syllables (1,933 names, measured
-    // 2026-12-24), about 7% with four or more; a built name may be anything they are
+    // Inferred: published first names run from 2 to 13 letters and 1 to 5 syllables (1,933 names), about 7%
+    // with four or more; a built name may be anything they are
     spelling: {
         minLetters: 2,
         maxLetters: 13,
@@ -66,7 +66,7 @@ const SURFACE = {
         maxSyllables: 5,
         longSyllables: 4,
         longLetters: 10,
-        longKeep: { [SEX.FEMALE]: SURFACE_LONG_KEEP, [SEX.MALE]: SURFACE_LONG_KEEP, [SEX.NEUTRAL]: SURFACE_LONG_KEEP }
+        longKeep: { [SEX.FEMALE]: SURFACE_LONG_KEEP, [SEX.MALE]: SURFACE_LONG_KEEP, [SEX.UNISEX]: SURFACE_LONG_KEEP }
     },
     // Sourced (Dragon #251): a join that sounds wrong may "add an a, e, i, l, r, s, sh, or an apostrophe". Chosen: only
     // where the consonants never meet in a published elf name; apostrophes come only from the apostrophe shape.
@@ -100,7 +100,7 @@ export const ELF_LINEAGE_RULES = {
         slots: { prefix: { sexed: true }, suffix: { sexed: true } },
         // Inferred: published male names are shorter (4+ syllables: 4% male, 14% female). Chosen: keep long results
         // with these probabilities, a preference that applies to every roll, with or without locks.
-        spelling: { longSyllables: 4, longKeep: { [SEX.MALE]: 0.15, [SEX.FEMALE]: 0.2, [SEX.NEUTRAL]: 0.2 } },
+        spelling: { longSyllables: 4, longKeep: { [SEX.MALE]: 0.15, [SEX.FEMALE]: 0.2, [SEX.UNISEX]: 0.2 } },
         judgesWholeName: true,
         // Sourced: "Rarely, a female drow might take part of a purely masculine name"; a male with a feminine
         // component would be a rogue (Dragon #267). Chosen: rate of the female exception.

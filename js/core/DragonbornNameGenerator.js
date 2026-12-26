@@ -1,8 +1,9 @@
-import { GIVEN_KEY, PublishedFirstNames } from "./PublishedFirstNames.js?v=4.7.0";
-import { selectRandom } from "./random.js?v=4.7.0";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.7.0";
-import { generateWithPart, givenPartsOf, publishedNamePart, SECTION, structurePart } from "./nameStructure.js?v=4.7.0";
+import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.7.1";
+import { selectRandom } from "./random.js?v=4.7.1";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.7.1";
+import { generateWithPart } from "./nameEditing.js?v=4.7.1";
+import { givenPartsOf, publishedNamePart, SECTION, structurePart } from "./nameParts.js?v=4.7.1";
 
 const CLAN_KEY = "clan";
 
@@ -11,13 +12,12 @@ const CLAN_KEY = "clan";
  * the clan name comes first, as a mark of honor (Player's Handbook 5e p33).
  */
 export class DragonbornNameGenerator {
-    /** Whether the published names for this style are few enough that they repeat often. */
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./dragonbornLineages.js?v=4.7.0").DragonbornLineageRules} rules */
+    /** @param {import("./dragonbornLineages.js?v=4.7.1").DragonbornLineageRules} rules */
     constructor({ names, split, sources }, rules) {
         this.rules = rules;
-        this.firstNames = new PublishedFirstNames({ names, split, sources }, rules.spelling);
+        this.firstNames = new FirstNames({ names, split, sources }, rules);
         this.clans = names.filter((n) => n.type === NAME_TYPE.FAMILY).map(publishedClan);
         this.rolls = new LockedNameRolls(new Set([...this.firstNames.keys, CLAN_KEY]), {
             names: "Dragonborn names",
@@ -37,9 +37,8 @@ export class DragonbornNameGenerator {
         return generateWithPart(result, key, choice, () => {
             const sections = dragonbornPartsOf(result);
             if (key === CLAN_KEY) return this._assemble({ ...sections, clan: choice });
-            if (key === GIVEN_KEY) return this._assemble({ ...sections, given: [choice] });
-            const built = this.firstNames.generateEdit(sections.given, key, choice);
-            return built && this._assemble({ ...sections, given: built });
+            const given = this.firstNames.generateChange(sections.given, key, choice);
+            return given && this._assemble({ ...sections, given });
         });
     }
 
@@ -48,11 +47,11 @@ export class DragonbornNameGenerator {
     getPartTabs = getFirstNamePartTabs;
 
     generateKindChange(result, key, choice, { random = Math.random } = {}) {
-        const given = this.firstNames.generateOfKind(result.sex, choice, random);
+        const given = this.firstNames.generateOfKind(result.sex, choice, { random });
         return given && this._assemble({ ...dragonbornPartsOf(result), given });
     }
 
-    // every dragonborn name has its clan, so nothing is added or taken away
+    // Offer no + / -: every dragonborn name has its clan, so there's nothing to add or take away.
     getStructureControls() {
         return [];
     }
@@ -64,7 +63,7 @@ export class DragonbornNameGenerator {
     _candidatesFor(result, key, options) {
         if (key === CLAN_KEY) return this.clans;
         if (key === GIVEN_KEY) return this.firstNames.getPublishedChoices(result, options);
-        return this.firstNames.isBuiltKey(key) ? this.firstNames.getSlotCandidates(result, key) : [];
+        return this.firstNames.getSlotCandidates(result, key);
     }
 
     _assemble({ clan, given, sex }) {
@@ -80,7 +79,7 @@ export class DragonbornNameGenerator {
 }
 
 const dragonbornPartsOf = (result) => ({
-    clan: result.parts.find((p) => p.key === CLAN_KEY),
+    clan: result.parts[0],
     given: givenPartsOf(result),
     sex: result.sex
 });

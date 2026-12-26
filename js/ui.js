@@ -1,4 +1,5 @@
-// Rendering only; text is always set with textContent. Reads a part's `section` and `kind`, never species rules.
+// Rendering only. Set text with textContent, and read a part's `section` and `kind`, never species rules.
+import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.7.1";
 import {
     capitalize,
     formatPartLabel,
@@ -10,11 +11,10 @@ import {
     isSurnamePart,
     KIND,
     METHOD,
-    NAME_STRUCTURE_CONTROL,
     SECTION,
     surnameStart
-} from "./core/nameStructure.js?v=4.7.0";
-import { getLineage } from "./core/species.js?v=4.7.0";
+} from "./core/nameParts.js?v=4.7.1";
+import { getLineage } from "./core/species.js?v=4.7.1";
 import {
     $,
     button,
@@ -24,9 +24,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.7.0";
-import { announce } from "./messages.js?v=4.7.0";
-import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.7.0";
+} from "./dom.js?v=4.7.1";
+import { announce } from "./messages.js?v=4.7.1";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.7.1";
 
 function displayTexts(parts) {
     let wordStart = true;
@@ -37,7 +37,8 @@ function displayTexts(parts) {
             return " ";
         }
         if (index === start) wordStart = true;
-        // table and split components are lower case; whole names and phrase words are shown as printed ("the Younger")
+        // Capitalize only table and split components. Whole names and phrase words are shown as printed ("the
+        // Younger").
         const text = wordStart && isSlotComponent(part) ? capitalize(part.text) : part.text;
         wordStart = false;
         return text;
@@ -47,7 +48,7 @@ function displayTexts(parts) {
 // "Infested, plague" -> "Infested": the first gloss of each part
 const firstGloss = (meaning) => meaning.split(", ")[0];
 
-// `whole` is shown over the word (a built house's phrase, a particle), `byPart` over each component or name, centered on its letters
+// `whole` goes over the word (a built house's phrase, a particle), `byPart` over each component or name.
 function wordMeaning(parts) {
     const phrase = parts.find((p) => p.wordMeaning);
     if (phrase) return { whole: { text: phrase.wordMeaning } };
@@ -63,11 +64,12 @@ function knownMeaningOf(part) {
 }
 
 /**
+ * Draws a result on the name card.
  * @param {Object} result - generator result
  * @param {Set<string>} locked - keys of locked parts
- * @param {{ onToggleLock: Function, onChoose: Function, structure?: { controls: Object[], onChange: Function } }} handlers
- *   - onChoose opens the picker for a part; `structure` gives the controls the generator offers now (getStructureControls)
- *   and the function called with the one pressed, shown as + / - beside the words they change
+ * @param {{ onToggleLock: Function, onChoose: Function, structure?: { controls: Object[], onChange: Function } }}
+ *   handlers - onChoose opens the picker for a part; `structure` gives the controls the generator offers now
+ *   (getStructureControls) and the function called with the one pressed
  */
 export function renderResult(result, locked, handlers) {
     renderNameText(result);
@@ -76,7 +78,6 @@ export function renderResult(result, locked, handlers) {
     renderSources(result);
 }
 
-// a built first name that matches a published one, or a whole published first name
 const publishedSourcesOf = (result) =>
     result.published?.sources ??
     result.parts.find((p) => p.section === SECTION.GIVEN && p.method === METHOD.PUBLISHED)?.sources;
@@ -88,7 +89,7 @@ function renderNameText(result) {
     $("nameText").textContent = sources ? `${result.name}, ${matchNote}` : result.name;
 }
 
-// word by word, so narrow screens wrap between words; a missing compound name shows as an empty slot
+// Draw word by word, so narrow screens wrap between words. A missing compound name shows as an empty slot.
 function renderWords(result, locked, handlers) {
     const texts = displayTexts(result.parts);
     const { controls = [], onChange } = handlers.structure || {};
@@ -98,16 +99,17 @@ function renderWords(result, locked, handlers) {
     const isCompoundMissing = steps.get(COMPOUND_NAME)?.on === false;
     const words = groupWords(result.parts);
     const leadIn = leadInOf(words, result.parts);
-    let givenWords = 0;
+    const isSurnameWord = (indexes) => isSurnamePart(result.parts[indexes[0]]);
+    const givenWords = words.filter((indexes) => !isSurnameWord(indexes));
     const elements = words.flatMap((indexes, index) => {
-        const isSurname = isSurnamePart(result.parts[indexes[0]]);
-        const control = controlOfWord(isSurname, isSurname ? null : givenWords++);
-        // an optional part's + / - closes the last word, since the part is added at the end of the name
+        const isSurname = isSurnameWord(indexes);
+        const control = controlOfWord(isSurname, givenWords.indexOf(indexes));
+        // An optional part goes at the end of the name, so put its + / - after the last word.
         const after = [
             ...(control === COMPOUND_NAME && isCompoundMissing ? [] : stepFor(control)),
             ...(index === words.length - 1 ? stepFor(OPTIONAL_PART) : [])
         ];
-        // an optional part before the surname is added, and then taken away, in front of it, wrapping with it
+        // An optional part before the surname goes in front of it, so put its + / - there, wrapping with it.
         const before = index === leadIn ? stepFor(OPTIONAL_PART_BEFORE_FAMILY) : [];
         const shown = indexes.map((i) => ({ part: result.parts[i], text: texts[i] }));
         const word = renderWord(shown, { before, after }, { locked, handlers });
@@ -117,18 +119,18 @@ function renderWords(result, locked, handlers) {
     $("nameDials").replaceChildren(...groupTail(elements, tailStart));
 }
 
-// where the surname starts for the reader: its word, or the particles just before it ("mac" in "mac Hilda")
+// To the reader, the surname starts at the particles just before it ("mac" in "mac Hilda").
 function leadInOf(words, parts) {
     let start = words.findIndex((indexes) => isSurnamePart(parts[indexes[0]]));
     while (start > 1 && words[start - 1].every((i) => parts[i].kind === KIND.JOINT)) start--;
     return start;
 }
 
-// a first name's or surname's word; the words after the last of them are a phrase ("of Citadel Adbar")
+// The words after the last of these are a phrase ("of Citadel Adbar").
 const isNamedWord = (parts) => (indexes) =>
     isSurnamePart(parts[indexes[0]]) || parts[indexes[0]].section === SECTION.GIVEN;
 
-/** The word elements, with the words from `tailStart` on (a phrase), if any, held together so they wrap as one. */
+/** Hold a phrase's words (from `tailStart` on) together, so they wrap as one. */
 function groupTail(elements, tailStart) {
     const wordAt = elements.filter((e) => e.classList.contains("name-word"));
     if (tailStart >= wordAt.length) return elements;
@@ -143,7 +145,6 @@ function controlOfWord(isSurname, givenWordIndex) {
     return givenWordIndex === 0 ? NAME_STRUCTURE_CONTROL.FIRST_NAME : NAME_STRUCTURE_CONTROL.COMPOUND_NAME;
 }
 
-/** One word: its meaning above, then its parts with their own meanings, between the + / - buttons it carries. */
 function renderWord(shown, steps, { locked, handlers }) {
     const { whole, byPart } = wordMeaning(shown.map(({ part }) => part));
     const parts = shown.map(({ part, text }) => {
@@ -158,7 +159,7 @@ function renderWord(shown, steps, { locked, handlers }) {
     return word;
 }
 
-/** A word's letters under their one caption, apart from its + / -, which would pull the caption off center. */
+/** Keep the + / - out of here: they'd pull the caption off center. */
 function renderCaptioned(meaning, parts) {
     const letters = element("span", "name-word-letters");
     letters.append(...parts);
@@ -173,8 +174,8 @@ function renderMeaning(className, segment) {
     return caption;
 }
 
-// The script fonts draw accented letters and punctuation (apostrophes, hyphens, commas, full stops) as an empty box,
-// so the transcription writes the plain letter and leaves punctuation out.
+// The script fonts draw accented letters and punctuation (apostrophes, hyphens, commas, full stops) as an empty box, so
+// write the plain letter and leave punctuation out.
 const scriptText = (name) =>
     name
         .normalize("NFD")
@@ -200,7 +201,7 @@ function renderPart(part, text, isLocked, { onToggleLock, onChoose }, meaning) {
         return wrapper;
     };
     if (part.kind === KIND.JOINT) {
-        const joint = element("span", `name-part-joint name-part-${part.role.replace(" ", "-")}`, text);
+        const joint = element("span", `name-part-joint name-part-${part.role.replaceAll(" ", "-")}`, text);
         return isLockableWord(part) ? lockable(`word “${text}”`, joint) : joint;
     }
     const label = formatPartLabel(part);
@@ -215,15 +216,14 @@ function renderLock(label, isLocked, onToggle) {
     return lock;
 }
 
-// the controls that add a whole word, whose + shows as an empty slot where the word would go; a + beside a word adds
-// a component to that word
+// These add a whole word, so their + shows as an empty slot where it would go. Any other + adds a component to its
+// word.
 const ADDS_A_WORD = new Set([
     NAME_STRUCTURE_CONTROL.COMPOUND_NAME,
     NAME_STRUCTURE_CONTROL.OPTIONAL_PART_BEFORE_FAMILY,
     NAME_STRUCTURE_CONTROL.OPTIONAL_PART
 ]);
 
-/** A + (the change is off now) or - (it is on) button for a structure control. */
 function renderStep({ control, on, addLabel, removeLabel }, onChange) {
     const step = iconButton(
         `name-structure-step${ADDS_A_WORD.has(control) && !on ? " is-slot" : ""}`,
@@ -239,39 +239,38 @@ export function focusStructure(control) {
     $("nameDials").querySelector(`[data-control="${control}"]`)?.focus();
 }
 
-/** After a redraw, which replaces the part's buttons. */
+/** Call after a redraw, which replaces the part's buttons. */
 export function focusPart(key, control) {
     $("nameDials").querySelector(`[data-key="${key}"] .name-part-${control}`)?.focus();
 }
 
-/** The species picker's options, in the species description's order. */
 export const renderSpeciesPicker = (species) => renderOptions($("pickerSpecies"), species);
 
 /**
- * The pickers and Wild Magic as the settings say; the lineage list is redrawn only when it changes.
- * @param {{ speciesName: string, lineages: { value: string, label: string, retired?: boolean }[], styles: string[], subrace: string,
- *   style: string, expanded: boolean, hasWildMagic: boolean, settingsNote: string }} settings - `lineages` in the
- *   species description's order; `hasWildMagic` false switches Wild Magic off; an empty `settingsNote` hides it
+ * Redraws the lineage list only when it changes.
+ * @param {{ speciesName: string, lineages: { value: string, label: string, retired?: boolean }[], styles: string[],
+ *   subrace: string, style: string, expanded: boolean, hasWildMagic: boolean, settingsNote: string }} settings -
+ *   `lineages` in the species description's order; `hasWildMagic` false switches Wild Magic off; an empty
+ *   `settingsNote` hides it
  */
 export function renderPickers({ speciesName, lineages, styles, subrace, style, expanded, hasWildMagic, settingsNote }) {
     const lineagePicker = $("pickerLineage");
     const shown = [...lineagePicker.options].map((option) => option.value);
     if (shown.join() !== lineages.map((lineage) => lineage.value).join()) renderOptions(lineagePicker, lineages);
-    // one lineage is no choice: the sentence ends after the species
+    // One lineage is no choice, so end the sentence after the species.
     lineagePicker.closest(".name-picker-group").toggleAttribute("data-no-choice", lineages.length < 2);
     renderSexChoices(styles);
     $("pickerSpecies").value = speciesName;
     lineagePicker.value = subrace;
     $("pickerSex").value = style;
-    // Wild Magic switched off shows unpressed, whatever was saved
+    // Show Wild Magic unpressed while it's switched off, whatever was saved.
     $("expandedToggle").setAttribute("aria-pressed", String(expanded && hasWildMagic));
     switchOff($("expandedToggle"), !hasWildMagic);
-    // switched off, the note above it says why
+    // While it's switched off, the note above it says why.
     $("expandedToggle").setAttribute("aria-describedby", hasWildMagic ? "expandedHint" : "settingsNote expandedHint");
     renderNote($("settingsNote"), settingsNote);
 }
 
-// only the genders the lineage offers, and the shown name's own
 function renderSexChoices(styles) {
     for (const option of $("pickerSex").options) {
         const isOffered = styles.includes(option.value);
@@ -280,7 +279,6 @@ function renderSexChoices(styles) {
     }
 }
 
-/** A line under the name about the lineage (wild dwarves: why there is no clan name); hidden when there is none. */
 export const renderLineageNote = (text) => renderNote($("lineageNote"), text);
 
 function renderNote(node, text) {
@@ -299,29 +297,24 @@ function renderOptions(select, options) {
     );
 }
 
-/**
- * The name card's bookmark; pressing it again removes the saved name. While it is switched off it says Full.
- * @param {{ isSaved: boolean, isFull: boolean }} state
- */
 export function renderSaved({ isSaved, isFull }) {
     const save = $("saveButton");
     const isOff = renderBookmark(save, { isSaved, isFull, label: "Save name" });
-    // says Full for as long as it is off, not only on hover
+    // Say Full for as long as it's off, not only on hover.
     save.toggleAttribute("data-labeled", isOff);
 }
 
 const CONFIRM_MS = 1500;
 const confirming = new WeakMap();
 
-/** Briefly says what a button did ("Copied", "Saved") above it; an icon button also shows another icon if given. */
 export function renderButtonConfirmation(node, word, iconName) {
-    // one word at a time per group of buttons, where they would overlap on a narrow card
+    // Show one word at a time per group of buttons, or they overlap on a narrow card.
     node.parentElement.querySelectorAll("[data-confirming]").forEach(endConfirmation);
     const use = node.querySelector("use");
     const restingIcon = use?.getAttribute("href");
     buttonWord(node).textContent = word;
     use?.setAttribute("href", iconName ? `#icon-${iconName}` : restingIcon);
-    // the countdown line (style.css) runs for the same time as the word's timer; the layout read restarts it
+    // Run the countdown line (style.css) for the same time as the word's timer. The layout read restarts it.
     borderLine(node);
     node.style.setProperty("--confirm-ms", `${CONFIRM_MS}ms`);
     node.getBoundingClientRect();
@@ -332,20 +325,17 @@ export function renderButtonConfirmation(node, word, iconName) {
 const GLINT_MS = 600;
 const glinting = new WeakMap();
 
-/** Confirms on a name card button ("copyButton", "saveButton") and glints the card's name. */
 export function renderCardConfirmation(buttonId, word, iconName) {
     renderButtonConfirmation($(buttonId), word, iconName);
     renderGlint($("nameDials"));
 }
 
-/** Confirms on any other button, such as a Copy all. */
 export const renderConfirmation = (buttonId, word, iconName) => renderButtonConfirmation($(buttonId), word, iconName);
 
-/** Glints a name or a heading (style.css) once, for `duration` ms; again starts over. */
 export function renderGlint(node, duration = GLINT_MS) {
     clearTimeout(glinting.get(node));
     node.removeAttribute("data-glinting");
-    // the layout read restarts the animation
+    // Read the layout, or the animation won't start again.
     node.getBoundingClientRect();
     node.toggleAttribute("data-glinting", true);
     glinting.set(
@@ -360,20 +350,20 @@ function endGlint(node) {
     node.removeAttribute("data-glinting");
 }
 
-/** Ends the name card's confirmations, which were about the name it showed before. */
+/** Call when the card shows another name: its confirmations were about the last one. */
 export function endCardConfirmations() {
     $("saveButton").parentElement.querySelectorAll("[data-confirming]").forEach(endConfirmation);
     endGlint($("nameDials"));
 }
 
-/** The countdown line: a stroke round the button's border, drawn by style.css while it is confirming. */
+/** style.css draws this stroke round the button's border while it is confirming. */
 function borderLine(node) {
     if (node.querySelector(".button-countdown")) return;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "button-countdown");
     svg.setAttribute("aria-hidden", "true");
     const outline = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    // path length 100 makes the dashes percentages of the border, whatever the button's size
+    // Keep the path length at 100, so the dashes are percentages of the border whatever the button's size.
     outline.setAttribute("pathLength", "100");
     svg.append(outline);
     node.append(svg);
@@ -389,7 +379,7 @@ function endConfirmation(node) {
     confirming.delete(node);
 }
 
-/** Brings a section's heading to the top of the screen and focuses it; focus alone stops once the heading shows. */
+/** Scroll as well as focus: focus alone stops once the heading shows. */
 export function goToSection(headingId) {
     const heading = $(headingId);
     heading.scrollIntoView({ block: "start" });
@@ -397,8 +387,8 @@ export function goToSection(headingId) {
 }
 
 /**
- * Opens the sorted options for one part, with the current one marked. A part of several kinds has a list per kind,
- * switched by toggle buttons (aria-pressed rather than an ARIA tab widget, so no arrow-key handling).
+ * Opens the sorted options for one part, a list per kind. Keep the kinds as toggle buttons (aria-pressed), not an ARIA
+ * tab widget, so they need no arrow-key handling.
  * @param {{ kind?: string, label?: string, options: Object[], onPick: Function, isCurrent?: boolean }[]} tabs - parts
  *   from the generator; the tab marked `isCurrent` is the part's current kind and is shown first
  * @param {Part} currentPart - marked in its own tab by isSamePart, since two entries can share a spelling
@@ -406,7 +396,7 @@ export function goToSection(headingId) {
 export function openPartPicker(tabs, currentPart) {
     const dialog = $("partPicker");
     const showTab = (tab) => {
-        // the title names what the list holds (a whole family name, or a prefix), so it follows the tab
+        // Name what the list holds (a whole family name, or a prefix), so the title follows the tab.
         $("partPickerTitle").textContent = `Choose the ${formatPartLabel(tab.options[0])}`;
         $("partPickerTabs")
             .querySelectorAll(".part-picker-tab")
@@ -428,7 +418,7 @@ export function openPartPicker(tabs, currentPart) {
         });
         $("partPickerList").replaceChildren(...items);
     };
-    // a closed dialog has no layout to scroll, so the first reveal waits for showModal
+    // A closed dialog has no layout to scroll, so wait for showModal before the first reveal.
     const revealCurrent = () => dialog.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
     const tabBar = $("partPickerTabs");
     tabBar.hidden = tabs.length < 2;
@@ -451,7 +441,7 @@ export function openPartPicker(tabs, currentPart) {
 }
 
 const byText = new Intl.Collator("en").compare;
-// the list shown and what picking from it does; one click listener on the list reads these, not one per option
+// The list's one click listener reads these. Don't add a listener per option.
 let shownOptions = [];
 let onPickShown = () => {};
 const listening = new WeakSet();
@@ -533,7 +523,7 @@ export function wireCardControls(handlers) {
         onRollPress();
         rechargeOnLetGo(generate);
     });
-    // a pointer flashed on its press; a click with no pointer (detail 0) came from the keyboard
+    // A pointer already flashed on its press. A click with no pointer (detail 0) came from the keyboard.
     generate.addEventListener("click", (event) => {
         if (!onRoll("button")) return;
         if (event.detail === 0) renderFlash();
@@ -541,7 +531,8 @@ export function wireCardControls(handlers) {
     });
     document.body.addEventListener("keydown", (event) => {
         const typing = event.target.closest("input, select, textarea, button, summary, a");
-        if (event.code !== "Space" || typing || document.querySelector("dialog[open]")) return;
+        const hasModifier = event.ctrlKey || event.shiftKey || event.altKey || event.metaKey;
+        if (event.code !== "Space" || hasModifier || typing || document.querySelector("dialog[open]")) return;
         event.preventDefault();
         if (!onRoll("spacebar")) return;
         renderFlash();
@@ -562,7 +553,6 @@ function toggleExpandedHint(event) {
     $("expandedDrawer").toggleAttribute("inert", !isOpen);
 }
 
-// a tap outside a dialog (on its backdrop) closes it
 function closeOnOutsideClick(dialog) {
     dialog.addEventListener("click", (event) => {
         const box = dialog.getBoundingClientRect();
@@ -575,10 +565,10 @@ function closeOnOutsideClick(dialog) {
     });
 }
 
-// where style.css puts About Espruar.com beside the frame
+// Match where style.css puts About Espruar.com beside the frame.
 const ABOUT_BESIDE_FRAME = "(min-width: 96rem)";
 
-/** About Espruar.com folds away under the name card, but beside the frame it stays open and its summary is no control. */
+/** Beside the frame the section must stay open, so take its summary out of the tab order there. */
 export function wireAboutColumn() {
     const about = $("aboutEspruar");
     const summary = about.querySelector("summary");
@@ -593,12 +583,11 @@ export function wireAboutColumn() {
     fit();
 }
 
-/** Tells the inline guard in index.html that the page's script has run. */
+/** The inline guard in index.html reads this to tell that the script has run. */
 export function renderStarted() {
     document.documentElement.dataset.started = "true";
 }
 
-/** The cookie banner and its buttons, the privacy dialog with its switch, and the links that open it, for setUpConsent. */
 export const getConsentControls = () => ({
     banner: $("cookieBanner"),
     accept: document.querySelectorAll(".cookie-accept"),
@@ -608,19 +597,17 @@ export const getConsentControls = () => ({
     links: document.querySelectorAll(".privacy-link")
 });
 
-/** Plays the Roll Name button's discharge, the moment it is pressed or a roll comes from the keyboard. */
 export function renderFlash() {
     replayAnimation($("generateButton"), "data-flashing");
 }
 
-// the Roll Name button's sparkles come back after a roll
 function renderRolled() {
     replayAnimation($("generateButton"), "data-rolled");
 }
 
 const LET_GO_CATCH_UP_MS = 90;
 
-// A press dragged off the button and let go there is no click, so the page, not the button, hears it end.
+// Listen on the page, not the button: a press dragged off it and let go there is no click.
 function rechargeOnLetGo(button) {
     const pressEnded = new AbortController();
     const letGo = () => {
@@ -649,7 +636,6 @@ function springBack(button) {
     }
 }
 
-/** Draws the eye to the locked parts, which are why a roll found no name. */
 export function renderLockNudge() {
     $("nameDials")
         .querySelectorAll(".name-part.is-locked .name-part-lock")
