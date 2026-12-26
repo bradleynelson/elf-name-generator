@@ -64,7 +64,7 @@ carries the new species and its first lineage).
 Settings are read when the event is sent, so a setting change carries the new value.
 
 **Unisex was `neutral` up to 4.7.0**, in `character_gender` and in the `setting_value` of a gender change; it is `unisex`
-from 4.7.1. A report that reaches back that far shows both: add them together.
+from 4.7.1, live on 2026-12-26. A report that reaches back that far shows both: add them together.
 
 ### Event parameters
 

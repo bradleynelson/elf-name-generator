@@ -35,7 +35,7 @@ export const METHOD = Object.freeze({
  * @property {string} kind - a KIND: a table or split component fills a prefix or suffix slot, a published or
  *   Common-form name is whole, a joint is a joining letter, apostrophe or space
  * @property {string} text
- * @property {{ title: string, authority: string }[]} [sources] - in the order they are shown
+ * @property {{ title: string, authority: string, setting?: "neutral" | "realms" }[]} [sources] - in the order they are shown
  * @property {string} [meaning]
  * @property {string} [meaningSource] - the title of the source that published a whole name's meaning
  * @property {{ meaning: string, meaningSource: string }[]} [otherMeanings] - further meanings other sources give it

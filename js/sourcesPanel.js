@@ -8,10 +8,10 @@ import {
     hasListMeaning,
     KIND,
     METHOD
-} from "./core/nameParts.js?v=4.7.1";
-import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.7.1";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.7.1";
-import { $, button, element } from "./dom.js?v=4.7.1";
+} from "./core/nameParts.js?v=4.8.0";
+import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.8.0";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.8.0";
+import { $, button, element, icon } from "./dom.js?v=4.8.0";
 
 const ED_GREENWOOD = "Ed Greenwood";
 // These creators' titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans). Credit any other creator
@@ -24,6 +24,37 @@ export const getCreatorOf = ({ title, authority }) =>
 
 export const formatSourceTitle = (source) =>
     getCreatorOf(source) && !creatorNamedIn(source.title) ? `${source.title} (Ed Greenwood’s own)` : source.title;
+
+const MARK_LABELS = { official: "official Forgotten Realms", creator: "creator or author", neutral: "setting-neutral" };
+
+// Older saved names can't say which world a book is for, so don't call those official.
+function getSourceKind({ authority, setting }) {
+    if (authority === "creator") return "creator";
+    if (setting === "neutral") return "neutral";
+    return setting === "realms" ? "official" : null;
+}
+
+function renderMark(kind) {
+    const mark = icon(`source-${kind}`);
+    mark.setAttribute("class", "source-kind-mark");
+    mark.removeAttribute("aria-hidden");
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", MARK_LABELS[kind]);
+    return mark;
+}
+
+function renderSourceTitle(source) {
+    const kind = getSourceKind(source);
+    const title = formatSourceTitle(source);
+    if (!kind) return element("cite", null, title);
+    const node = element("cite", `source-kind source-kind-${kind}`);
+    // Keep the mark and the first word together, or a line can end on the mark.
+    const [first, ...rest] = title.split(" ");
+    const start = element("span", "source-kind-start");
+    start.append(renderMark(kind), first);
+    node.append(start, ["", ...rest].join(" "));
+    return node;
+}
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
@@ -77,7 +108,7 @@ function renderSourceLine({ sources, pronunciationFrom, meaningFrom, meaningsFro
     const line = element("p", "name-sources-from");
     const books = element("span", "name-sources-books");
     if (sample) books.append("in the examples: ");
-    books.append(...renderList(sources, (source) => element("cite", null, formatSourceTitle(source)), SOURCE_LIST));
+    books.append(...renderList(sources, renderSourceTitle, SOURCE_LIST));
     line.append(books);
     if (pronunciationFrom) line.append(" · pronunciation from ", element("cite", null, pronunciationFrom));
     if (meaningFrom) line.append(" · meaning from ", element("cite", null, meaningFrom));

@@ -86,6 +86,11 @@ const mistakes = [
         `${ELF}: sources.${firstSource}.authority: expected one of "official", "creator"`
     ],
     [
+        "a source with an unknown setting",
+        (d) => (d.sources[firstSource].setting = "elsewhere"),
+        `${ELF}: sources.${firstSource}.setting: expected one of "neutral", "realms"`
+    ],
+    [
         "a name with an unknown sex",
         (d) => (d.names[0].sex = "other"),
         `${ELF}: names[0].sex: expected one of "female", "male", "unisex"${record(real.names[0])}`
@@ -241,7 +246,7 @@ test("a source with a field beyond its name and authority fails", () => {
     const data = load(ELF);
     data.sources[firstSource].file = "Cormanthyr";
     assert.deepEqual(validateNameData(ELF, data), [
-        `${ELF}: sources.${firstSource}.file: a source carries only its title and authority`
+        `${ELF}: sources.${firstSource}.file: a source carries only its title, authority and setting`
     ]);
 });
 

@@ -1,9 +1,9 @@
-import { FirstNamePools } from "./FirstNamePools.js?v=4.7.1";
-import { GIVEN_KEY, publishedGiven, FirstNames } from "./FirstNames.js?v=4.7.1";
-import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.7.1";
-import { METHOD } from "./nameParts.js?v=4.7.1";
-import { selectRandom, selectWeighted } from "./random.js?v=4.7.1";
-import { SEX_BY_STYLE } from "./species.js?v=4.7.1";
+import { FirstNamePools } from "./FirstNamePools.js?v=4.8.0";
+import { GIVEN_KEY, publishedGiven, FirstNames } from "./FirstNames.js?v=4.8.0";
+import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.8.0";
+import { METHOD } from "./nameParts.js?v=4.8.0";
+import { selectRandom, selectWeighted } from "./random.js?v=4.8.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.8.0";
 
 /**
  * The first names of a lineage of several peoples, used just as FirstNames is for one. Draw and offer every published
@@ -12,7 +12,7 @@ import { SEX_BY_STYLE } from "./species.js?v=4.7.1";
 export class PeoplesFirstNames {
     /**
      * @param {{ names: Object[], split: Object, sources: Object[] }} data - the lineage's first names, each text once
-     * @param {{ peoples: string[][], spelling?: import("./spelling.js?v=4.7.1").SpellingRules, pairsWords?: boolean }}
+     * @param {{ peoples: string[][], spelling?: import("./spelling.js?v=4.8.0").SpellingRules, pairsWords?: boolean }}
      *   rules - `peoples`: the words of the peoples a built name may be made from, those in one list counting as one
      *   people; `spelling` and `pairsWords` as FirstNames takes them
      */

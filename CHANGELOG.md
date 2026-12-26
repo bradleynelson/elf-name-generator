@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.8.0] - 2026-12-26
+
+### Added
+
+- Under Name Origins & Sources, each book now has a color and a mark for its kind of source: a shield for official Forgotten Realms publications, a circle for setting-neutral books and a pencil for a creator’s or author’s own writing. Sources and Canon has the key.
+- About 1,450 more published names: 1,102 for humans (such as Mikon, Lamander and Hikath), 184 for elves, eladrin and drow (such as Astarion, Delina and Yellira), 91 for dwarves (such as Dirnth, Galdrin and Hammerstrike), 44 for orcs (such as Bhral, Grazil and Heska) and 34 for dragonborn (such as Tuanek, Dauret and Echomorne). Most come from 4th and 5th Edition books and adventures not read before.
+- Three more orc epithets: Bloatgut, the Golden and the Wide.
+
+### Changed
+
+- About 460 names that were already here now list more of the books that print them.
+- With Wild Magic on, Tymantheran dragonborn first names can have up to four syllables, as the published names do.
+- Etymology & Realmslore cites _Death Before Dishonor_ for exiled dragonborn losing their clan name, and says why each Uthgardt tribe is named after its totem beast.
+- The notes that dragonborn names may repeat now speak only of feminine names, as more than 100 masculine names are now documented.
+
+### Fixed
+
+- The drow house Auzkovyn is no longer listed a second time under its plural, "Auzkovyns".
+
 ## [4.7.1] - 2026-12-25
 
 ### Changed

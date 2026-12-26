@@ -90,7 +90,13 @@ describe("ElfNameGenerator with the published tables", () => {
             [
                 "Shadow",
                 ["Shadowmane", "Shadowmantle", "Shadowstep"],
-                ["Dungeon #206", "Silver Marches (3e)", "Tomb of Annihilation (5e)", "Tome of Magic (3.5e)"]
+                [
+                    "Dungeon #206",
+                    "Forgotten Realms: Adventures in Faerûn (5e)",
+                    "Silver Marches (3e)",
+                    "Tomb of Annihilation (5e)",
+                    "Tome of Magic (3.5e)"
+                ]
             ],
             ["oak", ["Silveroak"], ["Cormanthyr: Empire of the Elves (2e)"]]
         ]);

@@ -7,8 +7,8 @@ import {
     PHRASE_WORD_ROLE,
     phraseWordKey,
     SECTION
-} from "./core/nameParts.js?v=4.7.1";
-import { getLineage, SEX } from "./core/species.js?v=4.7.1";
+} from "./core/nameParts.js?v=4.8.0";
+import { getLineage, SEX } from "./core/species.js?v=4.8.0";
 
 export const isText = (value) => typeof value === "string" && value !== "";
 
@@ -130,13 +130,14 @@ const withWordKeys = (parts) =>
         return bringsIn ? { ...part, key: phraseWordKey(next.key) } : part;
     });
 
-const official = (title) => ({ title, authority: "official" });
+// The books these tables are from are all for no particular world.
+const neutralBook = (title) => ({ title, authority: "official", setting: "neutral" });
 const STORED_TABLE_CREDITS = {
     'Races of the Wild (3.5e), first published in Dragon #251 (1998), "By Any Other Name"': [
-        official("Races of the Wild (3.5e)"),
-        official("Dragon #251")
+        neutralBook("Races of the Wild (3.5e)"),
+        neutralBook("Dragon #251")
     ],
-    "By Any Other Name: The Drow (Dragon #267)": [official("Dragon #267")]
+    "By Any Other Name: The Drow (Dragon #267)": [neutralBook("Dragon #267")]
 };
 const getStoredTableSources = (storedTablesLine) => STORED_TABLE_CREDITS[storedTablesLine];
 

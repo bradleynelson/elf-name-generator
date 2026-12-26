@@ -1,11 +1,11 @@
-import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.7.1";
-import { GIVEN_KEY } from "./FirstNames.js?v=4.7.1";
-import { generateWithRetries, selectRandom } from "./random.js?v=4.7.1";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.1";
-import { SEX } from "./species.js?v=4.7.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.7.1";
-import { sourcesInOrder } from "./splitComponents.js?v=4.7.1";
-import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.7.1";
+import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.8.0";
+import { GIVEN_KEY } from "./FirstNames.js?v=4.8.0";
+import { generateWithRetries, selectRandom } from "./random.js?v=4.8.0";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.8.0";
+import { SEX } from "./species.js?v=4.8.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.8.0";
+import { sourcesInOrder } from "./splitComponents.js?v=4.8.0";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.8.0";
 import {
     givenPartsOf,
     isPhraseLocked,
@@ -15,7 +15,7 @@ import {
     publishedNamePart,
     SECTION,
     structurePart
-} from "./nameParts.js?v=4.7.1";
+} from "./nameParts.js?v=4.8.0";
 
 const FAMILY_KEY = "family";
 const PARENT_KEY = "parent";
@@ -37,7 +37,7 @@ const PARENT_CONTROL = {
 export class HumanNameGenerator {
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./humanLineages.js?v=4.7.1").HumanLineageRules} rules */
+    /** @param {import("./humanLineages.js?v=4.8.0").HumanLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         const ofType = (type) =>

@@ -169,6 +169,73 @@ describe("renderSources", () => {
         expect(() => renderSources(bare)).not.toThrow();
     });
 
+    const cites = () =>
+        [...document.querySelectorAll(".name-sources-books cite")].map((cite) => [
+            cite.textContent,
+            cite.className,
+            cite.querySelector("svg")?.getAttribute("aria-label") ?? null,
+            cite.querySelector("use")?.getAttribute("href") ?? null
+        ]);
+    const citing = (source) => ({ ...elf, parts: [...elf.parts.slice(0, 2), published("Isprathas", [source])] });
+    const shownCite = (source) => {
+        renderSources(citing(source));
+        return cites().at(-1);
+    };
+
+    it("colors each book by its kind, and marks each kind with a mark a screen reader names", () => {
+        expect(shownCite({ ...book("Cormanthyr"), setting: "realms" })).toEqual([
+            "Cormanthyr",
+            "source-kind source-kind-official",
+            "official Forgotten Realms",
+            "#icon-source-official"
+        ]);
+        expect(shownCite({ ...book("Dragon #281"), setting: "neutral" })).toEqual([
+            "Dragon #281",
+            "source-kind source-kind-neutral",
+            "setting-neutral",
+            "#icon-source-neutral"
+        ]);
+        expect(shownCite(book("Forum answer by Ed Greenwood (Realms creator)", "creator"))).toEqual([
+            "Forum answer by Ed Greenwood (Realms creator)",
+            "source-kind source-kind-creator",
+            "creator or author",
+            "#icon-source-creator"
+        ]);
+    });
+
+    it("draws the mark as an image a screen reader reaches, unlike other icons", () => {
+        renderSources(citing({ ...book("Cormanthyr"), setting: "realms" }));
+        const mark = [...document.querySelectorAll(".name-sources-books .source-kind-mark")].at(-1);
+        expect(mark.getAttribute("role")).toBe("img");
+        expect(mark.hasAttribute("aria-hidden")).toBe(false);
+    });
+
+    it("leaves a source that says nothing about its world plain, as older saved names do", () => {
+        expect(shownCite(book("Dragon #251"))).toEqual(["Dragon #251", "", null, null]);
+    });
+
+    it("keeps a mark on the line of its title’s first word", () => {
+        renderSources(citing({ ...book("Races of the Wild (3.5e)"), setting: "neutral" }));
+        const start = [...document.querySelectorAll(".source-kind-start")].at(-1);
+        expect(start.textContent).toBe("Races");
+        expect(start.firstElementChild.tagName).toBe("svg");
+    });
+
+    it("has a symbol on the page for each mark it draws, and the key shows the same ones", () => {
+        const key = [...document.querySelectorAll(".source-key li")].map((item) => [
+            item.firstElementChild.getAttribute("class"),
+            item.querySelector("use")?.getAttribute("href") ?? null
+        ]);
+        expect(key).toEqual([
+            ["source-kind source-kind-official", "#icon-source-official"],
+            ["source-kind source-kind-creator", "#icon-source-creator"],
+            ["source-kind source-kind-neutral", "#icon-source-neutral"]
+        ]);
+        expect(document.querySelector("symbol#icon-source-official")).not.toBeNull();
+        expect(document.querySelector("symbol#icon-source-creator")).not.toBeNull();
+        expect(document.querySelector("symbol#icon-source-neutral")).not.toBeNull();
+    });
+
     it("says a source is Ed Greenwood’s own unless its title already names its author", () => {
         const own = book("The Border Kingdoms (5e)", "creator");
         const forum = book("a forum answer by Ed Greenwood, the Realms' creator", "creator");

@@ -1,9 +1,9 @@
-import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.7.1";
-import { selectRandom } from "./random.js?v=4.7.1";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.7.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.7.1";
-import { generateWithPart } from "./nameEditing.js?v=4.7.1";
-import { givenPartsOf, publishedNamePart, SECTION, structurePart } from "./nameParts.js?v=4.7.1";
+import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.8.0";
+import { selectRandom } from "./random.js?v=4.8.0";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.8.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.8.0";
+import { generateWithPart } from "./nameEditing.js?v=4.8.0";
+import { givenPartsOf, publishedNamePart, SECTION, structurePart } from "./nameParts.js?v=4.8.0";
 
 const CLAN_KEY = "clan";
 
@@ -14,7 +14,7 @@ const CLAN_KEY = "clan";
 export class DragonbornNameGenerator {
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./dragonbornLineages.js?v=4.7.1").DragonbornLineageRules} rules */
+    /** @param {import("./dragonbornLineages.js?v=4.8.0").DragonbornLineageRules} rules */
     constructor({ names, split, sources }, rules) {
         this.rules = rules;
         this.firstNames = new FirstNames({ names, split, sources }, rules);
