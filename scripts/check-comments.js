@@ -22,7 +22,7 @@ const PROCESS_NOTE = {
     pattern: /\b20\d\d-\d\d-\d\d\b|\bPDF p+\.?\s?\d|\breconsider\b|\btuned\b/i,
     what: "a date, a scan's page, tuning or a reminder"
 };
-const STRING_CHECKED = /^(js|tests)\/.*\.js$/;
+const STRING_CHECKED = /^(js|espruar|tests)\/.*\.js$/;
 const FORBIDDEN = [
     TICKET,
     PRIVATE_ID,

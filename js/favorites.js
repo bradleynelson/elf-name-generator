@@ -1,11 +1,12 @@
 // Don't change the saved-names key or record shape: they're the previous site's, so older names (including other races)
 // still show.
-import { getLineage } from "./core/species.js?v=4.10.0";
-import { isFromNewerVersion, isText, validateResult } from "./storedResults.js?v=4.10.0";
+import { getLineage } from "./core/species.js?v=4.11.0";
+import { isFromNewerVersion, isText, validateResult } from "./storedResults.js?v=4.11.0";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
 const SETTING_PREFIX = "faerunNameSetting.";
+const MOVED_SETTINGS = ["expandedVariety", "savedNamesSort"];
 
 /** False when the browser blocks storage (private window, strict privacy settings, "block all site data"). */
 export function storageAvailable() {
@@ -37,6 +38,7 @@ export function saveSetting(name, value) {
 }
 
 export const MAX_FAVORITES = 100;
+export const MAX_HISTORY = 10;
 
 /** Anything that isn't a list (missing, unreadable, blocked storage) reads as empty. */
 function loadList(key) {
@@ -111,6 +113,27 @@ export function restoreFavorite(record, index) {
         throw new Error("Saved Names is full. Unsave another name to put this one back.");
     }
     return save([...favorites.slice(0, index), record, ...favorites.slice(index)]);
+}
+
+const withoutNames = (records, taken) => {
+    const names = new Set(taken.map(({ name }) => name));
+    return records.filter((record) => isText(record?.name) && !names.has(record.name));
+};
+
+/**
+ * Adds what another address kept; whatever is already here wins. Saved names may pass MAX_FAVORITES, so none is lost.
+ * Returns how many were added; throws an Error with a user-facing message when the browser refuses.
+ */
+export function addSavedData({ favorites, history, settings }) {
+    const kept = loadFavorites();
+    const added = withoutNames(favorites, kept).slice(0, MAX_FAVORITES);
+    save([...added, ...kept]);
+    const past = loadHistory();
+    saveHistory([...past, ...withoutNames(history, past)].slice(0, MAX_HISTORY));
+    for (const name of MOVED_SETTINGS) {
+        if (name in settings && loadSetting(name, null) === null) saveSetting(name, settings[name]);
+    }
+    return added.length;
 }
 
 // A null key means another tab cleared all of this site's storage. Session storage holds none of it.

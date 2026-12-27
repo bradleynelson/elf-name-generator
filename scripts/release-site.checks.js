@@ -269,7 +269,7 @@ test("heraldsholdfast.com gets only the checked files, as static files, and is c
     assert.equal(config.preview_urls, false);
 });
 
-test("espruar.com is published through GitHub Pages, from checked files, and is checked after deploying", () => {
+test("espruar.com is published through GitHub Pages: the old site as released, with only the mover page added", () => {
     const workflow = readWorkflow();
     const deployment = workflow.jobs["deploy-espruar"];
     assert.deepEqual(workflow.permissions, { contents: "read" });
@@ -283,19 +283,31 @@ test("espruar.com is published through GitHub Pages, from checked files, and is 
     assert.equal(deployment["timeout-minutes"], 20);
     assert.equal(workflow.jobs["deploy-dev"], undefined);
     const upload = deployment.steps.find((step) => step.uses?.startsWith("actions/upload-pages-artifact@"));
-    assert.equal(upload.with.path, "./dist");
+    assert.equal(upload.with.path, "./old-site/dist");
     // a re-run of the job uploads a second artifact into the same run, so each attempt names its own
     const attemptName = "github-pages-${{ github.run_attempt }}";
     assert.equal(upload.with.name, attemptName);
     const deploy = deployment.steps.find((step) => step.uses?.startsWith("actions/deploy-pages@"));
     assert.equal(deploy.with.artifact_name, attemptName);
-    const order = (pattern) => deployment.steps.findIndex((step) => pattern.test(step.uses || step.run || ""));
-    assert.ok(order(/release-site\.js check/) < order(/upload-pages-artifact/), "only checked files are packaged");
-    assert.ok(order(/deploy-pages/) < order(/check-live-site\.js/), "the live site is checked after deploying");
-    for (const job of [workflow.jobs.test, deployment]) {
-        const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
-        assert.equal(checkout.with["persist-credentials"], false);
-    }
+    const stages = deployment.steps
+        .map((step) => step.run || step.uses.match(/upload-pages-artifact|deploy-pages/)?.[0])
+        .filter(Boolean);
+    assert.deepEqual(stages, [
+        "node old-site/scripts/release-site.js build",
+        "node old-site/scripts/release-site.js check",
+        "node scripts/espruar-site.js add old-site/dist",
+        "upload-pages-artifact",
+        "deploy-pages",
+        "node old-site/scripts/check-live-site.js https://espruar.com",
+        "node scripts/espruar-site.js check https://espruar.com"
+    ]);
+    const checkouts = [workflow.jobs.test, deployment].flatMap((job) =>
+        job.steps.filter((step) => step.uses?.startsWith("actions/checkout@"))
+    );
+    for (const checkout of checkouts) assert.equal(checkout.with["persist-credentials"], false);
+    // release 4.8.0, by commit: a branch or tag could move
+    const oldSite = checkouts.find((checkout) => checkout.with.path === "old-site");
+    assert.equal(oldSite.with.ref, "dff6d45b87d21d7a79f0dc9569164e33ee6a5fac");
     const testCommands = workflow.jobs.test.steps.map((step) => step.run || "").join("\n");
     assert.match(testCommands, /npm run check/);
     const checkRunner = readFileSync(path.join(repositoryRoot, "scripts", "check.js"), "utf8");
@@ -314,9 +326,6 @@ test("espruar.com is published through GitHub Pages, from checked files, and is 
     // in a terminal, plain `vitest` waits for file changes, so the gate would never finish when run locally
     const scripts = JSON.parse(readFileSync(path.join(repositoryRoot, "package.json"), "utf8")).scripts;
     assert.match(scripts["test:coverage"], /^vitest run /);
-    const deployCommands = deployment.steps.map((step) => step.run || "").join("\n");
-    assert.match(deployCommands, /release-site\.js build/);
-    assert.match(deployCommands, /release-site\.js check/);
     // every action in every workflow is pinned to a full commit SHA
     const workflowsDir = path.join(repositoryRoot, ".github", "workflows");
     for (const file of readdirSync(workflowsDir).filter((name) => name.endsWith(".yml"))) {

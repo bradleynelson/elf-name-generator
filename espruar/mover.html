@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Espruar.com is now Herald’s Holdfast</title>
+        <meta name="robots" content="noindex" />
+        <meta name="theme-color" content="#1e1c1b" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#eee2c8" media="(prefers-color-scheme: light)" />
+        <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+        <link rel="stylesheet" href="mover.css" />
+        <script type="module" src="mover.js"></script>
+    </head>
+    <body>
+        <main class="mover">
+            <h1 class="mover-title">Espruar.com is now Herald’s Holdfast</h1>
+            <p>
+                The name generator covers far more than elves now, so it has a new name and a new address:
+                <strong>heraldsholdfast.com</strong>.
+            </p>
+            <section class="mover-offer" id="moverOffer" aria-labelledby="moverOfferTitle" hidden>
+                <h2 class="mover-subtitle" id="moverOfferTitle">Take your names with you</h2>
+                <p id="moverHolds"></p>
+                <p>
+                    Press the button to bring everything along. Your names go straight to the new site’s page in this
+                    browser, and nobody else sees them. You only need to do this once in this browser.
+                </p>
+                <p>
+                    Names are kept in the browser you saved them in, not in an account. If you also saved names in
+                    another browser or on another device, open Espruar.com there and move them too.
+                </p>
+                <button type="button" class="mover-button" id="moverButton">Move my names</button>
+                <p class="mover-error" id="moverError" role="alert"></p>
+            </section>
+            <div class="mover-done" id="moverDone">
+                <svg class="mover-check" viewBox="0 0 48 48" aria-hidden="true">
+                    <circle cx="24" cy="24" r="21" pathLength="1" />
+                    <path d="M14 25l7 7 13-15" pathLength="1" />
+                </svg>
+                <p class="mover-status" id="moverStatus" role="status"></p>
+                <div class="mover-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+            <p>
+                <a class="mover-link" id="newSiteLink" href="https://heraldsholdfast.com/"
+                    >Go to Herald’s Holdfast without moving anything</a
+                >
+            </p>
+        </main>
+    </body>
+</html>

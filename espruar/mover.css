@@ -1,0 +1,196 @@
+/* The colors are the new site's, copied: espruar.com serves an older style.css. The fonts are the ones it has. */
+@font-face {
+    font-family: "Lato";
+    font-weight: 400;
+    src: url("fonts/lato-400.woff2") format("woff2");
+    font-display: swap;
+}
+@font-face {
+    font-family: "Lato";
+    font-weight: 700;
+    src: url("fonts/lato-700.woff2") format("woff2");
+    font-display: swap;
+}
+@font-face {
+    font-family: "Dalelands Uncial";
+    src: url("fonts/dalelands-uncial.otf") format("opentype");
+    font-display: swap;
+}
+
+:root {
+    --color-page: #1e1c1b;
+    --color-surface: #282523;
+    --color-text: #f1efe8;
+    --color-title: #c5ac8e;
+    --color-ruby: #a30d19;
+    --color-ruby-light: #ee3b30;
+    --color-ruby-dark: #6f0610;
+    --color-on-ruby: #fff6f2;
+    --color-focus: #f4b733;
+    --color-error: color-mix(in srgb, var(--color-ruby-light) 70%, var(--color-text));
+    color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --color-page: #eee2c8;
+        --color-surface: #faf1de;
+        --color-text: #3a2a1a;
+        --color-title: #76572d;
+        --color-ruby: #9a0b16;
+        --color-ruby-light: #b80e1c;
+        --color-ruby-dark: #60060e;
+        --color-focus: #c85500;
+        color-scheme: light;
+    }
+}
+
+*,
+::before,
+::after {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-text);
+    font:
+        400 1rem/1.6 "Lato",
+        system-ui,
+        sans-serif;
+}
+:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.mover {
+    max-width: 38rem;
+    margin-inline: auto;
+    padding: 2rem 1rem;
+}
+.mover-title {
+    margin: 0;
+    color: var(--color-title);
+    font:
+        400 clamp(1.65rem, 8vw, 2.6rem)/1.2 "Dalelands Uncial",
+        Georgia,
+        serif;
+}
+.mover-offer {
+    margin-block: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-title);
+    border-radius: 8px;
+    background: var(--color-surface);
+}
+.mover-subtitle {
+    margin: 0;
+    color: var(--color-title);
+    font-size: 1.25rem;
+    line-height: 1.2;
+}
+.mover-button {
+    padding: 0.75rem 1.25rem;
+    border: 1px solid var(--color-ruby-light);
+    border-radius: 8px;
+    background: var(--color-ruby);
+    color: var(--color-on-ruby);
+    font: inherit;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+.mover-button:hover {
+    background: var(--color-ruby-dark);
+}
+.mover-error {
+    margin-block-end: 0;
+    color: var(--color-error);
+}
+.mover-error:empty {
+    display: none;
+}
+.mover-done.is-shown {
+    margin-block: 1.5rem;
+    padding: 2rem 1.25rem;
+    border: 1px solid var(--color-title);
+    border-radius: 8px;
+    background: var(--color-surface);
+    text-align: center;
+}
+.mover-check {
+    display: none;
+    width: 5rem;
+    height: 5rem;
+    fill: none;
+    stroke: var(--color-focus);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.is-shown .mover-check {
+    display: inline-block;
+}
+.mover-status {
+    margin: 0;
+    font-size: 1.2rem;
+}
+.is-shown .mover-status {
+    margin-block-start: 1rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .is-shown .mover-check > * {
+        stroke-dasharray: 1;
+        animation: mover-draw 0.5s ease-out backwards;
+    }
+    .is-shown .mover-check > path {
+        animation-delay: 0.4s;
+        animation-duration: 0.35s;
+    }
+}
+/* The new site can take a while on a slow connection, and this page stays until it answers. */
+.mover-dots {
+    display: none;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-block-start: 1rem;
+}
+.is-shown .mover-dots {
+    display: flex;
+}
+.mover-dots > span {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--color-title);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .mover-dots > span {
+        animation: mover-pulse 1.2s ease-in-out infinite;
+    }
+    .mover-dots > :nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    .mover-dots > :nth-child(3) {
+        animation-delay: 0.4s;
+    }
+}
+@keyframes mover-pulse {
+    0%,
+    60%,
+    100% {
+        opacity: 0.25;
+    }
+    30% {
+        opacity: 1;
+        translate: 0 -0.25rem;
+    }
+}
+@keyframes mover-draw {
+    from {
+        stroke-dashoffset: 1;
+        opacity: 0;
+    }
+}
+.mover-link {
+    color: var(--color-title);
+}

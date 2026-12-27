@@ -1660,6 +1660,10 @@
         /* the damaged-name red: 4.5:1 on the tinted surface */
         --message-text: color-mix(in srgb, var(--color-ruby-light) 70%, var(--color-text));
     }
+    .message-box.is-success {
+        --message-color: var(--color-bronze);
+        --message-text: var(--color-bronze-bright);
+    }
     .message-box svg {
         flex: none;
         width: 1.25rem;
@@ -1678,6 +1682,47 @@
         white-space: pre-line;
         margin-block-start: 0.25rem;
         user-select: all;
+    }
+
+    /* --- Welcome after a move from the old address --- */
+    .move-welcome .message-box {
+        gap: 1rem;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        font: var(--text-body);
+    }
+    .move-welcome .message-box-title {
+        font: var(--text-heading);
+    }
+    .move-welcome .message-box svg {
+        width: 2.75rem;
+        height: 2.75rem;
+        margin: 0;
+    }
+    .move-welcome .is-success svg {
+        color: var(--color-on-strong);
+        /* a little more than the check's length, so it draws from nothing */
+        stroke-dasharray: 21;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .move-welcome .is-success {
+            animation: move-welcome-in 0.6s ease-out backwards;
+        }
+        .move-welcome .is-success svg {
+            animation: move-welcome-check 0.5s 0.5s ease-out backwards;
+        }
+    }
+    @keyframes move-welcome-in {
+        from {
+            opacity: 0;
+            translate: 0 -0.75rem;
+            box-shadow: 0 0 2rem var(--color-on);
+        }
+    }
+    @keyframes move-welcome-check {
+        from {
+            stroke-dashoffset: 21;
+        }
     }
 
     /* --- Icon buttons --- */

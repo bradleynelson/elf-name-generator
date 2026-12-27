@@ -18,6 +18,7 @@
     "js/sourcesPanel.js",
     "js/lore.js",
     "js/selectionCopy.js",
+    "js/siteMove.js",
     "js/messages.js",
     "js/nameLists.js",
     "js/nameListsView.js",

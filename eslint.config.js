@@ -6,7 +6,7 @@ import globals from "globals";
 const importOf = (names, message) => ({ regex: `(^|/)(${names})\\.js(\\?.*)?$`, message });
 const CORE_IMPORT_PATTERNS = [
     importOf(
-        "app|ui|dom|messages|sourcesPanel|lore|selectionCopy|nameLists|nameListsView|favorites|storedResults|analytics",
+        "app|ui|dom|messages|sourcesPanel|lore|selectionCopy|nameLists|nameListsView|favorites|storedResults|siteMove|analytics",
         "Core code never imports the app, UI, storage or analytics modules."
     )
 ];
@@ -18,7 +18,7 @@ export default [
     { ignores: ["node_modules/", "coverage/", "dist/", "build/", "data/"] },
     js.configs.recommended,
     {
-        files: ["js/**/*.js"],
+        files: ["js/**/*.js", "espruar/*.js"],
         languageOptions: {
             ecmaVersion: "latest",
             sourceType: "module",
@@ -26,6 +26,11 @@ export default [
         }
     },
     { files: ["js/core/**/*.js"], rules: restrictImports(CORE_IMPORT_PATTERNS) },
+    // espruar.com serves the mover beside an older version's scripts, so it may import only its own.
+    {
+        files: ["espruar/*.js"],
+        rules: restrictImports([{ regex: "^(?!\\./moveLink\\.js$)", message: "The mover stands alone." }])
+    },
     // A lineage description arrives through the constructor, so a generator cannot look up which lineage it serves.
     {
         files: ["js/core/*NameGenerator.js"],
@@ -66,7 +71,7 @@ export default [
         ],
         rules: restrictImports([
             importOf(
-                "app|nameLists|favorites|storedResults",
+                "app|nameLists|favorites|storedResults|siteMove",
                 "A page module draws what it is given; storage and state stay in the app."
             )
         ])
@@ -97,7 +102,7 @@ export default [
         }
     },
     {
-        files: ["js/**/*.js", "tests/**/*.js", "scripts/**/*.js", "*.config.js"],
+        files: ["js/**/*.js", "espruar/*.js", "tests/**/*.js", "scripts/**/*.js", "*.config.js"],
         rules: {
             "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
             "no-console": "off",
