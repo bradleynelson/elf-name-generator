@@ -403,10 +403,7 @@ describe("page flows", () => {
         expect(data.name).toBe("Herald’s Holdfast");
     });
 
-    it("says what the site offers under the title and in the three link-preview descriptions", () => {
-        expect(plainText(document.querySelector(".site-intro"))).toBe(
-            "Roll authentic Forgotten Realms names with unrivaled creative control and clearly cited sources."
-        );
+    it("says what the site offers in the three link-preview descriptions", () => {
         const description =
             "Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control.";
         expect(document.querySelector('meta[name="description"]').content).toBe(description);
@@ -449,6 +446,9 @@ describe("page flows", () => {
         expect(about.getAttribute("aria-labelledby")).toBe("aboutSiteTitle");
         expect($("aboutSiteTitle").textContent).toBe("About Herald’s Holdfast");
         expect(about.previousElementSibling).toBe(document.querySelector(".name-card"));
+        expect(plainText(about.querySelector(".about-site-intro"))).toBe(
+            "Hidden in the southern eaves of the Moonwood, Herald’s Holdfast has guarded the heraldic lore, history, genealogy, and artifacts of Faerûn’s peoples for untold decades, possibly centuries. It is home to the Heralds, an order sworn to strict neutrality and rumored to have split from the Harpers long ago. Under the watchful eye of Old Night, the spellguarded library and its College of the Herald welcome all who come in peace."
+        );
         expect([...about.querySelectorAll("dt")].map((term) => term.textContent)).toEqual([
             "Lore-Accurate Names",
             "Verify for Yourself",

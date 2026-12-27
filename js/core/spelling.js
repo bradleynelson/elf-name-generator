@@ -1,5 +1,5 @@
 // Keep every check on built words here. A lineage gives only its own limits and keep chance (`SpellingRules`).
-import { VOWELS } from "./splitComponents.js?v=4.9.0";
+import { VOWELS } from "./splitComponents.js?v=4.9.1";
 
 const VOWEL_GROUP = new RegExp(`[${VOWELS}]+`, "gi");
 // Inferred: doubled letters are published (Barendd, Torunn), a letter three times in a row never is.

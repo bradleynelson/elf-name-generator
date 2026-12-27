@@ -18,7 +18,13 @@ import vm from "node:vm";
 import test from "node:test";
 import { parse } from "yaml";
 import { buildSite, verifySite } from "./release-site.js";
-import { findDataProblems, getLiveExpectations, liveUrl, retryWhileProblems } from "./check-live-site.js";
+import {
+    findDataProblems,
+    getLiveExpectations,
+    liveUrl,
+    retryWhileProblems,
+    waitForVersion
+} from "./check-live-site.js";
 import { stampText, stampedVersion } from "./stamp-version.js";
 import { bumpVersion, nextVersion } from "./version.js";
 import { countStrykerDisables, strykerDisableProblems } from "./check-stryker-disables.js";
@@ -364,6 +370,26 @@ test("the live check reports the last problems, after the attempts allowed, when
     );
     assert.equal(attempts, 4);
     assert.deepEqual(problems, ["still reachable on attempt 4"]);
+});
+
+const unreachable = () => {
+    throw new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } });
+};
+
+test("the live check keeps trying a site that cannot be reached yet, such as a new address", async (t) => {
+    const answers = [unreachable, unreachable, () => new Response('<script src="js/app.js?v=9.9.9"></script>')];
+    const fetched = t.mock.method(globalThis, "fetch", async () => answers[fetched.mock.callCount()]());
+    await waitForVersion("https://example.com", "9.9.9", "t", { attempts: 5, waitMs: 0 });
+    assert.equal(fetched.mock.callCount(), 3);
+});
+
+test("the live check fails, saying why, when the site can never be reached or never shows the version", async (t) => {
+    const wait = () => waitForVersion("https://example.com", "9.9.9", "t", { attempts: 2, waitMs: 0 });
+    const fetched = t.mock.method(globalThis, "fetch", async () => unreachable());
+    await assert.rejects(wait, /does not show version 9\.9\.9 \(last answer: ENOTFOUND\)/);
+    assert.equal(fetched.mock.callCount(), 2);
+    fetched.mock.mockImplementation(async () => new Response('<script src="js/app.js?v=9.9.8"></script>'));
+    await assert.rejects(wait, /does not show version 9\.9\.9 \(last answer: 200\)/);
 });
 
 test("mutation testing runs monthly or by hand in production only, read-only, and judges the merged rerun", () => {

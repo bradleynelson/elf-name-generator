@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.9.1] - 2026-12-26
+
+### Changed
+
+- About Herald’s Holdfast now opens with what the Holdfast is in the Realms.
+- The header is simpler: the line under the title is gone, and the emblem casts the same shadow as the title.
+- The gray behind the emblem’s book is warmer, to match the cards. The icons and the picture shown with shared links match too.
+- The librarian at the bottom of the page has a darker robe and now carries a staff.
+
 ## [4.9.0] - 2026-12-26
 
 ### Changed

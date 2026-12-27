@@ -1,5 +1,5 @@
-import { KIND, getSlotNumber, givenPartsOf, isJointKey, isSamePart } from "./nameParts.js?v=4.9.0";
-import { selectWeighted } from "./random.js?v=4.9.0";
+import { KIND, getSlotNumber, givenPartsOf, isJointKey, isSamePart } from "./nameParts.js?v=4.9.1";
+import { selectWeighted } from "./random.js?v=4.9.1";
 
 const FIRST_WORD_SLOTS = 2;
 const EXTRA_SUFFIX_SLOT = 2; // the third slot of the long shape, and the space of the two-word shape

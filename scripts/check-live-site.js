@@ -6,10 +6,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
-// GitHub Pages can take a few minutes to serve a new version everywhere, so wait up to 10.
+// A host can take a few minutes to serve a new version, or a new address, everywhere, so wait up to 10.
 const VERSION_ATTEMPTS = 20;
 const VERSION_WAIT_MS = 30_000;
-// Redeploying the same version looks finished while Pages still serves the old files, so keep checking for 5 minutes
+// Redeploying the same version looks finished while the host still serves the old files, so keep checking for 5 minutes
 // before calling them wrong.
 const PROBLEM_ATTEMPTS = 10;
 const PROBLEM_WAIT_MS = 30_000;
@@ -34,18 +34,14 @@ export function liveUrl(base, file, token) {
     return `${base}/${address}?live-check=${token}`;
 }
 
+// A failed connection is an answer too, so the caller tries again: a new address may not resolve for the first seconds.
 async function status(url) {
-    const response = await fetch(url, { redirect: "manual" });
-    return { code: response.status, text: response.ok ? await response.text() : "" };
-}
-
-async function waitForVersion(base, version, token) {
-    for (let attempt = 1; attempt <= VERSION_ATTEMPTS; attempt++) {
-        const { code, text } = await status(`${base}/?live-check=${token}-${attempt}`);
-        if (code === 200 && text.includes(`?v=${version}"`)) return;
-        if (attempt < VERSION_ATTEMPTS) await sleep(VERSION_WAIT_MS);
+    try {
+        const response = await fetch(url, { redirect: "manual" });
+        return { code: response.status, text: response.ok ? await response.text() : "" };
+    } catch (error) {
+        return { code: error.cause?.code ?? error.message, text: "" };
     }
-    throw new Error(`${base}/ does not show version ${version}.`);
 }
 
 /**
@@ -60,6 +56,24 @@ export async function retryWhileProblems(findProblems, { attempts = PROBLEM_ATTE
         if (attempt < attempts) await sleep(waitMs);
     }
     return problems;
+}
+
+/** @throws {Error} if the page does not show the version within the attempts allowed */
+export async function waitForVersion(
+    base,
+    version,
+    token,
+    { attempts = VERSION_ATTEMPTS, waitMs = VERSION_WAIT_MS } = {}
+) {
+    const problems = await retryWhileProblems(
+        async (attempt) => {
+            const { code, text } = await status(liveUrl(base, "index.html", `${token}-${attempt}`));
+            const isShown = code === 200 && text.includes(`?v=${version}"`);
+            return isShown ? [] : [`${base}/ does not show version ${version} (last answer: ${code}).`];
+        },
+        { attempts, waitMs }
+    );
+    if (problems.length) throw new Error(problems[0]);
 }
 
 // Name data is checked at the versioned URL the page requests, against the release bytes (old data passes a version check).
@@ -82,7 +96,7 @@ async function findProblems(base, root, version, served, hidden, token) {
     }
     for (const file of hidden) {
         const { code } = await status(liveUrl(base, file, token));
-        if (code !== 404) problems.push(`file outside the release is reachable (${code}): ${file}`);
+        if (code !== 404) problems.push(`file outside the release does not answer 404 (${code}): ${file}`);
     }
     return [...problems, ...(await findDataProblems(base, root, version, served))];
 }
