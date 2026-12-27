@@ -25,7 +25,7 @@ on:
                 type: boolean
                 default: false
             confirm_espruar:
-                description: "Publish main to espruar.com, replacing the old site there"
+                description: "Publish the mover page to espruar.com, beside the old site (4.8.0)"
                 required: true
                 type: boolean
                 default: false
@@ -106,8 +106,8 @@ jobs:
             - name: Check the live site serves only the approved files
               run: node scripts/check-live-site.js https://heraldsholdfast.com
 
-    # By hand only: espruar.com keeps the old site until visitors' saved names can be moved to the new one. Publishes
-    # dist/ through GitHub Pages; needs Settings > Pages > Source: "GitHub Actions", and the custom domain set there.
+    # By hand only. GitHub Pages replaces the whole site each time, so this rebuilds the release espruar.com keeps, from
+    # that release's own commit, and adds main's mover page (espruar/).
     deploy-espruar:
         name: Deploy to espruar.com
         runs-on: ubuntu-latest
@@ -131,21 +131,31 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: Checkout release 4.8.0, the site espruar.com keeps
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: dff6d45b87d21d7a79f0dc9569164e33ee6a5fac
+                  path: old-site
+                  persist-credentials: false
+
             - name: Setup Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: "24"
 
-            - name: Build approved website assets
-              run: node scripts/release-site.js build
+            - name: Build the old site
+              run: node old-site/scripts/release-site.js build
 
-            - name: Verify release contents
-              run: node scripts/release-site.js check
+            - name: Verify the old site's contents
+              run: node old-site/scripts/release-site.js check
+
+            - name: Add the mover page
+              run: node scripts/espruar-site.js add old-site/dist
 
             - name: Package the approved files for Pages
               uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
               with:
-                  path: ./dist
+                  path: ./old-site/dist
                   # per attempt: re-running the job adds a second artifact to the run, and deploy-pages will not choose
                   name: github-pages-${{ github.run_attempt }}
 
@@ -154,5 +164,8 @@ jobs:
               with:
                   artifact_name: github-pages-${{ github.run_attempt }}
 
-            - name: Check the live site serves only the approved files
-              run: node scripts/check-live-site.js https://espruar.com
+            - name: Check the old site is served as it was
+              run: node old-site/scripts/check-live-site.js https://espruar.com
+
+            - name: Check the mover page is served
+              run: node scripts/espruar-site.js check https://espruar.com

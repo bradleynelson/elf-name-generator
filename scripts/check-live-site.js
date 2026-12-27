@@ -35,7 +35,7 @@ export function liveUrl(base, file, token) {
 }
 
 // A failed connection is an answer too, so the caller tries again: a new address may not resolve for the first seconds.
-async function status(url) {
+export async function status(url) {
     try {
         const response = await fetch(url, { redirect: "manual" });
         return { code: response.status, text: response.ok ? await response.text() : "" };

@@ -1,5 +1,5 @@
 // Announce only through this module: the page has one live region.
-import { $, button, element, icon } from "./dom.js?v=4.10.0";
+import { $, button, element, icon } from "./dom.js?v=4.11.0";
 
 /** Replaces the whole paragraph, so a repeated message is said again. */
 export function announce(text) {
@@ -7,10 +7,10 @@ export function announce(text) {
 }
 
 /**
- * A page message: a warning (amber) is about what will happen, an error (red) about what went wrong; copyText is shown
- * selected, ready for the person to copy.
- * @typedef {{ kind: "warning" | "error", title: string, text?: string, action?: { label: string, onClick: Function },
- *   copyText?: string }} PageMessage
+ * A page message: a warning (amber) is about what will happen, an error (red) about what went wrong, a
+ * success (bronze) about what went right; copyText is shown selected, ready for the person to copy.
+ * @typedef {{ kind: "warning" | "error" | "success", title: string, text?: string,
+ *   action?: { label: string, onClick: Function }, copyText?: string }} PageMessage
  */
 
 /**
@@ -44,7 +44,7 @@ function messageBox({ kind, title, text, action, copyText }) {
     if (action) body.append(" ", button("message-box-action", action.label, undefined, action.onClick));
     if (copyText) body.append(element("span", "message-box-copy", copyText));
     const box = element("div", `message-box is-${kind}`);
-    box.append(icon(kind), body);
+    box.append(icon(kind === "success" ? "check" : kind), body);
     return box;
 }
 

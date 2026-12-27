@@ -1,8 +1,8 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.10.0";
-import { createGeneratorFor } from "./core/generators.js?v=4.10.0";
-import { generateForList } from "./core/nameRolls.js?v=4.10.0";
-import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.10.0";
-import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.10.0";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.11.0";
+import { createGeneratorFor } from "./core/generators.js?v=4.11.0";
+import { generateForList } from "./core/nameRolls.js?v=4.11.0";
+import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.11.0";
+import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.11.0";
 import {
     DEFAULT_SPECIES,
     formatNameWithKind,
@@ -14,11 +14,11 @@ import {
     getStylesFor,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.10.0";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.10.0";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.10.0";
-import { wireLore } from "./lore.js?v=4.10.0";
-import { announce, renderMessage } from "./messages.js?v=4.10.0";
+} from "./core/species.js?v=4.11.0";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.11.0";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.11.0";
+import { wireLore } from "./lore.js?v=4.11.0";
+import { announce, renderMessage } from "./messages.js?v=4.11.0";
 import {
     copyToClipboard,
     renderListMessage,
@@ -29,12 +29,14 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.10.0";
-import { wireSelectionCopy } from "./selectionCopy.js?v=4.10.0";
+} from "./nameLists.js?v=4.11.0";
+import { wireSelectionCopy } from "./selectionCopy.js?v=4.11.0";
+import { receiveMove } from "./siteMove.js?v=4.11.0";
 import {
     focusPart,
     focusStructure,
     getConsentControls,
+    goToSection,
     renderLockNudge,
     openPartPicker,
     renderCardConfirmation,
@@ -49,7 +51,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.10.0";
+} from "./ui.js?v=4.11.0";
 
 const LIST_SIZE = 10;
 // After a failed try, wait this long before each retry (or until the connection returns), then give up.
@@ -523,6 +525,28 @@ async function loadGeneratorsRetrying() {
     }
 }
 
+function renderMove(move) {
+    if (!move) return;
+    if (move.error) {
+        reportError(move.error, "page");
+        return renderMessage("moveMessage", {
+            kind: "error",
+            title: "Your saved names couldn’t be brought over.",
+            text: "They’re still safe at Espruar.com. Go back there to try again."
+        });
+    }
+    const { added } = move;
+    const names = added === 1 ? "1 saved name has" : `${added} saved names have`;
+    renderMessage("moveMessage", {
+        kind: "success",
+        title: "Welcome to Herald’s Holdfast.",
+        text: added
+            ? `Your ${names} been successfully migrated.`
+            : "Everything this browser kept at Espruar.com is here.",
+        action: added ? { label: "See your saved names", onClick: () => goToSection("favoritesTitle") } : undefined
+    });
+}
+
 async function start() {
     // Do this first: the inline guard in index.html says the page didn't load unless this has run.
     renderStarted();
@@ -530,6 +554,8 @@ async function start() {
     window.addEventListener("unhandledrejection", (event) => reportError(event.reason, "promise"));
     setUpConsent(getConsentControls());
     renderSpeciesPicker(Object.entries(SPECIES).map(([value, { label }]) => ({ value, label })));
+    // Do this before anything reads saved names, history or settings.
+    renderMove(await receiveMove());
     // Wire these before the name lists load: saved names and history can be copied, removed and cleared meanwhile.
     wireControls();
     startNameLists({

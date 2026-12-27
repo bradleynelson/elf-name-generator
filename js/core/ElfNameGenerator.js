@@ -1,6 +1,6 @@
-import { createSurname } from "./elfSurnames.js?v=4.10.0";
-import { createPublishedLookup, filterPartOptions, generateName } from "./nameRolls.js?v=4.10.0";
-import { readTable, tableTextsOf } from "./nameTables.js?v=4.10.0";
+import { createSurname } from "./elfSurnames.js?v=4.11.0";
+import { createPublishedLookup, filterPartOptions, generateName } from "./nameRolls.js?v=4.11.0";
+import { readTable, tableTextsOf } from "./nameTables.js?v=4.11.0";
 import {
     generateWithPart,
     getChangedShape,
@@ -11,14 +11,14 @@ import {
     PART_KIND,
     sameShape,
     STRUCTURE_CONTROLS
-} from "./nameEditing.js?v=4.10.0";
-import { capitalize, KIND, SECTION, sectionsOf, wholeSection } from "./nameParts.js?v=4.10.0";
-import { generateWithRetries, RecentNames } from "./random.js?v=4.10.0";
-import { SEX_BY_STYLE } from "./species.js?v=4.10.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.10.0";
-import { keepsEveryLength } from "./spelling.js?v=4.10.0";
-import { SplitComponents } from "./splitComponents.js?v=4.10.0";
-import { plainWord, TableSection } from "./TableSection.js?v=4.10.0";
+} from "./nameEditing.js?v=4.11.0";
+import { capitalize, KIND, SECTION, sectionsOf, wholeSection } from "./nameParts.js?v=4.11.0";
+import { generateWithRetries, RecentNames } from "./random.js?v=4.11.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.11.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.11.0";
+import { keepsEveryLength } from "./spelling.js?v=4.11.0";
+import { SplitComponents } from "./splitComponents.js?v=4.11.0";
+import { plainWord, TableSection } from "./TableSection.js?v=4.11.0";
 
 const PERSONAL = { section: SECTION.GIVEN, rolePrefix: "", shapeKey: "shape", splitsBySex: true };
 // The surface lineages read the same copy of the data (generators.js), so build what comes from it once and share it.
@@ -74,7 +74,7 @@ function readNames({ names, tables, words, split, sources }) {
 export class ElfNameGenerator {
     /**
      * @param {Object} data - the lineage's share of the species data (generators.js)
-     * @param {import("./elfLineages.js?v=4.10.0").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.11.0").ElfLineageRules} rules
      */
     constructor(data, rules) {
         const read = readNamesOnce(data);

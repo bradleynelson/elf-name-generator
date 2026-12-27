@@ -1,6 +1,6 @@
 // The cut items hold every lineage's names, so pass each generator's own pool.
-import { METHOD, slotPart } from "./nameParts.js?v=4.10.0";
-import { SEX } from "./species.js?v=4.10.0";
+import { METHOD, slotPart } from "./nameParts.js?v=4.11.0";
+import { SEX } from "./species.js?v=4.11.0";
 
 export const VOWELS = "aeiouyàáâäåèéêëìíîïòóôöùúûü";
 // Every other letter of the name data. The data check fails on a letter in neither list.

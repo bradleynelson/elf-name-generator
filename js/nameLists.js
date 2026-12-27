@@ -1,8 +1,9 @@
-import { track } from "./analytics.js?v=4.10.0";
-import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.10.0";
-import { formatNameWithKind } from "./core/species.js?v=4.10.0";
+import { track } from "./analytics.js?v=4.11.0";
+import { SAVED_SORT, filterSavedRows, listSavedSpecies, sortSavedRows } from "./core/savedNameOrder.js?v=4.11.0";
+import { formatNameWithKind } from "./core/species.js?v=4.11.0";
 import {
     MAX_FAVORITES,
+    MAX_HISTORY,
     SAVED_NAME,
     addFavorite,
     getSavedNameState,
@@ -16,8 +17,8 @@ import {
     storageAvailable,
     watchHistory,
     watchSavedNames
-} from "./favorites.js?v=4.10.0";
-import { announce, renderMessage } from "./messages.js?v=4.10.0";
+} from "./favorites.js?v=4.11.0";
+import { announce, renderMessage } from "./messages.js?v=4.11.0";
 import {
     focusHistoryControl,
     focusListedName,
@@ -31,11 +32,10 @@ import {
     renderSavedNameMessage,
     rememberRowFocus,
     wireListControls
-} from "./nameListsView.js?v=4.10.0";
-import { readStoredSex } from "./storedResults.js?v=4.10.0";
-import { goToSection, renderConfirmation } from "./ui.js?v=4.10.0";
+} from "./nameListsView.js?v=4.11.0";
+import { readStoredSex } from "./storedResults.js?v=4.11.0";
+import { goToSection, renderConfirmation } from "./ui.js?v=4.11.0";
 
-const HISTORY_SIZE = 10;
 // "Saved · 3 left" and an amber count from this many spaces left
 const FEW_SAVES_LEFT = 10;
 
@@ -146,7 +146,7 @@ const savesLeft = () => MAX_FAVORITES - lists.favorites.length;
 export const isSavedNamesFull = () => savesLeft() <= 0;
 
 export function addToHistory(result) {
-    setHistory([result, ...lists.history.filter((r) => r.name !== result.name)].slice(0, HISTORY_SIZE));
+    setHistory([result, ...lists.history.filter((r) => r.name !== result.name)].slice(0, MAX_HISTORY));
 }
 
 function setHistory(history) {
@@ -476,7 +476,7 @@ const historyClearHandlers = () => ({
         announce("History cleared. Undo is under the list.");
     },
     onHistoryUndo: () => {
-        const restored = withoutRepeats([...lists.history, ...lists.clearedHistory]).slice(0, HISTORY_SIZE);
+        const restored = withoutRepeats([...lists.history, ...lists.clearedHistory]).slice(0, MAX_HISTORY);
         lists.clearedHistory = [];
         setHistory(restored);
         focusHistoryControl("title");

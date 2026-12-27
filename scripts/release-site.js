@@ -52,7 +52,7 @@ function assertRegularPath(root, file) {
     }
 }
 
-function listFiles(root, relative = "") {
+export function listFiles(root, relative = "") {
     const files = [];
     for (const entry of readdirSync(path.join(root, relative), { withFileTypes: true })) {
         const file = relative ? `${relative}/${entry.name}` : entry.name;
@@ -64,7 +64,7 @@ function listFiles(root, relative = "") {
     return files.sort();
 }
 
-function checkReferences(root, files) {
+export function checkReferences(root, files) {
     const approved = new Set(files);
     function checkReference(from, reference, documentRelative = false) {
         // decoded first: inside an inline SVG data URI a fragment reference is written %23id
