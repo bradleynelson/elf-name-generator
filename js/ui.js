@@ -1,5 +1,5 @@
 // Rendering only. Set text with textContent, and read a part's `section` and `kind`, never species rules.
-import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.9.1";
+import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.9.2";
 import {
     capitalize,
     formatPartLabel,
@@ -13,8 +13,8 @@ import {
     METHOD,
     SECTION,
     surnameStart
-} from "./core/nameParts.js?v=4.9.1";
-import { getLineage } from "./core/species.js?v=4.9.1";
+} from "./core/nameParts.js?v=4.9.2";
+import { getLineage } from "./core/species.js?v=4.9.2";
 import {
     $,
     button,
@@ -24,9 +24,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.9.1";
-import { announce } from "./messages.js?v=4.9.1";
-import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.9.1";
+} from "./dom.js?v=4.9.2";
+import { announce } from "./messages.js?v=4.9.2";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.9.2";
 
 function displayTexts(parts) {
     let wordStart = true;

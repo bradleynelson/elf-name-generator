@@ -64,7 +64,7 @@ export const SPECIES = {
         // Sourced: no book gives either meaning; Erin M. Evans' blog gives two clans' (Kepeshkmolik, Verthisathurgiesh)
         meaningsNote:
             "No source gives the meaning of a dragonborn’s personal name. Only two clan names have a published meaning, Kepeshkmolik and Verthisathurgiesh, both from Erin M. Evans’ blog.",
-        dataFile: "data/dragonbornNames.json?v=4.9.1",
+        dataFile: "data/dragonbornNames.json?v=4.9.2",
         script: IOKHARIC,
         // Sourced: the Player's Handbook dragonborn live in Tymanther (Forgotten Realms Campaign Guide 4e pp186-187);
         // the dragonborn of Bahamut are reborn from other races (Races of the Dragon 3.5e pp18-19)
@@ -98,7 +98,7 @@ export const SPECIES = {
         sexes: FEMALE_AND_MALE,
         meaningsNote:
             "Books give the meaning of only a few dwarf first names and clan names. Names built from the dwarven name tables (Wild Magic Mode) show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.9.1",
+        dataFile: "data/dwarfNames.json?v=4.9.2",
         script: DETHEK,
         lineages: [
             {
@@ -148,7 +148,7 @@ export const SPECIES = {
         generatorType: "elven",
         form: "elvish",
         sexes: UNISEX_FEMALE_AND_MALE,
-        dataFile: "data/elfNames.json?v=4.9.1",
+        dataFile: "data/elfNames.json?v=4.9.2",
         script: ESPRUAR,
         lineages: [
             // No longer offered, so every name has a lineage. Keep it, or names saved with it won't show.
@@ -190,7 +190,7 @@ export const SPECIES = {
         generatorType: "human",
         form: "human",
         sexes: FEMALE_AND_MALE,
-        dataFile: "data/humanNames.json?v=4.9.1",
+        dataFile: "data/humanNames.json?v=4.9.2",
         script: THORASS,
         lineages: [
             { value: "faerunian", label: "Faerûnian", analytics: "faerunian" },
@@ -257,7 +257,7 @@ export const SPECIES = {
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.9.1",
+        dataFile: "data/orcNames.json?v=4.9.2",
         script: ORC_DETHEK,
         // Chosen: no Realms source names orc peoples differently, so orogs count as orcs and there is one lineage
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],

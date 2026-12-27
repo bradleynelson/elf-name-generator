@@ -1,7 +1,7 @@
-import { formatNameKind } from "./core/species.js?v=4.9.1";
-import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.9.1";
-import { renderMessageIn } from "./messages.js?v=4.9.1";
-import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.9.1";
+import { formatNameKind } from "./core/species.js?v=4.9.2";
+import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.9.2";
+import { renderMessageIn } from "./messages.js?v=4.9.2";
+import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.9.2";
 
 const HANDLER_OF = {
     pick: "onPick",
