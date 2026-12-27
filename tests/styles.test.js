@@ -480,6 +480,12 @@ describe("the subtitle under the title", () => {
         );
     });
 
+    it("casts the title's own shadow from the emblem", () => {
+        const shadowOf = (selector) => getComputedStyle(document.querySelector(selector)).filter;
+        expect(shadowOf(".site-emblem")).toMatch(/drop-shadow/);
+        expect(shadowOf(".site-emblem")).toBe(shadowOf(".site-title-text"));
+    });
+
     it("leaves the emblem unspoken, since the name is beside it", () => {
         expect(document.querySelector(".site-emblem").getAttribute("aria-hidden")).toBe("true");
     });

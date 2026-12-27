@@ -750,7 +750,7 @@
     /* --- Site header --- */
     .site-header {
         text-align: center;
-        padding: calc(var(--space) * 2) var(--space) calc(var(--space) * 1.5);
+        padding: calc(var(--space) * 2) var(--space);
     }
     .site-title {
         display: grid;
@@ -793,6 +793,7 @@
             .site-subtitle {
                 background-image: var(--metal-text-small);
             }
+            .site-emblem,
             .site-title-text {
                 filter: var(--metal-text-depth);
             }
@@ -807,11 +808,6 @@
         border-radius: var(--radius);
         background: var(--color-ruby);
         color: var(--color-on-ruby);
-    }
-    .site-intro {
-        max-width: 36rem;
-        margin: 0.25rem auto 0;
-        color: var(--color-text-muted);
     }
     @media (min-width: 32rem) {
         .site-title {
@@ -830,10 +826,6 @@
             position: absolute;
             inset-inline-end: 0;
             inset-block-start: 0.35em;
-        }
-        .site-intro {
-            max-width: 44rem;
-            margin-block-start: 0.75rem;
         }
     }
     @media (min-width: 40rem) {
@@ -892,6 +884,10 @@
     .about-site-summary:hover .about-site-title {
         color: var(--color-text);
     }
+    .about-site-intro {
+        margin: 0 0 0.75rem;
+        color: var(--color-bronze-deep);
+    }
     .about-site-list {
         display: grid;
         gap: 0.6rem;
@@ -930,6 +926,9 @@
         /* always open here, so no arrow */
         .about-site-summary::before {
             content: none;
+        }
+        .about-site-intro {
+            margin-block-end: 1.1rem;
         }
         .about-site-list {
             grid-template-columns: 1fr;
