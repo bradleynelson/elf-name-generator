@@ -83,7 +83,7 @@ const mistakes = [
     [
         "a source with an unknown authority",
         (d) => (d.sources[firstSource].authority = "rumour"),
-        `${ELF}: sources.${firstSource}.authority: expected one of "official", "creator"`
+        `${ELF}: sources.${firstSource}.authority: expected one of "official", "creator", "licensed"`
     ],
     [
         "a source with an unknown setting",

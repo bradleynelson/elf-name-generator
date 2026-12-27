@@ -235,8 +235,7 @@ describe("page flows", () => {
             // rolls that failed would leave the last lineage's name, and its pickers, on the card
             expect(names.size, `names rolled for ${lineage}`).toBeGreaterThan(1);
         }
-        // nine lineages, each opening every picker, outlast the default 5 s in jsdom (about 20 ms each in a browser)
-    }, 20000);
+    });
 
     it("offers the same structure buttons and surname tabs for drow", () => {
         $("pickerLineage").value = "drow";
@@ -392,6 +391,12 @@ describe("page flows", () => {
         const librarian = document.querySelector(".site-footer-librarian");
         expect(librarian.getAttribute("alt")).toBe("");
         expect(document.querySelector(".site-footer").lastElementChild).toBe(librarian);
+    });
+
+    it("sends link previews to heraldsholdfast.com for the page and its picture", () => {
+        const preview = (property) => document.querySelector(`meta[property="${property}"]`).content;
+        expect(preview("og:url")).toBe("https://heraldsholdfast.com/");
+        expect(preview("og:image")).toBe("https://heraldsholdfast.com/share-card.png");
     });
 
     it("goes by one name in the browser tab, link previews and heading", () => {

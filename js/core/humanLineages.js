@@ -4,7 +4,7 @@
  * @typedef {Object} HumanLineageRules
  * @property {string} lineage - the stored lineage value
  * @property {string[][]} peoples - the data's words for the peoples it covers; a built first name keeps to one list
- * @property {import("./spelling.js?v=4.9.2").SpellingRules} [spelling] - a built first name's limits
+ * @property {import("./spelling.js?v=4.10.0").SpellingRules} [spelling] - a built first name's limits
  * @property {boolean} [pairsWords] - a built first name is two whole words of published names
  * @property {boolean} [isFamilyFirst] - the family name comes first, in every name
  * @property {Object<string, number>} [familyShares] - by people, the share of its first names a roll gives a family
@@ -48,6 +48,11 @@ export const HUMAN_LINEAGE_RULES = {
         peoples: [["aglarondan"]],
         spelling: spelling({ letters: [4, 10], syllables: [2, 4], long: { letters: 9, syllables: 4 }, longKeep: 0.35 })
     },
+    arkaiun: {
+        lineage: "arkaiun",
+        peoples: [["arkaiun"]],
+        spelling: spelling({ letters: [4, 9], syllables: [1, 3], long: { letters: 9 }, longKeep: 0.65 })
+    },
     bedine: {
         // Sourced: Bedine do not use surnames (FR13 Anauroch 2e), so their data holds none
         lineage: "bedine",
@@ -86,6 +91,11 @@ export const HUMAN_LINEAGE_RULES = {
         peoples: [["damaran"], ["nar"]],
         spelling: spelling({ letters: [3, 11], syllables: [1, 4], long: { letters: 10, syllables: 4 }, longKeep: 0.23 })
     },
+    "deep-imaskari": {
+        lineage: "deep-imaskari",
+        peoples: [["deep_imaskari"]],
+        spelling: spelling({ letters: [4, 11], syllables: [1, 4], long: { letters: 10, syllables: 4 }, longKeep: 0.67 })
+    },
     durpari: {
         lineage: "durpari",
         // Sourced: the books give the Imaskari the names they give the Durpari language (Sword Coast Adventurer's Guide 5e
@@ -113,7 +123,7 @@ export const HUMAN_LINEAGE_RULES = {
         lineage: "kozakuran",
         peoples: [["kozakuran"]],
         isFamilyFirst: true,
-        spelling: spelling({ letters: [3, 10], syllables: [1, 5], long: { letters: 9, syllables: 5 }, longKeep: 0.41 })
+        spelling: spelling({ letters: [2, 11], syllables: [1, 5], long: { letters: 9, syllables: 5 }, longKeep: 0.15 })
     },
     lantanese: {
         lineage: "lantanese",
@@ -132,6 +142,11 @@ export const HUMAN_LINEAGE_RULES = {
         // Sourced: Untherites seldom use surnames (Forgotten Realms Campaign Setting 3e p13). Chosen: 1 in 10
         familyShares: { untheric: 0.1 }
     },
+    netherese: {
+        lineage: "netherese",
+        peoples: [["netherese"]],
+        spelling: spelling({ letters: [3, 14], syllables: [1, 5], long: { letters: 10, syllables: 5 }, longKeep: 0.37 })
+    },
     rashemi: {
         lineage: "rashemi",
         peoples: [["rashemi"], ["gur"]],
@@ -140,7 +155,12 @@ export const HUMAN_LINEAGE_RULES = {
     reghed: {
         lineage: "reghed",
         peoples: [["reghed"]],
-        spelling: spelling({ letters: [4, 12], syllables: [1, 3], long: { letters: 9 }, longKeep: 0.68 })
+        spelling: spelling({ letters: [4, 12], syllables: [1, 3], long: { letters: 9 }, longKeep: 0.95 })
+    },
+    shaaran: {
+        lineage: "shaaran",
+        peoples: [["shaaran"]],
+        spelling: spelling({ letters: [3, 8], syllables: [1, 3], long: { letters: 8 }, longKeep: 0.62 })
     },
     // Sourced: the family name first (OA3 Ochimo p8; Basic Rules 5e p22). Chosen: always, and built names pair two short
     // words as printed ones do (Lei, Lei Minh), since most given names are one syllable and cannot be cut
@@ -148,7 +168,7 @@ export const HUMAN_LINEAGE_RULES = {
     tashalan: {
         lineage: "tashalan",
         peoples: [["tashalan"]],
-        spelling: spelling({ letters: [4, 10], syllables: [1, 4], long: { letters: 8 }, longKeep: 0.32 })
+        spelling: spelling({ letters: [3, 10], syllables: [1, 4], long: { letters: 8 }, longKeep: 0.32 })
     },
     turami: {
         lineage: "turami",
@@ -160,5 +180,12 @@ export const HUMAN_LINEAGE_RULES = {
         lineage: "ulutiun",
         peoples: [["ulutiun"]],
         spelling: spelling({ letters: [3, 9], syllables: [1, 4], long: { letters: 9, syllables: 4 }, longKeep: 0.74 })
+    },
+    uthgardt: {
+        lineage: "uthgardt",
+        peoples: [["uthgardt"]],
+        spelling: spelling({ letters: [4, 12], syllables: [1, 4], long: { letters: 9, syllables: 4 }, longKeep: 0.69 }),
+        // Sourced: the books name many Uthgardt with one name and others with two. Chosen: a last name on half the rolls
+        familyShares: { uthgardt: 0.5 }
     }
 };

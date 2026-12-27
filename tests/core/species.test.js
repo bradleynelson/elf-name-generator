@@ -36,11 +36,13 @@ describe("SUBRACES", () => {
             "drow",
             "faerunian",
             "aglarondan",
+            "arkaiun",
             "bedine",
             "calishite",
             "chondathan",
             "chultan",
             "damaran",
+            "deep-imaskari",
             "durpari",
             "ffolk",
             "halruaan",
@@ -48,12 +50,15 @@ describe("SUBRACES", () => {
             "kozakuran",
             "lantanese",
             "mulan",
+            "netherese",
             "rashemi",
             "reghed",
+            "shaaran",
             "shou",
             "tashalan",
             "turami",
             "ulutiun",
+            "uthgardt",
             "orc"
         ]);
     });
@@ -103,11 +108,13 @@ describe("the species description", () => {
         expect(human.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
             ["faerunian", "Faerûnian", "faerunian"],
             ["aglarondan", "Aglarondan", "aglarondan"],
+            ["arkaiun", "Arkaiun", "arkaiun"],
             ["bedine", "Bedine", "bedine"],
             ["calishite", "Calishite", "calishite"],
             ["chondathan", "Chondathan", "chondathan"],
             ["chultan", "Chultan", "chultan"],
             ["damaran", "Damaran", "damaran"],
+            ["deep-imaskari", "Deep Imaskari", "deep_imaskari"],
             ["durpari", "Durpari", "durpari"],
             ["ffolk", "Ffolk", "ffolk"],
             ["halruaan", "Halruaan", "halruaan"],
@@ -115,12 +122,15 @@ describe("the species description", () => {
             ["kozakuran", "Kozakuran", "kozakuran"],
             ["lantanese", "Lantanese", "lantanese"],
             ["mulan", "Mulan", "mulan"],
+            ["netherese", "Netherese", "netherese"],
             ["rashemi", "Rashemi", "rashemi"],
             ["reghed", "Reghed", "reghed"],
+            ["shaaran", "Shaaran", "shaaran"],
             ["shou", "Shou", "shou"],
             ["tashalan", "Tashalan", "tashalan"],
             ["turami", "Turami", "turami"],
-            ["ulutiun", "Ulutiun", "ulutiun"]
+            ["ulutiun", "Ulutiun", "ulutiun"],
+            ["uthgardt", "Uthgardt", "uthgardt"]
         ]);
         expect([human.label, human.plural, human.adjective, human.analytics]).toEqual([
             "human",
@@ -135,11 +145,13 @@ describe("the species description", () => {
         expect(fonts).toEqual({
             faerunian: "thorass",
             aglarondan: "espruar",
+            arkaiun: "espruar",
             bedine: "thorass",
             calishite: "thorass",
             chondathan: "thorass",
             chultan: "iokharic",
             damaran: "dethek",
+            "deep-imaskari": "thorass",
             durpari: "thorass",
             ffolk: "thorass",
             halruaan: "iokharic",
@@ -147,17 +159,27 @@ describe("the species description", () => {
             kozakuran: "iokharic",
             lantanese: "iokharic",
             mulan: "celestial",
+            netherese: "iokharic",
             rashemi: "thorass",
             reghed: "thorass",
+            shaaran: "dethek",
             shou: "iokharic",
             tashalan: "dethek",
             turami: "thorass",
-            ulutiun: "thorass"
+            ulutiun: "thorass",
+            uthgardt: "thorass"
         });
     });
 
     it("labels each script by its name, and by the people that borrow it", () => {
-        const borrowed = { aglarondan: "Aglarondan", damaran: "Damaran", tashalan: "Tashalan", mulan: "Mulhorandi" };
+        const borrowed = {
+            aglarondan: "Aglarondan",
+            arkaiun: "Dambrathan",
+            damaran: "Damaran",
+            shaaran: "Shaaran",
+            tashalan: "Tashalan",
+            mulan: "Mulhorandi"
+        };
         for (const { value } of Object.values(SPECIES).flatMap((s) => s.lineages)) {
             const { font, label } = getLineage(value).script;
             expect(label.toLowerCase(), value).toMatch(new RegExp(`^written in (the )?${font}\\b`));
@@ -171,7 +193,7 @@ describe("the species description", () => {
 
     it("counts the smaller human peoples under the lineage they belong to, each word under exactly one", () => {
         const words = Object.entries(SPECIES.human.lineageWords);
-        const joined = words.filter(([word, lineages]) => lineages.join() !== word);
+        const joined = words.filter(([word, lineages]) => lineages.join() !== word.replace("_", "-"));
         expect(joined.map(([word, lineages]) => `${word}: ${lineages}`)).toEqual([
             "tethyrian: chondathan",
             "nar: damaran",
@@ -203,7 +225,7 @@ describe("the species description", () => {
         ["dwarf", "shield-dwarf", ["common"]],
         ["orc", "orc", ["common"]],
         ["human", "chondathan", ["common"]],
-        ["dragonborn", "tymanther", []]
+        ["dragonborn", "tymanther", ["common"]]
     ])("names the language of %s names as their data does, any other being common", (species, lineage, others) => {
         const forms = new Set(readLineageData(lineage).names.map((n) => n.form));
         expect(forms).toEqual(new Set([SPECIES[species].form, ...others]));

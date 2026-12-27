@@ -91,6 +91,18 @@ describe("which names each lineage draws", () => {
         expect(mixed).toBe(true);
     });
 
+    it("draws Wulfgar for both peoples a book gives him to", () => {
+        for (const lineage of ["uthgardt", "reghed"])
+            expect(texts(lineage, "given").has("Wulfgar"), lineage).toBe(true);
+    });
+
+    it("never gives an Uthgardt a tribe's name for a family name", () => {
+        const families = texts("uthgardt", "family");
+        for (const tribe of ["Black Lion", "Elk", "Griffon", "Sky Pony", "Thunderbeast"])
+            expect(families.has(tribe), tribe).toBe(false);
+        expect(families.has("Bonesnapper")).toBe(true);
+    });
+
     it("lists a name two peoples of a lineage share once, with the books of both", () => {
         const [result] = sampleOf("rashemi", { style: "feminine" });
         const offered = generatorFor("rashemi").optionsFor(result, "given");
@@ -189,7 +201,7 @@ describe("with Wild Magic", () => {
 describe("the family name", () => {
     const shareWith = (results) => results.filter((r) => partOf(r, "family")).length / results.length;
 
-    it.each(LINEAGES.filter((lineage) => ![...SURNAMELESS, "chultan", "mulan"].includes(lineage)))(
+    it.each(LINEAGES.filter((lineage) => ![...SURNAMELESS, "chultan", "mulan", "uthgardt"].includes(lineage)))(
         "%s: every roll gives one",
         (lineage) => {
             expect(shareWith(sampleOf(lineage))).toBe(1);
@@ -227,12 +239,15 @@ describe("the family name", () => {
         expect(generatorFor(lineage).getStructureControls(results[0])).toEqual([]);
     });
 
-    it("gives about 3 in 10 Chultan names one, and lets one be added to the rest", () => {
-        const results = sampleOf("chultan", {}, 2000);
-        expect(shareWith(results)).toBeGreaterThan(0.25);
-        expect(shareWith(results)).toBeLessThan(0.35);
+    it.each([
+        ["3 in 10 Chultan", "chultan", 0.3],
+        ["half of Uthgardt", "uthgardt", 0.5]
+    ])("gives about %s names one, and lets one be added to the rest", (_share, lineage, share) => {
+        const results = sampleOf(lineage, {}, 2000);
+        expect(shareWith(results)).toBeGreaterThan(share - 0.05);
+        expect(shareWith(results)).toBeLessThan(share + 0.05);
         const bare = results.find((r) => !partOf(r, "family"));
-        const [control] = generatorFor("chultan").getStructureControls(bare, new Set(), {
+        const [control] = generatorFor(lineage).getStructureControls(bare, new Set(), {
             random: seededRandom(5)
         });
         expect([control.control, control.on]).toEqual([OPTIONAL_PART, false]);

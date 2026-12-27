@@ -59,6 +59,7 @@
         --color-source-official: #e6d5a8;
         --color-source-creator: #a5c4b5;
         --color-source-neutral: #b9c3ce;
+        --color-source-licensed: #7fa3cc;
         --color-ruby: #a30d19;
         --color-ruby-light: #ee3b30;
         --color-ruby-dark: #6f0610;
@@ -215,6 +216,7 @@
             --color-source-official: #6b4f00;
             --color-source-creator: #2a6d4f;
             --color-source-neutral: #47525f;
+            --color-source-licensed: #2b609a;
             --color-ruby: #9a0b16;
             --color-ruby-light: #b80e1c;
             --color-ruby-dark: #60060e;
@@ -1348,6 +1350,9 @@
     }
     .source-kind-neutral {
         color: var(--color-source-neutral);
+    }
+    .source-kind-licensed {
+        color: var(--color-source-licensed);
     }
     .source-kind-start {
         white-space: nowrap;

@@ -36,6 +36,10 @@ const CELESTIAL = { font: "celestial", label: "Written in the Celestial script, 
 const DAMARAN_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script Damaran uses" };
 const TASHALAN_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script Tashalan uses" };
 const AGLARONDAN_ESPRUAR = { ...ESPRUAR, label: "Written in Espruar, the elven alphabet Aglarondan uses" };
+// Sourced: Dambrathan in Espruar, Shaaran in Dethek, Netherese in Draconic, and the Uthgardt speak Illuskan (Forgotten
+// Realms Campaign Setting 3e p85). We found no published Imaskari alphabet, so Deep Imaskari names are in Thorass.
+const DAMBRATHAN_ESPRUAR = { ...ESPRUAR, label: "Written in Espruar, the elven alphabet Dambrathan uses" };
+const SHAARAN_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script Shaaran uses" };
 // Chosen: no unisex where it would only mean names whose sex no source states. Elves and dragonborn of Bahamut offer
 // it, as their names are built from parts that imply no sex; duergar, as a source says their names do not differ by sex
 export const FEMALE_AND_MALE = [SEX.FEMALE, SEX.MALE];
@@ -64,7 +68,7 @@ export const SPECIES = {
         // Sourced: no book gives either meaning; Erin M. Evans' blog gives two clans' (Kepeshkmolik, Verthisathurgiesh)
         meaningsNote:
             "No source gives the meaning of a dragonborn’s personal name. Only two clan names have a published meaning, Kepeshkmolik and Verthisathurgiesh, both from Erin M. Evans’ blog.",
-        dataFile: "data/dragonbornNames.json?v=4.9.2",
+        dataFile: "data/dragonbornNames.json?v=4.10.0",
         script: IOKHARIC,
         // Sourced: the Player's Handbook dragonborn live in Tymanther (Forgotten Realms Campaign Guide 4e pp186-187);
         // the dragonborn of Bahamut are reborn from other races (Races of the Dragon 3.5e pp18-19)
@@ -98,7 +102,7 @@ export const SPECIES = {
         sexes: FEMALE_AND_MALE,
         meaningsNote:
             "Books give the meaning of only a few dwarf first names and clan names. Names built from the dwarven name tables (Wild Magic Mode) show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.9.2",
+        dataFile: "data/dwarfNames.json?v=4.10.0",
         script: DETHEK,
         lineages: [
             {
@@ -148,7 +152,7 @@ export const SPECIES = {
         generatorType: "elven",
         form: "elvish",
         sexes: UNISEX_FEMALE_AND_MALE,
-        dataFile: "data/elfNames.json?v=4.9.2",
+        dataFile: "data/elfNames.json?v=4.10.0",
         script: ESPRUAR,
         lineages: [
             // No longer offered, so every name has a lineage. Keep it, or names saved with it won't show.
@@ -190,16 +194,18 @@ export const SPECIES = {
         generatorType: "human",
         form: "human",
         sexes: FEMALE_AND_MALE,
-        dataFile: "data/humanNames.json?v=4.9.2",
+        dataFile: "data/humanNames.json?v=4.10.0",
         script: THORASS,
         lineages: [
             { value: "faerunian", label: "Faerûnian", analytics: "faerunian" },
             { value: "aglarondan", label: "Aglarondan", analytics: "aglarondan", script: AGLARONDAN_ESPRUAR },
+            { value: "arkaiun", label: "Arkaiun", analytics: "arkaiun", script: DAMBRATHAN_ESPRUAR },
             { value: "bedine", label: "Bedine", analytics: "bedine" },
             { value: "calishite", label: "Calishite", analytics: "calishite" },
             { value: "chondathan", label: "Chondathan", analytics: "chondathan" },
             { value: "chultan", label: "Chultan", analytics: "chultan", script: IOKHARIC },
             { value: "damaran", label: "Damaran", analytics: "damaran", script: DAMARAN_DETHEK },
+            { value: "deep-imaskari", label: "Deep Imaskari", analytics: "deep_imaskari" },
             { value: "durpari", label: "Durpari", analytics: "durpari" },
             { value: "ffolk", label: "Ffolk", analytics: "ffolk" },
             { value: "halruaan", label: "Halruaan", analytics: "halruaan", script: IOKHARIC },
@@ -207,17 +213,21 @@ export const SPECIES = {
             { value: "kozakuran", label: "Kozakuran", analytics: "kozakuran", script: IOKHARIC },
             { value: "lantanese", label: "Lantanese", analytics: "lantanese", script: IOKHARIC },
             { value: "mulan", label: "Mulan", analytics: "mulan", script: CELESTIAL },
+            { value: "netherese", label: "Netherese", analytics: "netherese", script: IOKHARIC },
             { value: "rashemi", label: "Rashemi", analytics: "rashemi" },
             { value: "reghed", label: "Reghed", analytics: "reghed" },
+            { value: "shaaran", label: "Shaaran", analytics: "shaaran", script: SHAARAN_DETHEK },
             { value: "shou", label: "Shou", analytics: "shou", script: IOKHARIC },
             { value: "tashalan", label: "Tashalan", analytics: "tashalan", script: TASHALAN_DETHEK },
             { value: "turami", label: "Turami", analytics: "turami" },
-            { value: "ulutiun", label: "Ulutiun", analytics: "ulutiun" }
+            { value: "ulutiun", label: "Ulutiun", analytics: "ulutiun" },
+            { value: "uthgardt", label: "Uthgardt", analytics: "uthgardt" }
         ],
         // Chosen: a smaller people counts under the lineage nearest it; its names keep its own word
         lineageWords: {
             faerunian: ["faerunian"],
             aglarondan: ["aglarondan"],
+            arkaiun: ["arkaiun"],
             bedine: ["bedine"],
             calishite: ["calishite"],
             chondathan: ["chondathan"],
@@ -225,6 +235,7 @@ export const SPECIES = {
             chultan: ["chultan"],
             damaran: ["damaran"],
             nar: ["damaran"],
+            deep_imaskari: ["deep-imaskari"],
             durpari: ["durpari"],
             imaskari: ["durpari"],
             ffolk: ["ffolk"],
@@ -236,13 +247,16 @@ export const SPECIES = {
             mulan: ["mulan"],
             chessentan: ["mulan"],
             untheric: ["mulan"],
+            netherese: ["netherese"],
             rashemi: ["rashemi"],
             gur: ["rashemi"],
             reghed: ["reghed"],
+            shaaran: ["shaaran"],
             shou: ["shou"],
             tashalan: ["tashalan"],
             turami: ["turami"],
-            ulutiun: ["ulutiun"]
+            ulutiun: ["ulutiun"],
+            uthgardt: ["uthgardt"]
         }
     },
     orc: {
@@ -257,7 +271,7 @@ export const SPECIES = {
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.9.2",
+        dataFile: "data/orcNames.json?v=4.10.0",
         script: ORC_DETHEK,
         // Chosen: no Realms source names orc peoples differently, so orogs count as orcs and there is one lineage
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],

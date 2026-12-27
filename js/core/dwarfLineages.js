@@ -1,7 +1,7 @@
 // Lineage differences go here as data, so the generator never has to ask which lineage it's building. Which records a
 // lineage gets is its rule set's `reads` in generators.js.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.9.2";
-import { DWARF_LINEAGES as D, SEX, SPECIES, UNISEX_FEMALE_AND_MALE } from "./species.js?v=4.9.2";
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.10.0";
+import { DWARF_LINEAGES as D, SEX, SPECIES, UNISEX_FEMALE_AND_MALE } from "./species.js?v=4.10.0";
 
 /**
  * @typedef {Object} LineageRules
@@ -18,7 +18,7 @@ import { DWARF_LINEAGES as D, SEX, SPECIES, UNISEX_FEMALE_AND_MALE } from "./spe
  * @property {{ form: string, weight: number }[]} phrases - the phrase forms it may take (the forms are in the generator)
  * @property {number} phraseCount - the most phrase forms one name may carry
  * @property {string[]} [neededWords] - the words the data must give once each
- * @property {import("./spelling.js?v=4.9.2").SpellingRules} spelling - a built first name's limits and keep chance
+ * @property {import("./spelling.js?v=4.10.0").SpellingRules} spelling - a built first name's limits and keep chance
  */
 
 const SEXES = SPECIES.dwarf.sexes;
@@ -93,14 +93,14 @@ export const DWARF_LINEAGE_RULES = {
         ownWeight: 1,
         sexes: UNISEX_FEMALE_AND_MALE,
         // Sourced: no difference between male and female names (Dragon #281 p46, setting-neutral). Chosen: a sex another
-        // book records still holds, as Realms names do differ (-a ends 32 of 42 female names, 0 of 84 male)
+        // source records still holds, as the books' Realms names do differ (-a ends 33 of 43 female names, 0 of 88 male)
         unisexSource: "Dragon #281",
         hasFamily: true,
         // Sourced: "Than" (child of) and the father's name (Dragon #281 p46)
         phrases: [{ form: "than", weight: 1 }],
         phraseCount: 1,
         neededWords: ["Than"],
-        // Inferred: their published names are seldom long (1.1%), so keep a long built one less often
-        spelling: { ...SPELLING, longKeep: 0.05 }
+        // Inferred: their published names are seldom long (2.3%), so keep a long built one less often
+        spelling: { ...SPELLING, longKeep: 0.115 }
     }
 };

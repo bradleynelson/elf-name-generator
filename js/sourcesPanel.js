@@ -8,10 +8,10 @@ import {
     hasListMeaning,
     KIND,
     METHOD
-} from "./core/nameParts.js?v=4.9.2";
-import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.9.2";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.9.2";
-import { $, button, element, icon } from "./dom.js?v=4.9.2";
+} from "./core/nameParts.js?v=4.10.0";
+import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.10.0";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.10.0";
+import { $, button, element, icon } from "./dom.js?v=4.10.0";
 
 const ED_GREENWOOD = "Ed Greenwood";
 // These creators' titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans). Credit any other creator
@@ -25,11 +25,16 @@ export const getCreatorOf = ({ title, authority }) =>
 export const formatSourceTitle = (source) =>
     getCreatorOf(source) && !creatorNamedIn(source.title) ? `${source.title} (Ed Greenwood’s own)` : source.title;
 
-const MARK_LABELS = { official: "official Forgotten Realms", creator: "creator or author", neutral: "setting-neutral" };
+const MARK_LABELS = {
+    official: "official Forgotten Realms",
+    creator: "creator or author",
+    neutral: "setting-neutral",
+    licensed: "licensed"
+};
 
 // Older saved names can't say which world a book is for, so don't call those official.
 function getSourceKind({ authority, setting }) {
-    if (authority === "creator") return "creator";
+    if (authority === "creator" || authority === "licensed") return authority;
     if (setting === "neutral") return "neutral";
     return setting === "realms" ? "official" : null;
 }
@@ -107,8 +112,8 @@ function renderCutFrom(text, { names, sample }) {
 function renderSourceLine({ sources, pronunciationFrom, meaningFrom, meaningsFrom = [], ruleFrom, sample }) {
     const line = element("p", "name-sources-from");
     const books = element("span", "name-sources-books");
-    if (sample) books.append("in the examples: ");
     books.append(...renderList(sources, renderSourceTitle, SOURCE_LIST));
+    if (sample) line.append("examples from: ");
     line.append(books);
     if (pronunciationFrom) line.append(" · pronunciation from ", element("cite", null, pronunciationFrom));
     if (meaningFrom) line.append(" · meaning from ", element("cite", null, meaningFrom));

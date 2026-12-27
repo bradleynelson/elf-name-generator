@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.10.0] - 2026-12-27
+
+### Added
+
+- Five more human lineages: **Arkaiun** (with Dambrathan names), **Deep Imaskari, Netherese, Shaaran** and **Uthgardt**. About half of Uthgardt names have a last name, and the + and - buttons add or take one away. Arkaiun names are shown in Espruar, Shaaran in Dethek and Netherese in Iokharic.
+- More names for four human lineages: Kozakuran gains names from the neighboring land of Wa, Tashalan names from Tharsult, Mulan the Red Wizards and nobles of Thay, and Faerûnian other Thayans, whose people the books do not state. Many of the names from Wa are printed with no gender, so they appear only with Wild Magic on.
+- The Library has a section for each new human lineage, and says which names joined the others. Other Human Peoples also lists seven more peoples this generator does not offer, and says why Zakharan and real-world names are left out.
+- About 330 more published names, from licensed Forgotten Realms video games such as Baldur’s Gate, Icewind Dale and Neverwinter Nights: 209 for elves and drow (such as Aerie and Baeloth), 79 for dwarves (such as Khelgar), 28 for dragonborn (such as Surixana and the clan name Dryselis) and 17 for orcs. When an official book gives a people the same name, the book takes precedence over the games.
+- Under Name Origins & Sources, a licensed game has its own color and mark, a blue diamond. Sources and Canon has the key.
+- 216 more published names for elves and drow (such as Anlathi and Nezznar), each checked against its printed page.
+- 154 more published names for dwarves (such as Raryn and the clan name Hammersong), each checked against its printed page.
+- 15 more published human names (such as Teldorn and the last name Truesil), each checked against its printed page. Five are printed with no gender, such as Wiivalax, so they appear only with Wild Magic on.
+
+### Changed
+
+- The librarian at the bottom of the page has a floppier hat, a longer beard and a better grip on his staff.
+
+### Fixed
+
+- Names from the 1992 Rogues’ Gallery are credited to the 2nd Edition book, not the 1st Edition one.
+- The elf family name Kitor is gone: the book prints it only as part of a tribe’s name, the Tiri Kitor.
+- Five dwarf names are gone: Skitt is a half-dwarf, Yagrum comes from a video game set in another world, Azerblood is a people, Chaka means a merchant house, and Cyrrik is a misprint of Clyrrik.
+- The human name Alrue is gone: the article that prints it says she is a dragon in human shape.
+- Links to heraldsholdfast.com shared in chat apps and on social sites show the new preview picture and lead to the new site.
+- Under Name Origins & Sources, the books of a part’s example names are introduced by “examples from:” instead of “in the examples:”.
+
 ## [4.9.2] - 2026-12-26
 
 ### Changed

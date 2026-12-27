@@ -1,5 +1,5 @@
-import { $, element, icon } from "./dom.js?v=4.9.2";
-import { renderGlint } from "./ui.js?v=4.9.2";
+import { $, element, icon } from "./dom.js?v=4.10.0";
+import { renderGlint } from "./ui.js?v=4.10.0";
 
 const CARD_ID = "nameCard";
 const BACK_WORD = "Back to Top";
