@@ -25,6 +25,19 @@ describe("parts saved by 4.1.5 or earlier", () => {
     });
 });
 
+describe("the sources of a stored name", () => {
+    it("keep the kind of a licensed one", () => {
+        const sources = [{ title: "Baldur's Gate 3", authority: "licensed" }];
+        const kagha = { key: "given", section: "given", kind: "whole", role: "given name", method: "published" };
+        const stored = {
+            name: "Kagha",
+            subrace: "wood-elf",
+            parts: [{ ...kagha, text: "Kagha", meaning: "", sources }]
+        };
+        expect(validateResult(stored).parts[0].sources).toEqual(sources);
+    });
+});
+
 describe("the sex of a stored name", () => {
     const stored = (sex) => ({ name: "Ael", sex, subrace: "drow", parts: [word("t0"), word("t1")] });
 

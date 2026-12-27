@@ -274,6 +274,13 @@ describe.each([
         expectReadable(document.querySelector(".site-footer .privacy-link"));
     });
 
+    it("gives each kind of source in the key the contrast its size needs", () => {
+        document.querySelectorAll(".source-key .source-kind").forEach((kind) => {
+            expect(getComputedStyle(kind).color).not.toBe(getComputedStyle(kind.parentElement).color);
+            expectReadable(kind);
+        });
+    });
+
     it("gives About's terms and details the contrast their size needs", () => {
         document.querySelectorAll(".about-site-term, .about-site-detail").forEach(expectReadable);
     });

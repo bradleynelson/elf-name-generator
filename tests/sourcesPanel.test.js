@@ -146,7 +146,9 @@ describe("renderSources", () => {
         renderSources(cut({ fromTotal: 18, sourcesTotal: 24 }));
         expect(visibleText(".name-sources-text")).toBe("al- cut from 18 names in 24 books; examples: Alarra, Alavara");
         expect(moreButtons()[0].textContent).toBe("and 3 more examples");
-        expect(rows()[0][2]).toBe("in the examples: Cormanthyr");
+        expect(rows()[0][2]).toBe("examples from: Cormanthyr");
+        // the books' wrapper widens its spaces to part one title from the next, so the label stays outside it
+        expect(document.querySelector(".name-sources-books").textContent).toBe("Cormanthyr");
         renderSources(cut({ fromTotal: 6, sourcesTotal: 1 }));
         expect(visibleText(".name-sources-text")).toContain("cut from 6 names in 1 book; examples:");
         renderSources(cut({ fromTotal: 5, sourcesTotal: 1 }));
@@ -201,6 +203,12 @@ describe("renderSources", () => {
             "creator or author",
             "#icon-source-creator"
         ]);
+        expect(shownCite(book("Baldur's Gate 3", "licensed"))).toEqual([
+            "Baldur's Gate 3",
+            "source-kind source-kind-licensed",
+            "licensed",
+            "#icon-source-licensed"
+        ]);
     });
 
     it("draws the mark as an image a screen reader reaches, unlike other icons", () => {
@@ -229,11 +237,13 @@ describe("renderSources", () => {
         expect(key).toEqual([
             ["source-kind source-kind-official", "#icon-source-official"],
             ["source-kind source-kind-creator", "#icon-source-creator"],
-            ["source-kind source-kind-neutral", "#icon-source-neutral"]
+            ["source-kind source-kind-neutral", "#icon-source-neutral"],
+            ["source-kind source-kind-licensed", "#icon-source-licensed"]
         ]);
         expect(document.querySelector("symbol#icon-source-official")).not.toBeNull();
         expect(document.querySelector("symbol#icon-source-creator")).not.toBeNull();
         expect(document.querySelector("symbol#icon-source-neutral")).not.toBeNull();
+        expect(document.querySelector("symbol#icon-source-licensed")).not.toBeNull();
     });
 
     it("says a source is Ed Greenwood’s own unless its title already names its author", () => {

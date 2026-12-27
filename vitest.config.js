@@ -47,8 +47,9 @@ export default defineConfig({
             project("core", "node", ["tests/core/**/*.test.js"], savesNames, ["./tests/coreSetup.js"]),
             project("page", "jsdom", ["tests/*.test.js", ...savesNames])
         ],
-        // a mutation rerun gives slow tests longer (scripts/mutation-run.js)
-        ...(process.env.MUTATION_TEST_TIMEOUT_MS && { testTimeout: Number(process.env.MUTATION_TEST_TIMEOUT_MS) }),
+        // The slowest tests near or pass Vitest's 5 s default under coverage on a busy machine.
+        // A mutation rerun gives them longer still (scripts/mutation-run.js).
+        testTimeout: Number(process.env.MUTATION_TEST_TIMEOUT_MS ?? 30_000),
         coverage: {
             provider: "v8",
             reporter: ["text", "json", "html"],

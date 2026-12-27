@@ -160,8 +160,10 @@ describe("the page's lore section", () => {
         expect($("nameCard").classList.contains("name-card")).toBe(true);
     });
 
-    it("says of duergar names what the data shows: most feminine names end in -a, no masculine name does", () => {
-        const given = readLineageData("duergar").names.filter((n) => n.type === "given");
+    // the sentence is about the books it cites; games give a few masculine names in -a (Duna)
+    it("says of duergar names what the books show: most feminine names end in -a, no masculine name does", () => {
+        const isInABook = ({ sources }) => sources.some(({ authority }) => authority !== "licensed");
+        const given = readLineageData("duergar").names.filter((n) => n.type === "given" && isInABook(n));
         const shareEndingInA = (sex) => {
             const names = given.filter((n) => n.sex === sex);
             return names.filter((n) => n.text.endsWith("a")).length / names.length;
@@ -221,7 +223,7 @@ describe("the page's lore section", () => {
             expect(text).toContain("Many feminine names end in “-rra,”");
             expect(shareOf(namesOf("rashemi", "given", "female"), /rra$/)).toBeCloseTo(1 / 3, 1);
             expect(text).toContain("some masculine names end in “-k,”");
-            expect(shareOf(namesOf("rashemi", "given", "male"), /k$/)).toBeCloseTo(1 / 4, 1);
+            expect(shareOf(namesOf("rashemi", "given", "male"), /k$/)).toBeCloseTo(1 / 5, 1);
         });
 
         it("Shou: given names of two words", () => {
@@ -266,9 +268,66 @@ describe("the page's lore section", () => {
             expect(HUMAN_LINEAGE_RULES.chultan.familyShares.chultan).toBeLessThan(1);
         });
 
-        it("Turami: is among the smallest collections, as its section says", () => {
+        it("Uthgardt: common endings, names with and without a last name, and no tribe for one", () => {
+            const text = sectionText("Uthgardt");
+            expect(text).toContain("Some masculine names contain “-wulf,” “-gar,” or “-wald,”");
+            const men = namesOf("uthgardt", "given", "male").map((n) => n.text);
+            expect(men).toEqual(expect.arrayContaining(["Adalwulf", "Kalgar", "Berchtwald"]));
+            expect(shareOf(namesOf("uthgardt", "given", "male"), /(wulf|gar|wald)$/)).toBeCloseTo(1 / 7, 1);
+            const lastNames = namesOf("uthgardt", "family").map((n) => n.text);
+            expect(lastNames).toEqual(expect.arrayContaining(["Bonesnapper", "Seventoes"]));
+            expect(text).toContain("with or without a descriptive second name");
+            expect(HUMAN_LINEAGE_RULES.uthgardt.familyShares.uthgardt).toBeGreaterThan(0);
+            expect(HUMAN_LINEAGE_RULES.uthgardt.familyShares.uthgardt).toBeLessThan(1);
+            expect(text).toContain("Tribe names are not used as last names");
+            expect(lastNames).not.toContain("Black Lion");
+        });
+
+        it.each([
+            ["Netherese", "netherese", ["Karsus", "Larloch", "Delacroix", "Addington"]],
+            ["Deep Imaskari", "deep-imaskari", ["Ghari", "Sumaqsipas"]],
+            ["Shaaran", "shaaran", ["Awar", "Anet", "Moq Qo Harr"]],
+            ["Arkaiun", "arkaiun", ["Houn", "Maeve"]],
+            ["Mulan", "mulan", ["Szass", "Lallara"]],
+            ["Rashemi and Gur", "rashemi", ["Ashaere"]],
+            ["Faerûnian", "faerunian", ["Mahzed"]],
+            ["Kozakuran and Wa", "kozakuran", ["Mitsuhide"]],
+            ["Tashalan", "tashalan", ["Phelarnden"]]
+        ])("%s: every published name it cites is in its data", (title, lineage, cited) => {
+            const known = namesOf(lineage).map((n) => n.text);
+            for (const name of cited) {
+                expect(sectionText(title), name).toContain(name);
+                expect(known, name).toContain(name);
+            }
+        });
+
+        it("Other Human Peoples: names none the generator offers", () => {
+            const text = sectionText("Other Human Peoples");
+            for (const { label } of SPECIES.human.lineages) expect(text, label).not.toContain(`${label}:`);
+            const listed = [
+                "D’tarig",
+                "Ice Hunters",
+                "Koryo",
+                "Lapaliiyan",
+                "Maztican",
+                "Raumviran",
+                "Semphari",
+                "Tuigan",
+                "Vaasan"
+            ];
+            for (const people of listed) expect(text, people).toContain(`${people}:`);
+            expect(text).toContain("Zakhara");
+            expect(text).toContain("real-world culture");
+        });
+
+        it("counts the lineages as the generator offers them", () => {
+            expect(SPECIES.human.lineages).toHaveLength(25);
+            expect(plain(loreSection("human"))).toContain("supports twenty-four of the best-documented human lineages");
+        });
+
+        it("Turami: is among the smaller half of the collections, as its section says", () => {
             expect(sectionText("Turami")).toContain("The Turami have few published names");
-            expect(bySize.indexOf("turami")).toBeLessThan(8);
+            expect(bySize.indexOf("turami")).toBeLessThan(bySize.length / 2);
         });
 
         it("names every lineage shown in another script than Thorass with the script it is shown in", () => {

@@ -1,15 +1,15 @@
 // The data file holds only what the sources say. Make decisions such as source order and lineage mapping here.
 
-import { cutPublishedNames } from "./splitComponents.js?v=4.9.2";
+import { cutPublishedNames } from "./splitComponents.js?v=4.10.0";
 
 // Refuse any other schema (usually a stale cached copy), so the page asks for a refresh.
 export const SCHEMA = 6;
 
 export const NAME_TYPE = Object.freeze({ GIVEN: "given", FAMILY: "family", HOUSE: "house" });
 
-// Official books first, then the creators' own; within each, whichever gives the most names. Use this one order in every
-// list, or the same book turns up in different places.
-const AUTHORITY_ORDER = ["official", "creator"];
+// Official books first, then the creators' own, then licensed games; within each, whichever gives the most names. Use
+// this one order in every list, or the same book turns up in different places.
+const AUTHORITY_ORDER = ["official", "creator", "licensed"];
 
 /**
  * @param {Object} raw - the parsed data file: { schema, sources, names, tables, words }

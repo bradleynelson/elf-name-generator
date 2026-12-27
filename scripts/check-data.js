@@ -84,12 +84,12 @@ const shapeOf = (species) => {
         );
     return record({
         schema: is(SCHEMA),
-        // "creator": the Realms' authors writing outside a publication (Ed Greenwood's works, Erin M. Evans' blog)
+        // "creator": the Realms' authors outside a publication (Ed Greenwood's works); "licensed": other companies' games
         // "setting": the world an official book is for, when its class says
         sources: idMap(
             record({
                 title: text,
-                authority: oneOf("official", "creator"),
+                authority: oneOf("official", "creator", "licensed"),
                 setting: optional(oneOf("neutral", "realms"))
             })
         ),

@@ -9,7 +9,7 @@ systems published for them, with the meaning and sources of every component show
 
 ## Using the generator
 
-Choose a gender (unisex, female or male) and a species and its lineage (elf: sun, moon, wood or drow; dwarf: shield, gold, wild or duergar; human: Faerûnian, Aglarondan, Bedine, Calishite, Chondathan, Chultan, Damaran, Durpari, Ffolk, Halruaan, Illuskan, Kozakuran, Lantanese, Mulan, Rashemi, Reghed, Shou, Tashalan, Turami or Ulutiun; orcs have one lineage; dragonborn: Tymanther or Bahamut), then press
+Choose a gender (unisex, female or male) and a species and its lineage (elf: sun, moon, wood or drow; dwarf: shield, gold, wild or duergar; human: Faerûnian, Aglarondan, Arkaiun, Bedine, Calishite, Chondathan, Chultan, Damaran, Deep Imaskari, Durpari, Ffolk, Halruaan, Illuskan, Kozakuran, Lantanese, Mulan, Netherese, Rashemi, Reghed, Shaaran, Shou, Tashalan, Turami, Ulutiun or Uthgardt; orcs have one lineage; dragonborn: Tymanther or Bahamut), then press
 **Roll Name** or the spacebar.
 
 - **Meanings above the name:** each word shows what its components mean. A family name published with a translation
@@ -25,8 +25,8 @@ Choose a gender (unisex, female or male) and a species and its lineage (elf: sun
 
 Each name is also shown in its people's script: elf and drow names in Espruar, the elven
 alphabet, dwarf and orc names in Dethek, the dwarven runes, which also write the Orc language, and dragonborn names in
-Iokharic, the draconic script. Most human names are in Thorass; Damaran and Tashalan names are in Dethek, Aglarondan
-in Espruar, Mulan in Celestial, and Chultan, Halruaan, Kozakuran, Lantanese and Shou in Iokharic. No published D&D
+Iokharic, the draconic script. Most human names are in Thorass; Damaran, Shaaran and Tashalan names are in Dethek, Aglarondan
+and Arkaiun in Espruar, Mulan in Celestial, and Chultan, Halruaan, Kozakuran, Lantanese, Netherese and Shou in Iokharic. No published D&D
 alphabet for Celestial was found, so its letters come from the real-world one in Agrippa's _Of Occult Philosophy_.
 
 ## How names are built
@@ -53,12 +53,13 @@ published names and components cut from them. Duergar take published duergar cla
 of" (_Dragon_ #281).
 
 **Humans.** A human name is a published first name and family name of the lineage chosen, which may come from different
-peoples of it: Chondathan covers Tethyrian names, Damaran Nar, Durpari Imaskari, Illuskan Northlander, Mulan Chessentan and Untheric, and
-Rashemi Gur. Faerûnian holds the names of Realms humans whose people no source states, and is never mixed with the others.
+peoples of it: Arkaiun covers Dambrathan names, Chondathan Tethyrian, Damaran Nar, Durpari Imaskari, Illuskan Northlander, Kozakuran Wa,
+Mulan Chessentan, Untheric and the Red Wizards and nobles of Thay, Rashemi Gur, and Tashalan Tharsultan. Faerûnian holds the names of Realms humans whose people no source states, and is never mixed with the others.
 Family names can be taken away or added with the + and - buttons, and few Untheric names have one (_Forgotten Realms
 Campaign Setting_, 3e). About one Calishite name in four takes the longer form with a parent's name and particles
 (_Empires of the Shining Sea_, 2e). Shou and Kozakuran names put the family name first. Bedine
 (_Anauroch_, 2e) and Ulutiuns (_Sword Coast Adventurer's Guide_, 5e) use no surnames, and about three Chultan names in ten have one (_Tomb of Annihilation_, 5e, says some take one).
+About half of Uthgardt names have a last name, since the books name many Uthgardt with one name and others with two.
 Human names are female or male. With Wild Magic on, new first names join the
 start and end of published names of one people, or pair two short words for Shou. A pronunciation
 a book prints is shown with the name's sources.
@@ -72,7 +73,7 @@ ones, and female names may be made from published male names by the endings of t
 There are no orc lineages; orogs are among the orcs.
 
 **Dragonborn.** A dragonborn name is the clan name, then the personal name, the clan first as a mark of honor
-(_Player's Handbook_, 5e). Tymanther dragonborn take published personal names, female or male, and published Draconic clan names; with Wild Magic on, new personal names join the start and end of published
+(_Player's Handbook_, 5e). Tymanther dragonborn take published personal names, female or male, and published clan names; with Wild Magic on, new personal names join the start and end of published
 ones. The dragonborn of Bahamut, reborn from other races (_Races of the Dragon_, 3.5e), take a new name built from that
 book's Draconic word list, each word with its meaning: about four in five include _ux_ ("platinum"), and about one word
 in seven joins two words.
@@ -81,7 +82,7 @@ in seven joins two words.
 offer the names of theirs that serve both. A published name given to both appears as either female or male. With Wild
 Magic on, so does a published name whose gender no source gives; for duergar, whose own article makes no distinction, always.
 
-**Sources.** About 4,000 published elf names, 3,300 dwarf names, 9,500 human names, 580 orc names and 230 dragonborn names (with 159 Draconic words) from about 1,200 books and magazines:
+**Sources.** About 4,600 published elf names, 3,600 dwarf names, 11,400 human names, 640 orc names and 290 dragonborn names (with 159 Draconic words) from about 1,400 books and magazines and 15 licensed video games and expansions:
 official and licensed
 Forgotten Realms material and setting-neutral core rulebooks. Fan products and community-written content (such as Dungeon Masters
 Guild titles) are not used. A small number of names come from Ed Greenwood, who created the Forgotten Realms: his

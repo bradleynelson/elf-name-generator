@@ -57,6 +57,19 @@ describe("loadSpeciesData", () => {
         ]);
     });
 
+    it("lists a licensed source after official books and the creators, however many names it gives", () => {
+        const sources = { game: { title: "Icewind Dale", authority: "licensed" }, ...file().sources };
+        const names = [
+            { text: "Ilsevel", type: "given", sources: ["game", "ed", "phb"] },
+            { text: "Aerith", type: "given", sources: ["game"] }
+        ];
+        expect(load({ sources, names }).names[0].sources).toEqual([
+            { title: "Player's Handbook", authority: "official" },
+            { title: "forum answer by Ed Greenwood", authority: "creator" },
+            { title: "Icewind Dale", authority: "licensed" }
+        ]);
+    });
+
     it("puts books that give as many names in the order the file lists its sources", () => {
         const names = [{ text: "Ilsevel", type: "given", sources: ["frcs", "phb"] }];
         expect(titles(load({ names }).names[0].sources)).toEqual([
