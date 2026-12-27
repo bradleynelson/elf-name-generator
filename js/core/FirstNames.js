@@ -4,16 +4,16 @@ import {
     generateFirstNameOfKind,
     filterOpenings,
     getFirstNameTabs
-} from "./builtNames.js?v=4.9.1";
-import { generateEditedName } from "./joiningLetters.js?v=4.9.1";
-import { FirstNameTable } from "./nameTables.js?v=4.9.1";
-import { selectWeighted } from "./random.js?v=4.9.1";
-import { FirstNamePools } from "./FirstNamePools.js?v=4.9.1";
-import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.9.1";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.9.1";
-import { cutIntoWords, SplitComponents } from "./splitComponents.js?v=4.9.1";
-import { SEX_BY_STYLE } from "./species.js?v=4.9.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.9.1";
+} from "./builtNames.js?v=4.9.2";
+import { generateEditedName } from "./joiningLetters.js?v=4.9.2";
+import { FirstNameTable } from "./nameTables.js?v=4.9.2";
+import { selectWeighted } from "./random.js?v=4.9.2";
+import { FirstNamePools } from "./FirstNamePools.js?v=4.9.2";
+import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.9.2";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.9.2";
+import { cutIntoWords, SplitComponents } from "./splitComponents.js?v=4.9.2";
+import { SEX_BY_STYLE } from "./species.js?v=4.9.2";
+import { NAME_TYPE } from "./speciesData.js?v=4.9.2";
 import {
     formatSectionText,
     getComponentKeys,
@@ -22,7 +22,7 @@ import {
     METHOD,
     publishedNamePart,
     SECTION
-} from "./nameParts.js?v=4.9.1";
+} from "./nameParts.js?v=4.9.2";
 
 export const GIVEN_KEY = "given";
 const SLOTS = "g";
@@ -41,7 +41,7 @@ const BUILT_NAME_SHARE = 0.5;
 export class FirstNames {
     /**
      * @param {{ names: Object[], split: Object, sources: Object[] }} data - a species' data as a rule set reads it
-     * @param {{ spelling?: import("./spelling.js?v=4.9.1").SpellingRules, pairsWords?: boolean, table?: FirstNameTable,
+     * @param {{ spelling?: import("./spelling.js?v=4.9.2").SpellingRules, pairsWords?: boolean, table?: FirstNameTable,
      *   joiningLetters?: { letters: string[], basis: string }, weightOf?: function(Object): number }} [rules] -
      *   `spelling`: a built name's limits; `pairsWords`: a built name is two whole words of published names;
      *   `joiningLetters`: letters an awkward join may take (without them, only clean joins); `weightOf`: how likely a

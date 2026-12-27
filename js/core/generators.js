@@ -1,17 +1,17 @@
 // Only this file knows which generator serves which lineage. Never let generators import each other.
-import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.9.1";
-import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.9.1";
-import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.9.1";
-import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.9.1";
-import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.9.1";
-import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.9.1";
-import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.9.1";
-import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.9.1";
-import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.9.1";
-import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.9.1";
-import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.9.1";
-import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.9.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.9.1";
+import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.9.2";
+import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.9.2";
+import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.9.2";
+import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.9.2";
+import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.9.2";
+import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.9.2";
+import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.9.2";
+import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.9.2";
+import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.9.2";
+import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.9.2";
+import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.9.2";
+import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.9.2";
+import { NAME_TYPE } from "./speciesData.js?v=4.9.2";
 
 /**
  * What every lineage's generator offers the app. A part, structure or surname change keeps every other part in its

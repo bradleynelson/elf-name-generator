@@ -1,10 +1,10 @@
-import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.9.1";
-import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.9.1";
-import { generateName, getFirstNamePartTabs, getPartOptions, weightByLineage } from "./nameRolls.js?v=4.9.1";
-import { SEX, SEX_BY_STYLE } from "./species.js?v=4.9.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.9.1";
-import { FirstNameTable } from "./nameTables.js?v=4.9.1";
-import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.9.1";
+import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.9.2";
+import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.9.2";
+import { generateName, getFirstNamePartTabs, getPartOptions, weightByLineage } from "./nameRolls.js?v=4.9.2";
+import { SEX, SEX_BY_STYLE } from "./species.js?v=4.9.2";
+import { NAME_TYPE } from "./speciesData.js?v=4.9.2";
+import { FirstNameTable } from "./nameTables.js?v=4.9.2";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.9.2";
 import {
     givenPartsOf,
     isPhraseLocked,
@@ -15,7 +15,7 @@ import {
     publishedPart,
     SECTION,
     structurePart
-} from "./nameParts.js?v=4.9.1";
+} from "./nameParts.js?v=4.9.2";
 
 const CLAN_KEY = "clan";
 const PARENT_SURNAME_KEY = "parent_surname";
@@ -87,7 +87,7 @@ const STRUCTURE_CONTROLS = {
  * `rules` (dwarfLineages.js) or in the data the rule set reads.
  */
 export class DwarfNameGenerator {
-    /** @param {import("./dwarfLineages.js?v=4.9.1").LineageRules} rules */
+    /** @param {import("./dwarfLineages.js?v=4.9.2").LineageRules} rules */
     constructor({ names, tables, words, split, sources }, rules) {
         if (!rules) throw new Error("A dwarf generator needs its lineage description");
         this.rules = rules;

@@ -447,7 +447,7 @@ describe("page flows", () => {
         expect($("aboutSiteTitle").textContent).toBe("About Herald’s Holdfast");
         expect(about.previousElementSibling).toBe(document.querySelector(".name-card"));
         expect(plainText(about.querySelector(".about-site-intro"))).toBe(
-            "Hidden in the southern eaves of the Moonwood, Herald’s Holdfast has guarded the heraldic lore, history, genealogy, and artifacts of Faerûn’s peoples for untold decades, possibly centuries. It is home to the Heralds, an order sworn to strict neutrality and rumored to have split from the Harpers long ago. Under the watchful eye of Old Night, the spellguarded library and its College of the Herald welcome all who come in peace."
+            "Herald’s Holdfast has guarded the lore, history, genealogy, and artifacts of Faerûn’s peoples for untold decades, possibly centuries."
         );
         expect([...about.querySelectorAll("dt")].map((term) => term.textContent)).toEqual([
             "Lore-Accurate Names",

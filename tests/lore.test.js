@@ -119,9 +119,24 @@ describe("the page's lore section", () => {
         expect($("lore").textContent.replace(/\s+/g, " ")).not.toMatch(share);
     });
 
+    it("opens Faerûn with what it is, and tells of Herald’s Holdfast inside it", () => {
+        const section = [...document.querySelectorAll("#lore > details")].find(
+            (details) => details.querySelector("summary").textContent === "Faerûn"
+        );
+        const plain = (element) => element.textContent.replace(/\s+/g, " ").trim();
+        expect(plain(section.querySelector("p"))).toBe(
+            "Faerûn is the largest continent on the world of Toril and the primary setting of the Forgotten Realms, a land of ancient civilizations, diverse peoples, powerful magic, and untold adventures."
+        );
+        const holdfast = section.querySelector("details");
+        expect(holdfast.querySelector("summary").textContent).toBe("Herald’s Holdfast");
+        expect(plain(holdfast.querySelector("p"))).toBe(
+            "Hidden in the southern eaves of the Moonwood, Herald’s Holdfast is home to the Heralds, an order sworn to strict neutrality and rumored to have split from the Harpers long ago. Under the watchful eye of Old Night, the spellguarded library and its College of the Herald welcome all who come in peace."
+        );
+    });
+
     it("gives the printed pronunciations of Faerûn, and links what Ed Greenwood says of them", () => {
         const section = [...document.querySelectorAll("#lore > details")].find(
-            (details) => details.querySelector("summary").textContent === "Faerûn (Pronunciation & Etymology)"
+            (details) => details.querySelector("summary").textContent === "Faerûn"
         );
         const text = section.textContent.replace(/\s+/g, " ");
         expect(text).toContain("fay · ROON");
