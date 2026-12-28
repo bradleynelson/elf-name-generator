@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, vi } from "vitest";
 
 export const NEW_SITE = "https://heraldsholdfast.com/";
-const html = readFileSync("espruar/mover.html", "utf8");
+const html = readFileSync("espruar/index.html", "utf8");
 const $ = (id) => document.getElementById(id);
 
 // Every address the mover page opened, in order: jsdom cannot leave a page.
@@ -13,7 +13,7 @@ export const shownOnLeaving = [];
 /** Opens the mover page on this browser's storage, which stands for the old address's. */
 export async function openMover(search = "") {
     document.documentElement.innerHTML = html;
-    window.history.replaceState(null, "", `/mover.html${search}`);
+    window.history.replaceState(null, "", `/${search}`);
     vi.resetModules();
     vi.doMock("../../espruar/moveLink.js", async (importOriginal) => ({
         ...(await importOriginal()),

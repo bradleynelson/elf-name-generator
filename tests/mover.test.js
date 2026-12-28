@@ -158,9 +158,15 @@ describe("the mover page", () => {
         expect(document.querySelector(".mover-title + p").textContent).toContain("heraldsholdfast.com");
     });
 
-    it("always has a plain link to the new site, and stays out of search", async () => {
+    it("always has a plain link to the new site", async () => {
         await openMover();
         expect(document.querySelector(`main a[href="${NEW_SITE}"]`).closest("[hidden]")).toBeNull();
-        expect(document.querySelector('meta[name="robots"]').content).toBe("noindex");
+    });
+
+    it("lets search engines follow it to the new site, and names that as the page to list", async () => {
+        await openMover();
+        expect(document.querySelector('meta[name="robots"]')).toBeNull();
+        expect(document.querySelector('link[rel="canonical"]').href).toBe(NEW_SITE);
+        expect(document.querySelector('meta[property="og:url"]').content).toBe(NEW_SITE);
     });
 });

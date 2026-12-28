@@ -16,13 +16,10 @@ const PROBLEM_WAIT_MS = 30_000;
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-// approved, but read by GitHub Pages for its settings rather than served
-const HOST_FILES = new Set(["CNAME"]);
-
 export function getLiveExpectations(approved, tracked) {
     const isApproved = new Set(approved);
     return {
-        served: approved.filter((file) => !HOST_FILES.has(file)),
+        served: approved,
         hidden: tracked.filter((file) => !isApproved.has(file)).sort()
     };
 }
@@ -101,7 +98,7 @@ async function findProblems(base, root, version, served, hidden, token) {
     return [...problems, ...(await findDataProblems(base, root, version, served))];
 }
 
-export async function checkLiveSite(base = "https://espruar.com", root = repositoryRoot) {
+export async function checkLiveSite(base = "https://heraldsholdfast.com", root = repositoryRoot) {
     const version = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version;
     const approved = JSON.parse(readFileSync(path.join(root, "release-files.json"), "utf8"));
     const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
@@ -118,7 +115,7 @@ export async function checkLiveSite(base = "https://espruar.com", root = reposit
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     try {
-        const base = (process.argv[2] || "https://espruar.com").replace(/\/$/, "");
+        const base = (process.argv[2] || "https://heraldsholdfast.com").replace(/\/$/, "");
         const { version, served, hidden } = await checkLiveSite(base);
         console.log(
             `Live check passed: ${base} shows ${version}, ${served} approved files served, ${hidden} others 404.`

@@ -1,4 +1,4 @@
-// Import none of the site's scripts here: espruar.com serves these files beside an older version of them.
+// Import none of the site's scripts here: espruar.com doesn't serve them.
 // Browser storage belongs to one address, so the data travels in the link, after the #, which is never sent to a server.
 const FAVORITES_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";

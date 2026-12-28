@@ -8,7 +8,7 @@ const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 // Only website assets can be approved; directory globs and private or tooling paths are forbidden. fonts/ holds the
 // self-hosted fonts, and the license the OFL requires to ship with those under it.
 const APPROVED_PATHS = [
-    /^(?:index\.html|style\.css|CNAME|LICENSE|robots\.txt|sitemap\.xml)$/,
+    /^(?:index\.html|style\.css|LICENSE|robots\.txt|sitemap\.xml)$/,
     /^(?:favicon\.(?:ico|png)|apple-touch-icon\.png|share-card\.png|librarian\.png|contours\.svg)$/,
     /^js\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.js$/,
     /^data\/[A-Za-z0-9_-]+\.json$/,
@@ -26,7 +26,7 @@ function readManifest(root) {
             throw new Error(`Unsafe release path: ${file}`);
         }
     }
-    for (const required of ["index.html", "style.css", "js/app.js", "CNAME", "LICENSE"]) {
+    for (const required of ["index.html", "style.css", "js/app.js", "LICENSE"]) {
         if (!files.includes(required)) throw new Error(`Required release asset is not approved: ${required}`);
     }
     return files;
@@ -152,9 +152,6 @@ export function verifySite(root = repositoryRoot) {
         if (file.endsWith(".json")) JSON.parse(readFileSync(path.join(output, file), "utf8"));
     }
     if (readFileSync(path.join(output, ".nojekyll")).length !== 0) throw new Error(".nojekyll must be empty.");
-    if (readFileSync(path.join(output, "CNAME"), "utf8").trim() !== "espruar.com") {
-        throw new Error("Unexpected production domain.");
-    }
     checkReferences(output, files);
     return expected.length;
 }
