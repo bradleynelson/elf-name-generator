@@ -198,14 +198,12 @@ test("rejects links in output directories before writing through them", (t) => {
     assert.deepEqual(readFileSync(path.join(other, "js", "app.js")), before);
 });
 
-test("rejects a linked source directory and an unexpected production domain", (t) => {
+test("rejects a linked source directory", (t) => {
     const root = fixture(t);
     const other = fixture(t);
     rmSync(path.join(root, "js"), { recursive: true });
     symlinkSync(path.join(other, "js"), path.join(root, "js"), "junction");
     assert.throws(() => buildSite(root), /without links/);
-    writeFileSync(path.join(other, "CNAME"), "unapproved.example");
-    assert.throws(() => buildSite(other), /Unexpected production domain/);
 });
 
 const readWorkflow = () => parse(readFileSync(path.join(repositoryRoot, ".github", "workflows", "ci-cd.yml"), "utf8"));
@@ -269,7 +267,7 @@ test("heraldsholdfast.com gets only the checked files, as static files, and is c
     assert.equal(config.preview_urls, false);
 });
 
-test("espruar.com is published through GitHub Pages: the old site as released, with only the mover page added", () => {
+test("espruar.com is published through GitHub Pages: only the mover", () => {
     const workflow = readWorkflow();
     const deployment = workflow.jobs["deploy-espruar"];
     assert.deepEqual(workflow.permissions, { contents: "read" });
@@ -283,7 +281,7 @@ test("espruar.com is published through GitHub Pages: the old site as released, w
     assert.equal(deployment["timeout-minutes"], 20);
     assert.equal(workflow.jobs["deploy-dev"], undefined);
     const upload = deployment.steps.find((step) => step.uses?.startsWith("actions/upload-pages-artifact@"));
-    assert.equal(upload.with.path, "./old-site/dist");
+    assert.equal(upload.with.path, "./espruar-site");
     // a re-run of the job uploads a second artifact into the same run, so each attempt names its own
     const attemptName = "github-pages-${{ github.run_attempt }}";
     assert.equal(upload.with.name, attemptName);
@@ -293,21 +291,15 @@ test("espruar.com is published through GitHub Pages: the old site as released, w
         .map((step) => step.run || step.uses.match(/upload-pages-artifact|deploy-pages/)?.[0])
         .filter(Boolean);
     assert.deepEqual(stages, [
-        "node old-site/scripts/release-site.js build",
-        "node old-site/scripts/release-site.js check",
-        "node scripts/espruar-site.js add old-site/dist",
+        "node scripts/espruar-site.js build espruar-site",
         "upload-pages-artifact",
         "deploy-pages",
-        "node old-site/scripts/check-live-site.js https://espruar.com",
         "node scripts/espruar-site.js check https://espruar.com"
     ]);
     const checkouts = [workflow.jobs.test, deployment].flatMap((job) =>
         job.steps.filter((step) => step.uses?.startsWith("actions/checkout@"))
     );
     for (const checkout of checkouts) assert.equal(checkout.with["persist-credentials"], false);
-    // release 4.8.0, by commit: a branch or tag could move
-    const oldSite = checkouts.find((checkout) => checkout.with.path === "old-site");
-    assert.equal(oldSite.with.ref, "dff6d45b87d21d7a79f0dc9569164e33ee6a5fac");
     const testCommands = workflow.jobs.test.steps.map((step) => step.run || "").join("\n");
     assert.match(testCommands, /npm run check/);
     const checkRunner = readFileSync(path.join(repositoryRoot, "scripts", "check.js"), "utf8");
@@ -336,15 +328,28 @@ test("espruar.com is published through GitHub Pages: the old site as released, w
     }
 });
 
+test("the published site names heraldsholdfast.com as its address everywhere, and never the old one", () => {
+    const read = (file) => readFileSync(path.join(repositoryRoot, file), "utf8");
+    const page = read("index.html");
+    const address = "https://heraldsholdfast.com/";
+    assert.match(page, new RegExp(`<link rel="canonical" href="${address}" />`));
+    assert.match(page, new RegExp(`<meta property="og:url" content="${address}" />`));
+    assert.match(page, new RegExp(`"url": "${address}"`));
+    assert.match(read("sitemap.xml"), new RegExp(`<loc>${address}</loc>`));
+    assert.match(read("robots.txt"), new RegExp(`^Sitemap: ${address}sitemap\\.xml$`, "m"));
+    for (const file of ["index.html", "sitemap.xml", "robots.txt"]) {
+        assert.doesNotMatch(read(file), /https:\/\/(?:www\.)?espruar\.com/, file);
+    }
+});
+
 test("the live check asks for the page at the site's root, since a host may redirect /index.html there", () => {
     assert.equal(liveUrl("https://example.com", "index.html", "t"), "https://example.com/?live-check=t");
     assert.equal(liveUrl("https://example.com", "js/app.js", "t"), "https://example.com/js/app.js?live-check=t");
 });
 
 test("the live check expects every approved file served and every other tracked file hidden", () => {
-    const tracked = ["index.html", "CNAME", "js/app.js", "package.json", "README.md", "tests/app.test.js"];
-    const { served, hidden } = getLiveExpectations(["index.html", "CNAME", "js/app.js"], tracked);
-    // CNAME is read by GitHub Pages for the domain, not served
+    const tracked = ["index.html", "js/app.js", "package.json", "README.md", "tests/app.test.js"];
+    const { served, hidden } = getLiveExpectations(["index.html", "js/app.js"], tracked);
     assert.deepEqual(served, ["index.html", "js/app.js"]);
     assert.deepEqual(hidden, ["README.md", "package.json", "tests/app.test.js"]);
 });

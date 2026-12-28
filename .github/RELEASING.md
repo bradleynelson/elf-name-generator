@@ -11,16 +11,15 @@
       Workers as static files (`wrangler.json`), then `scripts/check-live-site.js` checks the site: the page shows the
       new version, every approved file loads, and every other repository file returns 404. Wrong answers are re-checked
       for up to 5 minutes, because the host may still be serving the previous deployment.
-    - **Deploy to espruar.com:** only by a manual run with its box ticked, through GitHub Pages. It keeps release 4.8.0,
-      rebuilt from that release's own commit, and adds the mover page from `espruar/`, which moves a visitor's saved
-      names to the new site. `scripts/espruar-site.js` adds it and refuses to replace any of the old site's files. The
-      old release's own live check runs afterward, then one for the mover.
+    - **Deploy to espruar.com:** only by a manual run with its box ticked, through GitHub Pages. That site holds only the
+      mover page from `espruar/`, which moves a visitor's saved names to heraldsholdfast.com and forwards everyone else.
+      `scripts/espruar-site.js` builds it, with the fonts and icon it borrows, and checks it afterward.
 - **Monthly mutation testing** (`workflows/mutation.yml`): the 1st of each month and by hand (run it before a release),
   in the production repository only. Stryker makes small deliberate breaks in `js/core/` and `js/sourcesPanel.js` and
   reruns the tests. The files are shared between parallel jobs, because the whole run is longer than the 6 hours GitHub
   allows one job; a last job judges all parts together and fails when a file's count of unnoticed breaks differs from
   `mutation-missed-ceiling.json`. The summary and reports are kept with the run.
-- **Weekly Lighthouse check** (`workflows/lighthouse.yml`): Mondays and by hand, against espruar.com. Accessibility
+- **Weekly Lighthouse check** (`workflows/lighthouse.yml`): Mondays and by hand, against heraldsholdfast.com. Accessibility
   below the threshold in `lighthouserc.json` fails the run; the reports are kept as a run artifact.
 - **Dependabot** (`dependabot.yml`): one grouped pull request a week for npm packages and one for GitHub Actions,
   skipping releases less than a week old. Security updates open as soon as an alert appears.
@@ -30,7 +29,7 @@ Every action is pinned to a full commit SHA, with its version in a comment.
 ## What is published
 
 Only the files listed in `release-files.json`. `npm run build:site` copies them into `dist/` and refuses
-symbolic links, unapproved or missing files, unexpected domains, and references to files that are not approved;
+symbolic links, unapproved or missing files, and references to files that are not approved;
 `npm run check:release` verifies the result. To publish a new file, add it to the list after reviewing it. The mover
 page is not on the list: only espruar.com serves it.
 

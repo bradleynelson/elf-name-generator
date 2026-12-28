@@ -12,7 +12,7 @@ permissions:
 
 jobs:
     lighthouse:
-        name: Lighthouse (espruar.com)
+        name: Lighthouse (heraldsholdfast.com)
         if: github.repository == 'bradleynelson/elf-name-generator'
         runs-on: ubuntu-latest
         steps:
@@ -24,7 +24,7 @@ jobs:
             - name: Audit the live site
               uses: treosh/lighthouse-ci-action@f7fbad214a576787230bb9581f4137bc3cbef008 # v13.9.0
               with:
-                  urls: https://espruar.com/
+                  urls: https://heraldsholdfast.com/
                   configPath: ./.github/lighthouserc.json
                   uploadArtifacts: true
                   temporaryPublicStorage: false

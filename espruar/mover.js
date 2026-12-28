@@ -44,7 +44,7 @@ function renderOffer() {
 function start() {
     const { favorites, history, settings } = loadSavedData();
     if (!favorites.length && !history.length && !Object.keys(settings).length) return openSite(newSite);
-    // mover.html?reset offers the move again in a browser that has made it, for testing.
+    // /?reset offers the move again in a browser that has made it, for testing.
     if (new URLSearchParams(location.search).has("reset")) forgetMove();
     // Send it again in case the first try never arrived; the new site ignores a move it already has.
     if (hasMoved()) return move({ isPressed: false });

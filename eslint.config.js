@@ -26,7 +26,7 @@ export default [
         }
     },
     { files: ["js/core/**/*.js"], rules: restrictImports(CORE_IMPORT_PATTERNS) },
-    // espruar.com serves the mover beside an older version's scripts, so it may import only its own.
+    // espruar.com serves the mover without the site's scripts, so it may import only its own.
     {
         files: ["espruar/*.js"],
         rules: restrictImports([{ regex: "^(?!\\./moveLink\\.js$)", message: "The mover stands alone." }])

@@ -1,5 +1,5 @@
-// Receives the saved names that espruar.com's mover page (espruar/moveLink.js) packs into its link to this site.
-import { addSavedData } from "./favorites.js?v=4.11.0";
+// Receives the saved names that espruar.com (espruar/moveLink.js) packs into its link to this site.
+import { addSavedData } from "./favorites.js?v=4.11.1";
 
 const LINK_START = "#moved=";
 const RECEIVED_KEY = "faerunNameMovesReceived";

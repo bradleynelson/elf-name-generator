@@ -1,6 +1,6 @@
 {
     "name": "elf-name-generator",
-    "version": "4.11.0",
+    "version": "4.11.1",
     "description": "Herald's Holdfast: Unofficial Forgotten Realms Name Generator - Elven, Dwarven, Human, Orcish & Dragonborn Names",
     "type": "module",
     "scripts": {

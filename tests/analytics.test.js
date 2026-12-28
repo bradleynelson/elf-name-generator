@@ -72,21 +72,18 @@ describe("setUpConsent", () => {
         expect(controls.banner.hidden).toBe(true);
     });
 
-    it.each(["heraldsholdfast.com", "espruar.com"])(
-        "loads analytics on %s only after the visitor accepts",
-        (hostname) => {
-            vi.stubGlobal("location", { hostname, search: "" });
-            const controls = page();
-            setUpConsent(controls);
-            expect(gtagScript()).toBeNull();
-            controls.accept[0].click();
-            expect(gtagScript().src).toMatch(/G-8T9GFW6PVK/);
-            expect(typeof window.gtag).toBe("function");
-        }
-    );
+    it("loads analytics on heraldsholdfast.com only after the visitor accepts", () => {
+        vi.stubGlobal("location", { hostname: "heraldsholdfast.com", search: "" });
+        const controls = page();
+        setUpConsent(controls);
+        expect(gtagScript()).toBeNull();
+        controls.accept[0].click();
+        expect(gtagScript().src).toMatch(/G-8T9GFW6PVK/);
+        expect(typeof window.gtag).toBe("function");
+    });
 
     it("does not load analytics when the visitor declines", () => {
-        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+        vi.stubGlobal("location", { hostname: "heraldsholdfast.com", search: "" });
         const controls = page();
         setUpConsent(controls);
         controls.decline[0].click();
@@ -96,7 +93,7 @@ describe("setUpConsent", () => {
 
     it("answers from the privacy dialog's switch, which stays open and shows the choice", () => {
         vi.useFakeTimers();
-        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+        vi.stubGlobal("location", { hostname: "heraldsholdfast.com", search: "" });
         const controls = page();
         setUpConsent(controls);
         expect(controls.toggle.checked).toBe(false);
@@ -148,7 +145,7 @@ describe("setUpConsent", () => {
     });
 
     it("shows an earlier answer in the switch on a later visit, with no banner", () => {
-        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+        vi.stubGlobal("location", { hostname: "heraldsholdfast.com", search: "" });
         localStorage.setItem("analytics_consent", "true");
         const controls = page();
         setUpConsent(controls);
@@ -159,7 +156,7 @@ describe("setUpConsent", () => {
     });
 
     it("lets a visitor switch off from the dialog at once, and on again", () => {
-        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+        vi.stubGlobal("location", { hostname: "heraldsholdfast.com", search: "" });
         localStorage.setItem("analytics_consent", "true");
         const controls = page();
         setUpConsent(controls);
@@ -172,7 +169,7 @@ describe("setUpConsent", () => {
     });
 
     it("still opens the privacy explanation when the browser blocks storage, and loads no analytics", () => {
-        vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+        vi.stubGlobal("location", { hostname: "heraldsholdfast.com", search: "" });
         const blocked = () => {
             throw new DOMException("blocked", "SecurityError");
         };
@@ -197,7 +194,7 @@ describe("a consent change made in another tab", () => {
         const key = consent === null ? null : "analytics_consent";
         window.dispatchEvent(new StorageEvent("storage", { key, newValue: consent, storageArea: localStorage }));
     };
-    const onProduction = () => vi.stubGlobal("location", { hostname: "espruar.com", search: "" });
+    const onProduction = () => vi.stubGlobal("location", { hostname: "heraldsholdfast.com", search: "" });
 
     it("stops sending at once, and moves the switch off, when the visitor declines in another tab", () => {
         onProduction();
