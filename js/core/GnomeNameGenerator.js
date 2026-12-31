@@ -1,9 +1,9 @@
-import { createNicknameSection, NICKNAME_OR_EPITHET } from "./nicknameSection.js?v=4.12.1";
-import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.1";
-import { NameSection, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.1";
-import { createTableFirstName } from "./tableFirstName.js?v=4.12.1";
-import { SECTION } from "./nameParts.js?v=4.12.1";
+import { createNicknameSection, NICKNAME_OR_EPITHET } from "./nicknameSection.js?v=4.12.2";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.2";
+import { NameSection, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.2";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.2";
+import { createTableFirstName } from "./tableFirstName.js?v=4.12.2";
+import { SECTION } from "./nameParts.js?v=4.12.2";
 
 const CLAN_SLOT = { keyPrefix: "c", section: SECTION.FAMILY, rolePrefix: "clan name " };
 
@@ -13,7 +13,7 @@ const CLAN_SLOT = { keyPrefix: "c", section: SECTION.FAMILY, rolePrefix: "clan n
  * a name has a nickname or an epithet, never both.
  */
 export class GnomeNameGenerator extends SectionedNames {
-    /** @param {import("./gnomeLineages.js?v=4.12.1").GnomeLineageRules} rules */
+    /** @param {import("./gnomeLineages.js?v=4.12.2").GnomeLineageRules} rules */
     constructor(data, rules) {
         const firstName = createTableFirstName(data, rules);
         const families = data.names.filter((n) => n.type === NAME_TYPE.FAMILY);

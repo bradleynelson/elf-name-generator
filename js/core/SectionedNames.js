@@ -1,14 +1,14 @@
-import { generateWithRetries, selectRandom } from "./random.js?v=4.12.1";
-import { createPublishedLookup, getPartOptions, isSmallPool, LockedNameRolls } from "./nameRolls.js?v=4.12.1";
-import { SEX_BY_STYLE } from "./species.js?v=4.12.1";
+import { generateWithRetries, selectRandom } from "./random.js?v=4.12.2";
+import { createPublishedLookup, getPartOptions, isSmallPool, LockedNameRolls } from "./nameRolls.js?v=4.12.2";
+import { SEX_BY_STYLE } from "./species.js?v=4.12.2";
 import {
     generateWithPart,
     getKindTabs,
     getAvailableControls,
     NAME_STRUCTURE_CONTROL,
     PART_KIND
-} from "./nameEditing.js?v=4.12.1";
-import { formatSectionText, isStructurePart, KIND, publishedNamePart, structurePart } from "./nameParts.js?v=4.12.1";
+} from "./nameEditing.js?v=4.12.2";
+import { formatSectionText, isStructurePart, KIND, publishedNamePart, structurePart } from "./nameParts.js?v=4.12.2";
 
 // Chosen: half of each name's rolls build it, as for every other species' first names
 const BUILT_SHARE = 0.5;
@@ -168,7 +168,7 @@ const shapeOf = (parts) => parts.filter((part) => part.kind !== KIND.JOINT).map(
  * What an optional name can be, each with its own + and - (a nickname, or an epithet at the end).
  * @typedef {Object} OptionalKind
  * @property {string} control - its NAME_STRUCTURE_CONTROL, which also says where it goes in the name
- * @property {import("./nameEditing.js?v=4.12.1").StructureWords} words
+ * @property {import("./nameEditing.js?v=4.12.2").StructureWords} words
  * @property {string} role
  * @property {function(string): boolean} fits - whether a name that starts with this text is of this kind
  */

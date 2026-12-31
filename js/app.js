@@ -1,8 +1,8 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.12.1";
-import { createGeneratorFor } from "./core/generators.js?v=4.12.1";
-import { generateForList } from "./core/nameRolls.js?v=4.12.1";
-import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.12.1";
-import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.12.1";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.12.2";
+import { createGeneratorFor } from "./core/generators.js?v=4.12.2";
+import { generateForList } from "./core/nameRolls.js?v=4.12.2";
+import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.12.2";
+import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.12.2";
 import {
     DEFAULT_SPECIES,
     formatNameWithKind,
@@ -15,12 +15,12 @@ import {
     getWildMagicOff,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.12.1";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.12.1";
-import { needsWildMagic } from "./core/wildMagic.js?v=4.12.1";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.12.1";
-import { wireLore } from "./lore.js?v=4.12.1";
-import { announce, renderMessage } from "./messages.js?v=4.12.1";
+} from "./core/species.js?v=4.12.2";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.12.2";
+import { needsWildMagic } from "./core/wildMagic.js?v=4.12.2";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.12.2";
+import { wireLore } from "./lore.js?v=4.12.2";
+import { announce, renderMessage } from "./messages.js?v=4.12.2";
 import {
     copyToClipboard,
     renderListMessage,
@@ -31,10 +31,10 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.12.1";
-import { wireScene } from "./scene.js?v=4.12.1";
-import { wireSelectionCopy } from "./selectionCopy.js?v=4.12.1";
-import { receiveMove } from "./siteMove.js?v=4.12.1";
+} from "./nameLists.js?v=4.12.2";
+import { wireScene } from "./scene.js?v=4.12.2";
+import { wireSelectionCopy } from "./selectionCopy.js?v=4.12.2";
+import { receiveMove } from "./siteMove.js?v=4.12.2";
 import {
     focusPart,
     focusStructure,
@@ -54,7 +54,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.12.1";
+} from "./ui.js?v=4.12.2";
 
 const LIST_SIZE = 10;
 // After a failed try, wait this long before each retry (or until the connection returns), then give up.

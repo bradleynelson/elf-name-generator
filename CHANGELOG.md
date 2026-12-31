@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.12.2] - 2026-12-31
+
+### Changed
+
+- The description shown in search results and link previews is now "The most comprehensive Forgotten Realms name generator: lore-accurate, clearly cited, with unrivaled creative control."
+
+### Fixed
+
+- On wide screens, About Herald’s Holdfast is now a plain heading, so screen readers are not offered a section to collapse that always stays open.
+
 ## [4.12.1] - 2026-12-31
 
 ### Fixed

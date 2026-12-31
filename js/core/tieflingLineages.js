@@ -1,12 +1,12 @@
 // Lineage differences go here as data, so the generator never has to ask which lineage it's building.
-import { FEMALE_AND_MALE, UNISEX_ONLY } from "./species.js?v=4.12.1";
+import { FEMALE_AND_MALE, UNISEX_ONLY } from "./species.js?v=4.12.2";
 
 /**
  * @typedef {Object} TieflingLineageRules
  * @property {string} lineage - the stored lineage value
  * @property {string[]} sexes - the sexes its names are offered in
  * @property {boolean} buildsNames - whether Wild Magic builds names from components
- * @property {import("./spelling.js?v=4.12.1").SpellingRules} [spelling] - a built name's limits
+ * @property {import("./spelling.js?v=4.12.2").SpellingRules} [spelling] - a built name's limits
  */
 
 /** @type {Object<string, TieflingLineageRules>} */
