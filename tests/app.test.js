@@ -421,6 +421,12 @@ describe("page flows", () => {
         expect(data.name).toBe("Herald’s Holdfast");
     });
 
+    it("discloses Cloudflare’s cookie-free measuring, which runs without consent", () => {
+        expect($("privacyDialog").textContent.replace(/\s+/g, " ")).toContain(
+            "allowing analytics helps to identify and fix problems. Cloudflare Web Analytics still measures page speed and counts visits without cookies."
+        );
+    });
+
     it("says what the site offers in the three link-preview descriptions", () => {
         const description =
             "The most comprehensive Forgotten Realms name generator: lore-accurate, clearly cited, with unrivaled creative control.";

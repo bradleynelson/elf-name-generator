@@ -1,6 +1,6 @@
-import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.12.2";
-import { NameSection } from "./SectionedNames.js?v=4.12.2";
-import { SECTION } from "./nameParts.js?v=4.12.2";
+import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.12.3";
+import { NameSection } from "./SectionedNames.js?v=4.12.3";
+import { SECTION } from "./nameParts.js?v=4.12.3";
 
 // Published, or built from the opening of one published name and the ending of another.
 class SplitFirstNameSection extends NameSection {
@@ -18,7 +18,7 @@ class SplitFirstNameSection extends NameSection {
         this.firstNames.generateOfKind(sex, choice, { expanded: true, random });
 }
 
-/** @returns {import("./SectionedNames.js?v=4.12.2").SectionBuilder} */
+/** @returns {import("./SectionedNames.js?v=4.12.3").SectionBuilder} */
 const createBuilder = (firstNames) => ({
     needsWildMagic: true,
     isOwnKey: firstNames.isBuiltKey,
@@ -31,7 +31,7 @@ const createBuilder = (firstNames) => ({
 /**
  * The first name of a lineage that has no name table.
  * @param {{ names: Object[], split: Object, sources: Object[] }} data - as generators.js gives it
- * @param {import("./spelling.js?v=4.12.2").SpellingRules} spelling - a built name's limits
+ * @param {import("./spelling.js?v=4.12.3").SpellingRules} spelling - a built name's limits
  * @returns {{ section: NameSection, given: Object[] }} the section, and the published first names
  */
 export function createSplitFirstName(data, spelling) {

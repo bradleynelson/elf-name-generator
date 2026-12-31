@@ -17,6 +17,13 @@ The site uses Google Analytics 4 through gtag.js (Measurement ID `G-8T9GFW6PVK`)
 
 Our own code sends no page views; Google's tag sends them (see "Google's automatic events").
 
+## Cloudflare Web Analytics
+
+Cloudflare adds its own script to the live page at the edge (automatic setup, in the Cloudflare dashboard); it is not in
+this repository. It runs for every visitor, whatever they answer on the cookie banner, uses no cookies or local storage,
+and reports visits and Core Web Vitals. The consent rule above is for Google Analytics only. The privacy text on the
+page names both.
+
 ## Google's automatic events
 
 These appear in the reports beside ours, but Google's tag sends them; nothing in `js/` does.

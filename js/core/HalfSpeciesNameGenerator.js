@@ -1,9 +1,9 @@
-import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.2";
-import { NameSection, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.2";
-import { NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.2";
-import { SECTION } from "./nameParts.js?v=4.12.2";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.2";
-import { createSplitFirstName } from "./splitFirstName.js?v=4.12.2";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.3";
+import { NameSection, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.3";
+import { NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.3";
+import { SECTION } from "./nameParts.js?v=4.12.3";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
+import { createSplitFirstName } from "./splitFirstName.js?v=4.12.3";
 
 const SURNAME_SLOT = { keyPrefix: "n", section: SECTION.FAMILY, rolePrefix: "surname " };
 const SURNAME = {
@@ -18,7 +18,7 @@ const SURNAME = {
  * @property {string} lineage - the stored lineage value
  * @property {{ names: string, what: string }} kind - what the errors call these names
  * @property {number} familyShare - how often a roll gives a surname
- * @property {import("./spelling.js?v=4.12.2").SpellingRules} spelling - a built first name's limits
+ * @property {import("./spelling.js?v=4.12.3").SpellingRules} spelling - a built first name's limits
  */
 
 /**

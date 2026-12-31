@@ -78,7 +78,7 @@ export const SPECIES = {
         // Sourced: no book gives either meaning; Erin M. Evans' blog gives two clans' (Kepeshkmolik, Verthisathurgiesh)
         meaningsNote:
             "No source gives the meaning of a dragonborn’s personal name. Only two clan names have a published meaning, Kepeshkmolik and Verthisathurgiesh, both from Erin M. Evans’ blog.",
-        dataFile: "data/dragonbornNames.json?v=4.12.2",
+        dataFile: "data/dragonbornNames.json?v=4.12.3",
         script: IOKHARIC,
         // Sourced: the Player's Handbook dragonborn live in Tymanther (Forgotten Realms Campaign Guide 4e pp186-187);
         // the dragonborn of Bahamut are reborn from other races (Races of the Dragon 3.5e pp18-19)
@@ -112,7 +112,7 @@ export const SPECIES = {
         sexes: FEMALE_AND_MALE,
         meaningsNote:
             "Books give the meaning of only a few dwarf first names and clan names. Names built from the dwarven name tables show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.12.2",
+        dataFile: "data/dwarfNames.json?v=4.12.3",
         script: DETHEK,
         lineages: [
             {
@@ -162,7 +162,7 @@ export const SPECIES = {
         generatorType: "elven",
         form: "elvish",
         sexes: UNISEX_FEMALE_AND_MALE,
-        dataFile: "data/elfNames.json?v=4.12.2",
+        dataFile: "data/elfNames.json?v=4.12.3",
         script: ESPRUAR,
         lineages: [
             // No longer offered, so every name has a lineage. Keep it, or names saved with it won't show.
@@ -206,7 +206,7 @@ export const SPECIES = {
         sexes: FEMALE_AND_MALE,
         meaningsNote:
             "The books that list gnome names seldom give their meanings. Names built from the gnome name tables show meanings, part by part.",
-        dataFile: "data/gnomeNames.json?v=4.12.2",
+        dataFile: "data/gnomeNames.json?v=4.12.3",
         script: GNOME_DETHEK,
         lineages: [
             { value: "surface-gnome", label: "surface", analytics: "surface_gnome" },
@@ -225,7 +225,7 @@ export const SPECIES = {
         sexes: UNISEX_FEMALE_AND_MALE,
         meaningsNote:
             "The books that list goliath names don’t give the meanings of birth names or clan names. A nickname is made of everyday words that mean what they say.",
-        dataFile: "data/goliathNames.json?v=4.12.2",
+        dataFile: "data/goliathNames.json?v=4.12.3",
         script: GOLIATH_DETHEK,
         lineages: [
             {
@@ -247,7 +247,7 @@ export const SPECIES = {
         form: "elvish",
         sexes: FEMALE_AND_MALE,
         meaningsNote: "The books that name half-elves seldom give the meanings of their names.",
-        dataFile: "data/halfElfNames.json?v=4.12.2",
+        dataFile: "data/halfElfNames.json?v=4.12.3",
         // Chosen: half-elves speak Common and Elven, and Aglarond, where many live, writes in Espruar
         script: ESPRUAR,
         // Chosen: one lineage. A half-elf's human or elven lineage is left to those species' own generators
@@ -263,7 +263,7 @@ export const SPECIES = {
         form: "orcish",
         sexes: FEMALE_AND_MALE,
         meaningsNote: "The books that name half-orcs seldom give the meanings of their names.",
-        dataFile: "data/halfOrcNames.json?v=4.12.2",
+        dataFile: "data/halfOrcNames.json?v=4.12.3",
         // Sourced: the Realms' half-orcs speak Common and Orc (Races of Faerûn 3e p68)
         // Chosen: Orc's script, as no source names one for their names
         script: ORC_DETHEK,
@@ -281,7 +281,7 @@ export const SPECIES = {
         sexes: FEMALE_AND_MALE,
         meaningsNote:
             "The books that list halfling names seldom give their meanings. Names built from the halfling name table show meanings, part by part.",
-        dataFile: "data/halflingNames.json?v=4.12.2",
+        dataFile: "data/halflingNames.json?v=4.12.3",
         script: HALFLING_THORASS,
         // Chosen: no source names the halfling peoples differently, so they share one lineage
         lineages: [{ value: "halfling", label: "halfling", analytics: "halfling" }],
@@ -303,7 +303,7 @@ export const SPECIES = {
         generatorType: "human",
         form: "human",
         sexes: FEMALE_AND_MALE,
-        dataFile: "data/humanNames.json?v=4.12.2",
+        dataFile: "data/humanNames.json?v=4.12.3",
         script: THORASS,
         lineages: [
             { value: "faerunian", label: "Faerûnian", analytics: "faerunian" },
@@ -380,7 +380,7 @@ export const SPECIES = {
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.12.2",
+        dataFile: "data/orcNames.json?v=4.12.3",
         script: ORC_DETHEK,
         // Chosen: no Realms source names orc peoples differently, so orogs and ogrillons born of orcs count as orcs
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],
@@ -396,7 +396,7 @@ export const SPECIES = {
         sexes: FEMALE_AND_MALE,
         meaningsNote:
             "The books that list Infernal names don’t give their meanings. A virtue name is an everyday word that means what it says.",
-        dataFile: "data/tieflingNames.json?v=4.12.2",
+        dataFile: "data/tieflingNames.json?v=4.12.3",
         script: INFERNAL,
         // Sourced kinds (Player's Handbook 5e p38). Chosen: they are the lineage choices, and names from a human culture
         // are left to the human lineages

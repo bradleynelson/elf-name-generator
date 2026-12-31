@@ -1,5 +1,5 @@
 // Announce only through this module: the page has one live region.
-import { $, button, element, icon } from "./dom.js?v=4.12.2";
+import { $, button, element, icon } from "./dom.js?v=4.12.3";
 
 /** Replaces the whole paragraph, so a repeated message is said again. */
 export function announce(text) {
