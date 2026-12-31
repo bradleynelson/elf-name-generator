@@ -24,6 +24,8 @@ const elfGenerator = (lineageData, lineage = "high-elf") =>
 const givenNames = data.names.filter((n) => n.type === "given");
 const familyNames = data.names.filter((n) => n.type === "family");
 const part = (result, key) => result.parts.find((p) => p.key === key);
+const wordsOf = (result) => result.parts.filter((p) => /^w\d/.test(p.key));
+const isPaired = (result) => wordsOf(result).length > 0;
 const tableParts = (result, role) => result.parts.filter((p) => p.role === role && /^t\d/.test(p.key));
 const BOOK = source("Cormanthyr");
 const TABLE_SOURCES = [source("Test tables"), source("Test magazine")];
@@ -65,15 +67,14 @@ const suffixes = read.suffixes;
 const isShared = (s) => s.male.join() === s.female.join();
 
 describe("ElfNameGenerator with the published tables", () => {
-    it("finds published family names for both words of every composed family name, with their books", () => {
-        const gen = elfGenerator(data);
-        const composed = sample(gen, 400)
-            .map((r) => r.parts.find((p) => p.method === "composed"))
-            .filter(Boolean);
-        expect(composed.length).toBeGreaterThan(20);
-        for (const part of composed) {
-            expect(part.words.map((w) => w.text).join("")).toBe(part.text);
-            part.words.forEach((w) => expect([w.names.length, w.sources.length]).not.toContain(0));
+    it("finds published family names for both words of every paired surname, with their books", () => {
+        const singular = (text) => text.toLowerCase().replace(/s$/, "");
+        const pairs = sample(elfGenerator(data), 400, { expanded: true }).filter(isPaired).map(wordsOf);
+        expect(pairs.length).toBeGreaterThan(20);
+        for (const [first, second] of pairs) {
+            first.from.forEach((name) => expect(name.toLowerCase().startsWith(first.text), name).toBe(true));
+            second.from.forEach((name) => expect(singular(name).endsWith(singular(second.text)), name).toBe(true));
+            for (const { from, sources } of [first, second]) expect([from.length, sources.length]).not.toContain(0);
         }
     });
 
@@ -82,18 +83,22 @@ describe("ElfNameGenerator with the published tables", () => {
             (w) => (w.text === "shadow" && w.use === "common-first") || (w.text === "oak" && w.use === "common-second")
         );
         const gen = elfGenerator({ ...data, words: shadowOak });
-        const found = sample(gen, 200)
-            .map((r) => part(r, "family"))
-            .find((p) => p?.method === "composed");
-        const credits = found.words.map((w) => [w.text, w.names, w.sources.map((s) => s.title).sort()]);
+        const found = wordsOf(sample(gen, 200, { expanded: true }).find(isPaired));
+        const credits = found.map((w) => [w.text, w.from, w.sources.map((s) => s.title).sort()]);
         expect(credits).toEqual([
             [
-                "Shadow",
-                ["Shadowmane", "Shadowmantle", "Shadowstep"],
+                "shadow",
+                ["Shadowmane", "Shadowmantle", "Shadowshroud", "Shadowstep"],
                 [
+                    "Charon's Claw (novel)",
                     "Dungeon #206",
+                    "Dungeon #75",
                     "Forgotten Realms: Adventures in Faerûn (5e)",
+                    "Gauntlgrym (novel)",
+                    "Neverwinter (novel)",
                     "Silver Marches (3e)",
+                    "The Last Threshold (novel)",
+                    "The Pirate King (novel)",
                     "Tomb of Annihilation (5e)",
                     "Tome of Magic (3.5e)"
                 ]
@@ -134,8 +139,8 @@ describe("ElfNameGenerator with the published tables", () => {
         expect(apostrophes).toBeLessThan(0.06);
     });
 
-    it("never makes a doubled y, which only one published surface-elf name has", () => {
-        expect(givenNames.filter((p) => /yy/i.test(p.text)).map((p) => p.text)).toEqual(["Goronyyv"]);
+    it("never makes a doubled y, which only two published surface-elf names have", () => {
+        expect(givenNames.filter((p) => /yy/i.test(p.text)).map((p) => p.text)).toEqual(["Goronyyv", "Gyynyth"]);
         const names = sample(elfGenerator(data), 3000, { expanded: true }).map((r) => r.name);
         names.forEach((name) => expect(name).not.toMatch(/yy/i));
     });
@@ -219,12 +224,10 @@ describe("ElfNameGenerator with the published tables", () => {
 
     it("prefers words tied to the lineage for Common-form family names without excluding the others", () => {
         const firstWords = data.words.filter((w) => w.use === "common-first");
-        const capitalized = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-        const tied = new Set(firstWords.filter((w) => w.lineages.includes("wood-elf")).map((w) => capitalized(w.text)));
-        const used = sample(elfGenerator(data, "wood-elf"), 2000)
-            .map((r) => part(r, "family"))
-            .filter((f) => f?.words)
-            .map((f) => f.words[0].text);
+        const tied = new Set(firstWords.filter((w) => w.lineages.includes("wood-elf")).map((w) => w.text));
+        const used = sample(elfGenerator(data, "wood-elf"), 2000, { expanded: true })
+            .filter(isPaired)
+            .map((r) => wordsOf(r)[0].text);
         const tiedShare = used.filter((w) => tied.has(w)).length / used.length;
         expect(tiedShare).toBeGreaterThan(tied.size / firstWords.length);
         expect(used.some((w) => !tied.has(w))).toBe(true);
@@ -455,6 +458,13 @@ describe("ElfNameGenerator rolls under locks", () => {
     };
     const start = () => sample(gen, 100).find((r) => r.shape.join() === "prefix,suffix,suffix");
 
+    it("keeps a long name whose every part is locked, though a roll seldom keeps a long word", () => {
+        const long = sample(gen, 400, { expanded: true }).find((r) => r.shape && firstWord(r).length >= 10);
+        const locks = getLocks(long, new Set(long.parts.map((p) => p.key)));
+        const neverKeepsLong = fixedRandom(0.999);
+        expect(gen.generate({ locks, random: neverKeepsLong }).name).toBe(long.name);
+    });
+
     it("keeps a locked prefix and still changes the shape, but never to the apostrophe shape", () => {
         const before = start();
         const results = rolls(lockOf(before, "t0"));
@@ -642,8 +652,8 @@ describe("ElfNameGenerator surname switch", () => {
 });
 
 describe("ElfNameGenerator long names", () => {
-    // Sampling: 4,000 unlocked rolls (seed 1) in the three-component shape, against 30 rolls (seeds 100+) for each of
-    // 60 locked first components in that shape, so shape weights stay out of it.
+    // Sampling: 4,000 unlocked rolls against 8 rolls with each of the first 240 drawn components locked, in one shape. Lock
+    // each as often as it is drawn, since openings differ in how often they make long names.
     const SHAPE = "prefix,suffix,suffix";
     const gen = elfGenerator(data);
     const roll = (count, seed, locks = {}) => {
@@ -655,17 +665,16 @@ describe("ElfNameGenerator long names", () => {
 
     it("keeps four-syllable names as uncommon with a locked component as without", () => {
         const unlocked = roll(4000, 1).filter((r) => r.shape.join() === SHAPE);
-        const kept = new Map(unlocked.map((r) => [part(r, "t0").text, part(r, "t0")]));
-        const locked = [...kept.values()]
-            .slice(0, 60)
-            .flatMap((t0, i) => roll(30, 100 + i, { shape: unlocked[0].shape, t0 }));
-        expect(locked.length).toBe(1800);
+        const locked = unlocked
+            .slice(0, 240)
+            .flatMap((r, i) => roll(8, 100 + i, { shape: r.shape, t0: part(r, "t0") }));
+        expect(locked.length).toBe(1920);
         // about 7% of published names have four syllables (Inferred); without the long-word preference the three-component
         // shape would give roughly 40% (measured on this sample), so the upper bound shows the preference is applied
         expect(longShare(unlocked)).toBeGreaterThan(0.05);
         expect(longShare(unlocked)).toBeLessThan(0.3);
-        expect(longShare(locked) / longShare(unlocked)).toBeGreaterThan(0.7);
-        expect(longShare(locked) / longShare(unlocked)).toBeLessThan(1.3);
+        expect(longShare(locked) / longShare(unlocked)).toBeGreaterThan(0.8);
+        expect(longShare(locked) / longShare(unlocked)).toBeLessThan(1.2);
     });
 });
 
@@ -826,10 +835,10 @@ describe("ElfNameGenerator rule guards", () => {
         });
 
         it("mix a split component into a slot when the draw falls well under the share, and not when well above it", () => {
-            // a constant draw makes only some values build a name at all; 0.3 and 0.9 do, either side of the 50% share
+            // a constant draw makes only some values build a name at all; 0.36 and 0.9 do, either side of the 50% share
             const split = (draw) =>
                 gen.generate({ expanded: true, random: () => draw }).parts.filter((p) => p.method === "split").length;
-            expect(split(0.3)).toBeGreaterThan(0);
+            expect(split(0.36)).toBeGreaterThan(0);
             expect(split(0.9)).toBe(0);
         });
 
@@ -911,15 +920,16 @@ describe("ElfNameGenerator rule guards", () => {
 
 describe("ElfNameGenerator with no published family names or approved words", () => {
     const bare = fixture({ familyNames: [] });
+    const sunElf = { lineages: ["sun-elf"] };
     const commonWords = {
-        first: [{ text: "Star", lineages: ["sun-elf"] }],
-        second: [{ text: "gaze", lineages: ["sun-elf"] }]
+        first: [{ text: "Star", ...sunElf, names: ["Starlight"] }],
+        second: [{ text: "gaze", ...sunElf, names: ["Moongaze"] }]
     };
     // the share of Common-form family names is measured on the published ones tied to the lineage
-    const commonOnly = [family("Morninglight", { form: "common", lineages: ["sun-elf"] })];
-    const halfCommon = [...commonOnly, family("Starym", { lineages: ["sun-elf"] })];
+    const commonOnly = ["Starlight", "Moongaze"].map((text) => family(text, { form: "common", ...sunElf }));
+    const halfCommon = [...commonOnly, family("Starym", sunElf)];
     const sunElfGenerator = (lineageData) => elfGenerator(lineageData, "sun-elf");
-    const composed = (r) => part(r, "family")?.method === "composed";
+    const wildMagic = { expanded: true };
 
     it("builds every family name from the tables, and offers no published surname to switch to", () => {
         const gen = sunElfGenerator(bare);
@@ -931,40 +941,48 @@ describe("ElfNameGenerator with no published family names or approved words", ()
 
     it("measures no Common-form share for a lineage no published family name is tied to", () => {
         const gen = elfGenerator(fixture({ familyNames: commonOnly, commonWords }), "moon-elf");
-        sample(gen, 60).forEach((r) => expect(composed(r)).toBe(false));
+        for (const expanded of [false, true]) {
+            sample(gen, 60, { expanded }).forEach((r) => expect(r.familyShape, r.name).toBeDefined());
+        }
     });
 
     it("falls back to another family name when the Common form has no approved words to compose from", () => {
         // a share of 1 would make every attempt fail, so use one a retry can get past
         const gen = sunElfGenerator(fixture({ familyNames: halfCommon }));
-        sample(gen, 100).forEach((r) => expect(composed(r)).toBe(false));
+        sample(gen, 100, wildMagic).forEach((r) => expect(isPaired(r)).toBe(false));
     });
 
     it("falls back to another family name when the approved words have only first or only second words", () => {
         [{ first: commonWords.first }, { second: commonWords.second }].forEach((oneList) => {
             const gen = sunElfGenerator(fixture({ familyNames: halfCommon, commonWords: oneList }));
-            sample(gen, 100).forEach((r) => expect(composed(r)).toBe(false));
+            sample(gen, 100, wildMagic).forEach((r) => expect(isPaired(r)).toBe(false));
         });
     });
 
-    it("composes a Common-form family name from approved words alone", () => {
+    it("pairs approved words into a family name of two parts with Wild Magic, and gives a published one without", () => {
         const gen = sunElfGenerator(fixture({ familyNames: commonOnly, commonWords }));
-        sample(gen, 20).forEach((r) => {
+        sample(gen, 20, wildMagic).forEach((r) => {
             expect(r.name.endsWith(" Stargaze")).toBe(true);
-            expect(part(r, "family").method).toBe("composed");
+            expect(wordsOf(r).map((p) => [p.key, p.text, p.role, p.section, p.method])).toEqual([
+                ["w0", "star", "family prefix", "family", "split"],
+                ["w1", "gaze", "family suffix", "family", "split"]
+            ]);
         });
+        const published = new Set(sample(gen, 20).map((r) => part(r, "family").text));
+        expect([...published].sort()).toEqual(["Moongaze", "Starlight"]);
     });
 
-    it("never composes a Common-form family name from the same word twice, whatever the capitals", () => {
-        const words = (...texts) => texts.map((text) => ({ text, lineages: ["sun-elf"] }));
-        const compose = (first, second) =>
-            sunElfGenerator(fixture({ familyNames: commonOnly, commonWords: { first, second } }));
-        const families = sample(compose(words("Star", "Moon"), words("star", "moon")), 60).map(
-            (r) => part(r, "family").text
+    it("never pairs a word with itself, whatever the capitals", () => {
+        const names = ["Starlight", "Moonlight", "Sunstar", "Sunmoon"];
+        const words = (...texts) => texts.map((text) => ({ text, ...sunElf, names }));
+        const familyNames = names.map((text) => family(text, { form: "common", ...sunElf }));
+        const compose = (first, second) => sunElfGenerator(fixture({ familyNames, commonWords: { first, second } }));
+        const families = sample(compose(words("Star", "Moon"), words("star", "moon")), 60, wildMagic).map((r) =>
+            r.name.split(" ").at(-1)
         );
         expect([...new Set(families)].sort()).toEqual(["Moonstar", "Starmoon"]);
-        // with nothing else to pair, no family name can be composed
-        expect(() => sample(compose(words("Star"), words("STAR")), 1)).toThrow(/unlocking/);
+        // with nothing else to pair, no family name can be made
+        expect(() => sample(compose(words("Star"), words("STAR")), 1, wildMagic)).toThrow(/unlocking/);
     });
 });
 
@@ -973,17 +991,23 @@ describe("ElfNameGenerator rules checked with fixed draws", () => {
     // With the one-row fixture and a constant draw: under 0.4 the first name is "Alra" (two-part shape, weights 40 of
     // 95), from 0.43 to 0.73 "Alrara"; the family-name draws follow, and a table surname is "Alra" up to 0.57.
     const elvish = (text, extra = {}) => family(text, extra);
-    const commonWords = { first: [{ text: "Star" }], second: [{ text: "gaze" }] };
-    // one Elvish and one Common-form family name: a Common-form share of 0.5 for any lineage
-    const halfCommon = [elvish("Starym"), elvish("Morninglight", { form: "common" })];
+    const commonWords = {
+        first: [{ text: "Star", names: ["Starlight"] }],
+        second: [{ text: "gaze", names: ["Moongaze"] }]
+    };
+    // half Elvish and half Common-form family names: a Common-form share of 0.5 for any lineage
+    const common = (text, extra) => elvish(text, { form: "common", ...extra });
+    const halfCommon = [elvish("Starym"), elvish("Sildur"), common("Starlight"), common("Moongaze")];
     const make = (options = {}) => elfGenerator(fixture(options));
     const familyOf = (r) => r.name.split(" ").at(-1);
 
     describe("family names", () => {
         it("takes the Common form on a draw under its share, and not at it", () => {
-            const common = { commonWords, familyNames: halfCommon };
-            expect(familyOf(make(common).generate({ random: () => 0.49 }))).toBe("Stargaze");
-            expect(make(common).generate({ random: () => 0.5 }).familyShape).toBeDefined();
+            const gen = make({ commonWords, familyNames: halfCommon });
+            const at = (draw, expanded) => gen.generate({ expanded, random: () => draw });
+            expect(familyOf(at(0.49, true))).toBe("Stargaze");
+            expect(familyOf(at(0.49, false))).toBe("Starlight");
+            for (const expanded of [true, false]) expect(at(0.5, expanded).familyShape).toBeDefined();
         });
 
         it("takes a published house on a draw under its share, and builds one at it", () => {
@@ -1004,17 +1028,16 @@ describe("ElfNameGenerator rules checked with fixed draws", () => {
 
         it("accepts published family names and approved words tied to no lineage", () => {
             expect(familyOf(make({ familyNames: [elvish("Starym")] }).generate({ random: () => 0.4 }))).toBe("Starym");
-            const common = make({ commonWords, familyNames: halfCommon });
-            expect(familyOf(common.generate({ random: () => 0.4 }))).toBe("Stargaze");
+            const gen = make({ commonWords, familyNames: halfCommon });
+            expect(familyOf(gen.generate({ expanded: true, random: () => 0.4 }))).toBe("Stargaze");
         });
 
-        it("credits each word of a composed family name to the family names the data lists for it, with their books in the data's order", () => {
+        it("credits each word of a pair to the family names the data lists for it, with their books in the data's order", () => {
             const lore = source("Lost Empires of Faerun");
             const families = [
-                elvish("Starfall", { form: "common", sources: [BOOK, lore] }),
-                elvish("Starbright", { form: "common", sources: [source("Not listed")] }),
-                elvish("Moongaze", { form: "common", sources: [lore] }),
-                elvish("Morninglight", { form: "common" })
+                common("Starfall", { sources: [BOOK, lore] }),
+                common("Starbright", { sources: [source("Not listed")] }),
+                common("Moongaze", { sources: [lore] })
             ];
             const listed = {
                 first: [{ text: "Star", names: ["Starfall"] }],
@@ -1024,18 +1047,11 @@ describe("ElfNameGenerator rules checked with fixed draws", () => {
                 ...fixture({ commonWords: listed, familyNames: families }),
                 sources: [lore, BOOK]
             });
-            const found = part(gen.generate({ random: () => 0.4 }), "family");
-            expect([found.text, found.method]).toEqual(["Stargaze", "composed"]);
-            expect(found.words).toEqual([
-                { text: "Star", names: ["Starfall"], sources: [lore, BOOK] },
-                { text: "gaze", names: ["Moongaze"], sources: [lore] }
+            const found = wordsOf(gen.generate({ expanded: true, random: () => 0.4 }));
+            expect(found.map(({ text, from, sources }) => ({ text, from, sources }))).toEqual([
+                { text: "star", from: ["Starfall"], sources: [lore, BOOK] },
+                { text: "gaze", from: ["Moongaze"], sources: [lore] }
             ]);
-        });
-
-        it("labels a composed family name that matches a published one as that published name", () => {
-            const gen = make({ commonWords, familyNames: [elvish("Stargaze", { form: "common" })] });
-            const found = part(gen.generate({ random: () => 0.4 }), "family");
-            expect([found.text, found.method, found.sources]).toEqual(["Stargaze", "published", [BOOK]]);
         });
 
         it("never builds a table surname that is a published family name", () => {
@@ -1313,5 +1329,117 @@ describe("ElfNameGenerator composed family names and Wild Magic", () => {
             ]);
             expect(searched.familyShape).toEqual(["prefix", "suffix"]);
         });
+    });
+});
+
+describe("a surname paired from English words", () => {
+    const gen = elfGenerator(data);
+    const wildMagic = { expanded: true, random: seededRandom(1) };
+    const english = new Set(familyNames.filter((f) => f.form === "common").map((f) => f.text));
+    const surnameOf = (r) => r.name.split(" ").at(-1);
+    const wordTexts = (use) =>
+        data.words
+            .filter((w) => w.use === use)
+            .map((w) => w.text.toLowerCase())
+            .sort();
+    const paired = () => sample(gen, 200, { expanded: true }).find((r) => isPaired(r) && !english.has(surnameOf(r)));
+    const firstName = (r) => r.name.slice(0, r.name.lastIndexOf(" "));
+
+    it.each(["high-elf", "sun-elf", "moon-elf", "wood-elf"])(
+        "%s: comes only with Wild Magic, and English surnames are as common as the lineage's published ones either way",
+        (lineage) => {
+            const share = (expanded, fits) => {
+                const results = sample(elfGenerator(data, lineage), 3000, { expanded });
+                return results.filter(fits).length / results.length;
+            };
+            const own = familyNames.filter((f) => lineage === "high-elf" || f.lineages.includes(lineage));
+            const published = own.filter((f) => english.has(f.text)).length / own.length;
+            expect(published).toBeGreaterThan(0.15);
+            expect(share(false, isPaired)).toBe(0);
+            expect(Math.abs(share(false, (r) => english.has(part(r, "family")?.text)) - published)).toBeLessThan(0.03);
+            expect(Math.abs(share(true, isPaired) - published)).toBeLessThan(0.03);
+        }
+    );
+
+    it("are as common when half the pairs are refused, as a word is never paired with itself", () => {
+        const twoWords = data.words.filter((w) => ["moon", "star"].includes(w.text.toLowerCase()));
+        const results = sample(elfGenerator({ ...data, words: twoWords }), 3000, { expanded: true });
+        const published = english.size / familyNames.length;
+        expect(Math.abs(results.filter(isPaired).length / results.length - published)).toBeLessThan(0.03);
+    });
+
+    it("is never half English and half Elvish", () => {
+        for (const r of sample(gen, 1000, { expanded: true }).filter(isPaired)) {
+            expect(r.parts.filter((p) => p.section === "family")).toEqual(wordsOf(r));
+        }
+    });
+
+    it("lists every word for each part, the current one once, and a change keeps the other word", () => {
+        const before = paired();
+        for (const [key, other, use] of [
+            ["w0", "w1", "common-first"],
+            ["w1", "w0", "common-second"]
+        ]) {
+            const options = gen.optionsFor(before, key, wildMagic);
+            const words = wordTexts(use).filter((text) => text !== part(before, other).text);
+            expect(options.map((o) => o.text).sort()).toEqual(words);
+            expect(options.filter((o) => isSamePart(o, part(before, key)))).toHaveLength(1);
+            const choice = options.find((o) => o.text !== part(before, key).text);
+            const after = gen.generatePartChange(before, key, choice);
+            expect(part(after, key)).toEqual(choice);
+            expect(part(after, other)).toEqual(part(before, other));
+            expect(firstName(after)).toBe(firstName(before));
+        }
+    });
+
+    it("refuses a change to the word the other part already has", () => {
+        const before = paired();
+        expect(
+            gen.generatePartChange(before, "w0", { ...part(before, "w0"), text: part(before, "w1").text })
+        ).toBeNull();
+    });
+
+    it.each(["w0", "w1"])("keeps a locked %s and pairs it anew with Wild Magic", (key) => {
+        const before = paired();
+        const locks = getLocks(before, new Set([key]));
+        const surnames = sample(gen, 40, { expanded: true, locks }).map((r) => {
+            expect(part(r, key)).toEqual(part(before, key));
+            return surnameOf(r);
+        });
+        expect(new Set(surnames).size).toBeGreaterThan(5);
+    });
+
+    it("offers and rolls only published names around a kept word once Wild Magic is off", () => {
+        const before = paired();
+        for (const key of ["w0", "w1"]) {
+            const others = gen.optionsFor(before, key).filter((o) => o.text !== part(before, key).text);
+            expect(others.length).toBeGreaterThan(0);
+            others.forEach((o) => {
+                const { name } = gen.generatePartChange(before, key, o);
+                expect(english.has(name.split(" ").at(-1)), name).toBe(true);
+            });
+            const locks = getLocks(before, new Set([key]));
+            sample(gen, 20, { locks }).forEach((r) => expect(english.has(surnameOf(r)), r.name).toBe(true));
+        }
+    });
+
+    it("can always be left by a published name, and started from any first word on the Constructed tab, with Wild Magic", () => {
+        const published = sample(gen, 300).find((r) => part(r, "family"));
+        const openings = (options) =>
+            otherSurnameKind(gen, published, new Set(), options).options.filter((o) => o.key === "w0");
+        expect(openings({ expanded: false })).toEqual([]);
+        expect(
+            openings(wildMagic)
+                .map((o) => o.text)
+                .sort()
+        ).toEqual(wordTexts("common-first"));
+        for (const opening of openings(wildMagic)) {
+            const after = changeSurnameKind(gen, published, opening, wildMagic);
+            expect(part(after, "w0")).toEqual(opening);
+            expect(firstName(after)).toBe(firstName(published));
+        }
+        const back = otherSurnameKind(gen, paired(), new Set(), wildMagic);
+        expect([back.kind, back.options.length]).toEqual(["published", familyNames.length]);
+        expect(otherSurnameKind(gen, paired(), new Set(["w1"]), wildMagic).options).toEqual([]);
     });
 });

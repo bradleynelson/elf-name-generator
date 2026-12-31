@@ -3,22 +3,22 @@
 /**
  * @typedef {Object} DragonbornLineageRules
  * @property {string} lineage - the stored lineage value
- * @property {import("./spelling.js?v=4.11.1").SpellingRules} [spelling] - a built first name's limits
+ * @property {import("./spelling.js?v=4.12.0").SpellingRules} [spelling] - a built first name's limits
  */
 
 /** @type {Object<string, DragonbornLineageRules>} */
 export const DRAGONBORN_LINEAGE_RULES = {
     tymanther: {
         lineage: "tymanther",
-        // Inferred: published first names run 3-11 letters and 1-4 syllables (201 names)
+        // Inferred: published first names run 3-12 letters and 1-4 syllables (277 names)
         spelling: {
             minLetters: 3,
-            maxLetters: 11,
+            maxLetters: 12,
             minSyllables: 1,
             maxSyllables: 4,
-            // Chosen: 9 letters or more is long (16 of the 201 published names); no syllable count is, as 66 have 3
+            // Chosen: 9 letters or more is long (29 of the 277 published names); no syllable count is, as 98 have 3
             longLetters: 9,
-            // Inferred: with this, long built names are about as common as long published ones, 8%
+            // Inferred: with this, long built names are about as common as long published ones, 11%
             longKeep: 0.4
         }
     },

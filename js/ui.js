@@ -1,5 +1,5 @@
 // Rendering only. Set text with textContent, and read a part's `section` and `kind`, never species rules.
-import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.11.1";
+import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.12.0";
 import {
     capitalize,
     formatPartLabel,
@@ -13,8 +13,8 @@ import {
     METHOD,
     SECTION,
     surnameStart
-} from "./core/nameParts.js?v=4.11.1";
-import { getLineage } from "./core/species.js?v=4.11.1";
+} from "./core/nameParts.js?v=4.12.0";
+import { getLineage } from "./core/species.js?v=4.12.0";
 import {
     $,
     button,
@@ -24,9 +24,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.11.1";
-import { announce } from "./messages.js?v=4.11.1";
-import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.11.1";
+} from "./dom.js?v=4.12.0";
+import { announce } from "./messages.js?v=4.12.0";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.12.0";
 
 function displayTexts(parts) {
     let wordStart = true;
@@ -85,7 +85,10 @@ const publishedSourcesOf = (result) =>
 function renderNameText(result) {
     const sources = publishedSourcesOf(result);
     const creator = sources && getCreatorOf(sources[0]);
-    const matchNote = creator ? `a name used by ${creator}` : "a published name";
+    // Each section is drawn on its own, so a full name was seldom published together.
+    const isFirstNameOnly = result.parts.every((p) => p.section === SECTION.GIVEN);
+    const what = isFirstNameOnly ? "name" : "first name";
+    const matchNote = creator ? `a ${what} used by ${creator}` : `a published ${what}`;
     $("nameText").textContent = sources ? `${result.name}, ${matchNote}` : result.name;
 }
 
@@ -180,6 +183,8 @@ const scriptText = (name) =>
     name
         .normalize("NFD")
         .replace(/\p{M}/gu, "")
+        .replaceAll("Æ", "Ae")
+        .replaceAll("æ", "ae")
         .replace(/[^\p{L}\s]/gu, "");
 
 function renderScript(result) {
@@ -406,12 +411,10 @@ export function openPartPicker(tabs, currentPart) {
         const items = shownOptions.map((option, index) => {
             const item = element("li");
             const pick = element("button", "part-picker-option");
+            if (option.description) pick.classList.add("part-picker-option-described");
             pick.type = "button";
             pick.dataset.index = String(index);
-            pick.append(
-                element("span", "part-picker-text", option.text),
-                element("span", "part-picker-detail", describePickerOption(option))
-            );
+            pick.append(element("span", "part-picker-text", option.text), renderPickerDetail(option));
             if (tab.isCurrent && isSamePart(option, currentPart)) pick.setAttribute("aria-current", "true");
             item.append(pick);
             return item;
@@ -458,13 +461,27 @@ function listenForPicks(dialog) {
     });
 }
 
-function describePickerOption(option) {
+function renderPickerDetail(option) {
+    const detail = element("span", "part-picker-detail");
+    const gloss = option.meaning || option.description;
+    const origin = formatOrigin(option);
+    if (gloss) detail.append(element("span", "part-picker-gloss", gloss));
+    if (origin) detail.append(element("span", "part-picker-origin", origin));
+    return detail;
+}
+
+function formatOrigin(option) {
     return (
-        option.meaning ||
         (option.method === METHOD.DERIVED && `female form of ${option.from}`) ||
         (option.from && `from ${option.from.slice(0, 3).join(", ")}`) ||
-        (option.sources?.length ? formatSourceTitle(option.sources[0]) : "")
+        formatBook(option)
     );
+}
+
+function formatBook({ sources = [], descriptionSource }) {
+    const describing = sources.find(({ title }) => title === descriptionSource);
+    if (descriptionSource && !describing) return descriptionSource;
+    return sources.length ? formatSourceTitle(describing ?? sources[0]) : "";
 }
 
 const LOADING_WORDS = {

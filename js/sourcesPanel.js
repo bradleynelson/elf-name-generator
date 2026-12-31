@@ -8,10 +8,10 @@ import {
     hasListMeaning,
     KIND,
     METHOD
-} from "./core/nameParts.js?v=4.11.1";
-import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.11.1";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.11.1";
-import { $, button, element, icon } from "./dom.js?v=4.11.1";
+} from "./core/nameParts.js?v=4.12.0";
+import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.12.0";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.12.0";
+import { $, button, element, icon } from "./dom.js?v=4.12.0";
 
 const ED_GREENWOOD = "Ed Greenwood";
 // These creators' titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans). Credit any other creator
@@ -29,13 +29,14 @@ const MARK_LABELS = {
     official: "official Forgotten Realms",
     creator: "creator or author",
     neutral: "setting-neutral",
+    cosmology: "Realms cosmology",
     licensed: "licensed"
 };
 
 // Older saved names can't say which world a book is for, so don't call those official.
 function getSourceKind({ authority, setting }) {
     if (authority === "creator" || authority === "licensed") return authority;
-    if (setting === "neutral") return "neutral";
+    if (setting === "neutral" || setting === "cosmology") return setting;
     return setting === "realms" ? "official" : null;
 }
 
@@ -109,13 +110,22 @@ function renderCutFrom(text, { names, sample }) {
     text.append(` cut from ${totals}; examples: `, ...renderList(names, (name) => name, EXAMPLE_LIST));
 }
 
-function renderSourceLine({ sources, pronunciationFrom, meaningFrom, meaningsFrom = [], ruleFrom, sample }) {
+function renderSourceLine({
+    sources,
+    pronunciationFrom,
+    descriptionFrom,
+    meaningFrom,
+    meaningsFrom = [],
+    ruleFrom,
+    sample
+}) {
     const line = element("p", "name-sources-from");
     const books = element("span", "name-sources-books");
     books.append(...renderList(sources, renderSourceTitle, SOURCE_LIST));
     if (sample) line.append("examples from: ");
     line.append(books);
     if (pronunciationFrom) line.append(" · pronunciation from ", element("cite", null, pronunciationFrom));
+    if (descriptionFrom) line.append(" · description from ", element("cite", null, descriptionFrom));
     if (meaningFrom) line.append(" · meaning from ", element("cite", null, meaningFrom));
     if (meaningsFrom.length) {
         line.append(" · meanings from ");
@@ -196,6 +206,14 @@ const formatPronunciation = (part) =>
           }
         : {};
 
+const formatDescription = (part) =>
+    part.description
+        ? {
+              text: `${part.text}: ${part.description}`,
+              descriptionFrom: otherBook(part.descriptionSource, part)
+          }
+        : {};
+
 const ROWS_BY_METHOD = {
     [METHOD.SPLIT]: (part, label, shown) => ({
         label,
@@ -205,7 +223,14 @@ const ROWS_BY_METHOD = {
         sample: formatSample(part)
     }),
     [METHOD.PUBLISHED]: (part, label) => {
-        const row = { label, text: part.text, note: part.note, sources: part.sources, ...formatPronunciation(part) };
+        const row = {
+            label,
+            text: part.text,
+            note: part.note,
+            sources: part.sources,
+            ...formatPronunciation(part),
+            ...formatDescription(part)
+        };
         if (!part.meaningSource) return row;
         const meanings = [part, ...(part.otherMeanings ?? [])];
         const text = `${row.text} means ${meanings.map(({ meaning }) => `"${meaning}"`).join(" or ")}`;
@@ -220,7 +245,8 @@ const ROWS_BY_METHOD = {
         text: `${part.text}, the female form of the published male name ${part.from} (${part.rule})`,
         sources: part.sources,
         ruleFrom: part.basis
-    })
+    }),
+    [METHOD.TABLE]: (part, label, shown) => ({ label, text: shown, sources: part.sources })
 };
 
 function formatPartRows(part, shown) {

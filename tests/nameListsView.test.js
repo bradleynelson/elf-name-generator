@@ -9,6 +9,7 @@ import {
     renderSavedNameMessage
 } from "../js/nameListsView.js";
 import { readPage } from "./helpers/files.js";
+import { elf } from "./helpers/results.js";
 
 // The lists are drawn into the real page markup, so a renamed or removed element fails here rather than on the live site.
 const page = readPage();
@@ -113,13 +114,16 @@ describe("a row's buttons", () => {
     });
 
     it("give a saved name a filled bookmark that says Unsave, then a copy button; unsaved, the bookmark says Save", () => {
-        renderFavorites([{ record: { name: "Alra" } }, { record: { name: "Brix" }, isRemoved: true }], {
-            count: 1,
-            max: 100,
-            isNearlyFull: false,
-            getState: () => "shown",
-            ...handlersFor()
-        });
+        renderFavorites(
+            [{ record: { name: "Alra", result: { name: "Alra" } } }, { record: { name: "Brix" }, isRemoved: true }],
+            {
+                count: 1,
+                max: 100,
+                isNearlyFull: false,
+                getState: () => "shown",
+                ...handlersFor()
+            }
+        );
         expect(words("favoritesList")).toEqual([
             ["Unsave", false],
             ["Copy", false],
@@ -156,7 +160,7 @@ describe("a row's buttons", () => {
         const record = {
             name: "Alra",
             subrace: "sun-elf",
-            result: { name: "Alra", sex: "female", subrace: "sun-elf" }
+            result: { name: "Alra", sex: "female", subrace: "sun-elf", parts: [] }
         };
         const handlers = { onLoad: vi.fn(), onCopy: vi.fn(), onSave: vi.fn() };
         renderFavorites([{ record }], {
@@ -184,7 +188,7 @@ describe("renderSavedNameMessage", () => {
 });
 
 describe("renderFavorites: the line under each name", () => {
-    const record = (name, sex, subrace) => ({ name, subrace, result: { name, sex, subrace } });
+    const record = (name, sex, subrace) => ({ name, subrace, result: { name, sex, subrace, parts: [] } });
     const show = (rows, getState = () => "shown") =>
         renderFavorites(
             rows.map((row) => (row.isRemoved ? row : { record: row })),
@@ -206,6 +210,19 @@ describe("renderFavorites: the line under each name", () => {
     it("says what each saved name is", () => {
         show([record("Alra", "female", "sun-elf"), record("Brix", "male", "drow")]);
         expect(lines()).toEqual(["female elf · sun lineage", "male elf · drow lineage"]);
+    });
+
+    it("marks a name that needs Wild Magic with a wand after its lineage, named for screen readers", () => {
+        const built = { name: elf.name, subrace: elf.subrace, result: elf };
+        show([built, record("Brix", "male", "drow")]);
+        const [marked, plain] = document.querySelectorAll("#favoritesList .name-list-kind");
+        const mark = marked.lastElementChild;
+        expect(mark.getAttribute("role")).toBe("img");
+        expect(mark.getAttribute("aria-label")).toBe("Wild Magic");
+        expect(mark.title).toBe("Wild Magic");
+        expect(mark.querySelector("use").getAttribute("href")).toBe("#icon-wand");
+        expect(plain.children).toHaveLength(0);
+        expect(lines()).toEqual(["unisex elf · sun lineage", "male elf · drow lineage"]);
     });
 
     it("leaves the name's button label and the tools as they were", () => {
@@ -284,8 +301,8 @@ describe("renderNameList: the line under each name", () => {
         renderNameList(
             "nameList",
             rowsOf([
-                { name: "Alra", sex: "female", subrace: "sun-elf", published },
-                { name: "Brix", sex: "male", subrace: "drow" }
+                { name: "Alra", sex: "female", subrace: "sun-elf", parts: [], published },
+                { name: "Brix", sex: "male", subrace: "drow", parts: [] }
             ]),
             handlers
         );
@@ -323,7 +340,12 @@ describe("the Copy all buttons", () => {
             onRemove: vi.fn(),
             onUndo: vi.fn()
         };
-        renderFavorites([{ record: { name: "Alra" } }], { count: 1, max: 100, isNearlyFull: false, ...savedHandlers });
+        renderFavorites([{ record: { name: "Alra", result: { name: "Alra" } } }], {
+            count: 1,
+            max: 100,
+            isNearlyFull: false,
+            ...savedHandlers
+        });
         expect(hidden("copyAllSavedButton")).toBe(false);
         renderFavorites([{ record: { name: "Alra" }, isRemoved: true }], {
             count: 0,

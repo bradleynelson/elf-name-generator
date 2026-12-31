@@ -8,7 +8,8 @@ import {
     LockedNameRolls,
     takesPublishedFamily,
     takesSplitComponent,
-    weightByLineage
+    weightByLineage,
+    measureEnglishShare
 } from "../../js/core/nameRolls.js";
 import { RecentNames } from "../../js/core/random.js";
 
@@ -191,5 +192,13 @@ describe("LockedNameRolls", () => {
 
     it("says what it could not make when every attempt breaks a rule", () => {
         expect(() => rolls().generate("feminine", {}, () => null)).toThrow("Could not make a dragonborn name");
+    });
+});
+
+describe("measureEnglishShare", () => {
+    it("is the part of the surnames that are English, and none when there are no surnames", () => {
+        const [english, elvish] = [{ form: "common" }, { form: "elvish" }];
+        expect(measureEnglishShare([english, elvish, elvish, elvish])).toBe(0.25);
+        expect(measureEnglishShare([])).toBe(0);
     });
 });

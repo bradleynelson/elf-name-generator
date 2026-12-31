@@ -838,6 +838,51 @@ describe("ElfNameGenerator for drow: rule guards", () => {
             // only a prefix that ends with "the" gives its "the" to the suffix
             expect(meaning("Theft of", "The pit")).toBe("Theft of the pit");
         });
+
+        describe("whose components would put a letter three times in a row", () => {
+            // "ous" takes "sek" but not "ssek"; "tor" takes both
+            const names = fixture({
+                housePrefixes: [
+                    { text: "ous", meaning: "Of" },
+                    { text: "tor", meaning: "Over" }
+                ],
+                houseSuffixes: [
+                    { text: "ssek", meaning: "The pit" },
+                    { text: "sek", meaning: "The web" }
+                ],
+                publishedHouses: [published]
+            });
+            const gen = drowGenerator(names);
+            const rolls = (options = {}) => sample(gen, 200, options);
+            const houseOf = (result) => result.name.split(" ").at(-1);
+            const housesOf = (results) => [...new Set(results.map(houseOf))].sort();
+            const rollOf = (house) => rolls().find((result) => houseOf(result) === house);
+            const lockOf = (result, key) => ({ [key]: part(result, key) });
+
+            it("are never rolled, whichever of the two is locked", () => {
+                expect(housesOf(rolls())).toEqual(["Baenre", "Oussek", "Torsek", "Torssek"]);
+                expect(housesOf(rolls({ locks: lockOf(rollOf("Oussek"), "n0") }))).toEqual(["Oussek"]);
+                expect(housesOf(rolls({ locks: lockOf(rollOf("Torssek"), "n1") }))).toEqual(["Torssek"]);
+            });
+
+            it("are not offered by the picker or built from a chosen opening", () => {
+                const offered = (house, key) => gen.optionsFor(rollOf(house), key).map((option) => option.text);
+                expect(offered("Oussek", "n1")).toEqual(["sek"]);
+                expect(offered("Torssek", "n0")).toEqual(["tor"]);
+                const whole = rollOf("Baenre");
+                const switched = [0, 0.4, 0.9999].map((value) =>
+                    houseOf(
+                        gen.generateKindChange(whole, "house", part(rollOf("Oussek"), "n0"), { random: () => value })
+                    )
+                );
+                expect(new Set(switched)).toEqual(new Set(["Oussek"]));
+            });
+
+            it("are refused, not changed, when both are locked", () => {
+                const locks = { ...lockOf(rollOf("Oussek"), "n0"), ...lockOf(rollOf("Torssek"), "n1") };
+                expect(() => rolls({ locks })).toThrow(/Could not make a drow name/);
+            });
+        });
     });
 
     describe("taboos", () => {

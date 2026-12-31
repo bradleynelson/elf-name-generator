@@ -1,25 +1,41 @@
-import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.11.1";
-import { RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.11.1";
-import { generateName, getFirstNamePartTabs, getPartOptions, weightByLineage } from "./nameRolls.js?v=4.11.1";
-import { SEX, SEX_BY_STYLE } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
-import { FirstNameTable } from "./nameTables.js?v=4.11.1";
-import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.11.1";
+import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.12.0";
+import { generateWithRetries, RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.12.0";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.0";
 import {
+    generateName,
+    getFirstNamePartTabs,
+    getPartOptions,
+    measureEnglishShare,
+    weightByLineage
+} from "./nameRolls.js?v=4.12.0";
+import { SEX, SEX_BY_STYLE } from "./species.js?v=4.12.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
+import { FirstNameTable } from "./nameTables.js?v=4.12.0";
+import {
+    generateWithPart,
+    getOfferedStructureControls,
+    NAME_STRUCTURE_CONTROL,
+    PART_KIND
+} from "./nameEditing.js?v=4.12.0";
+import {
+    capitalize,
     givenPartsOf,
     isPhraseLocked,
+    isSlotComponent,
     phraseJointKey,
     phraseWord,
     phraseWordKey,
     publishedNamePart,
+    publishedDescription,
     publishedPart,
     SECTION,
     structurePart
-} from "./nameParts.js?v=4.11.1";
+} from "./nameParts.js?v=4.12.0";
 
 const CLAN_KEY = "clan";
 const PARENT_SURNAME_KEY = "parent_surname";
-const SURNAME_KEYS = [CLAN_KEY, PARENT_SURNAME_KEY];
+const WHOLE_SURNAME_KEYS = [CLAN_KEY, PARENT_SURNAME_KEY];
+const CLAN_WORDS = { keyPrefix: "c", section: SECTION.FAMILY, rolePrefix: "clan name " };
 // Sourced: an awkward join takes one of these letters (Races of Stone p26; PHBR6 lists the consonants only).
 // Chosen: only where the consonants never meet inside a published name of the lineage's pool.
 const JOINING_LETTERS = {
@@ -87,7 +103,7 @@ const STRUCTURE_CONTROLS = {
  * `rules` (dwarfLineages.js) or in the data the rule set reads.
  */
 export class DwarfNameGenerator {
-    /** @param {import("./dwarfLineages.js?v=4.11.1").LineageRules} rules */
+    /** @param {import("./dwarfLineages.js?v=4.12.0").LineageRules} rules */
     constructor({ names, tables, words, split, sources }, rules) {
         if (!rules) throw new Error("A dwarf generator needs its lineage description");
         this.rules = rules;
@@ -109,6 +125,8 @@ export class DwarfNameGenerator {
         );
         this.given = this.firstNames.given;
         this.clans = names.filter((n) => n.type === NAME_TYPE.FAMILY);
+        this.clanPairs = new RejoinedWordsBuilder({ words, families: this.clans, sources }, CLAN_WORDS, this.weightOf);
+        this.pairShare = measureEnglishShare(this.clans);
         this.particles = new Map(words.filter((w) => w.use === "particle").map((w) => [w.text, w]));
         this.phraseOptions = Object.fromEntries(
             ALL_FORMS.map((form) => [form, phraseOptionsOf(form, words, this.given)])
@@ -126,7 +144,8 @@ export class DwarfNameGenerator {
             () => {
                 const given = this.firstNames.generate(sex, { locks, expanded, random });
                 if (!given) return null;
-                const surname = this._rollSurname(locks, random);
+                const surname = this._rollSurname(locks, { expanded, random });
+                if (!surname) return null;
                 const phrases = this._rollPhrases(locks, surname, random);
                 return this._assemble({ given, surname, phrases, sex });
             },
@@ -137,9 +156,13 @@ export class DwarfNameGenerator {
 
     generatePartChange(result, key, choice) {
         return generateWithPart(result, key, choice, () => {
-            const sections = dwarfPartsOf(result);
-            if (SURNAME_KEYS.includes(key))
-                return sections.surname ? this._assemble({ ...sections, surname: choice }) : null;
+            const sections = this._sectionsOf(result);
+            if (this._isSurnameKey(key)) {
+                const surname = this.clanPairs.isOwnKey(key)
+                    ? this.clanPairs.generateChange(sections.surname, key, choice)
+                    : [choice];
+                return surname && this._assemble({ ...sections, surname });
+            }
             if (this.firstNames.keys.has(key)) {
                 const given = this.firstNames.generateChange(sections.given, key, choice);
                 return given && this._assemble({ ...sections, given });
@@ -153,19 +176,24 @@ export class DwarfNameGenerator {
 
     getPartTabs(result, key, locked = new Set(), options = {}) {
         const part = result.parts.find((p) => p.key === key);
-        if (part && SURNAME_KEYS.includes(key)) return this._surnameTabs(result, key, locked);
+        if (part && this._isSurnameKey(key)) return this._surnameTabs(result, key, locked, options);
         return part?.phrase
             ? this._phraseTabs(result, part, locked)
             : this._firstNameTabs(result, key, locked, options);
     }
 
     generateKindChange(result, key, choice, { expanded, random = Math.random } = {}) {
-        const sections = dwarfPartsOf(result);
+        const sections = this._sectionsOf(result);
         if (choice.phrase) {
             return this._assemble({ ...sections, phrases: sections.phrases.map((p) => (p.key === key ? choice : p)) });
         }
         if (choice.key === PARENT_SURNAME_KEY && sections.phrases.some(namesParent)) return null;
-        if (SURNAME_KEYS.includes(choice.key)) return this._assemble({ ...sections, surname: choice });
+        if (WHOLE_SURNAME_KEYS.includes(choice.key)) return this._assemble({ ...sections, surname: [choice] });
+        if (this.clanPairs.isOwnKey(choice.key)) {
+            const locks = { [choice.key]: choice };
+            const surname = generateWithRetries(() => this.clanPairs.generate({ locks, random, expanded }));
+            return surname && this._assemble({ ...sections, surname });
+        }
         const given = this.firstNames.generateOfKind(result.sex, choice, { expanded, random });
         return given && this._assemble({ ...sections, given });
     }
@@ -173,27 +201,46 @@ export class DwarfNameGenerator {
     _firstNameTabs = getFirstNamePartTabs;
 
     // Don't offer a parent's name as the surname when a phrase already names a parent. A locked one keeps its kind.
-    _surnameTabs(result, key, locked) {
-        if (!this.rules.parentSurname || dwarfPartsOf(result).phrases.some(namesParent)) return [];
+    _surnameTabs(result, key, locked, options) {
+        const { surname, phrases } = this._sectionsOf(result);
+        const current = this.clanPairs.isOwnKey(key) ? PART_KIND.CONSTRUCTED : key;
+        const hasPairs = current === PART_KIND.CONSTRUCTED || (options.expanded && this.clanPairs.getOpenings().length);
+        const hasParents = this.rules.parentSurname && !phrases.some(namesParent);
         const tabs = [
-            { kind: CLAN_KEY, label: "Clan" },
-            { kind: PARENT_SURNAME_KEY, label: this.rules.parentSurname.tab }
+            { kind: CLAN_KEY, label: hasPairs ? "Published" : "Clan" },
+            ...(hasPairs ? [{ kind: PART_KIND.CONSTRUCTED, label: "Constructed" }] : []),
+            ...(hasParents ? [{ kind: PARENT_SURNAME_KEY, label: this.rules.parentSurname.tab }] : [])
         ];
+        if (tabs.length < 2) return [];
+        const isLocked = surname.some((part) => isPhraseLocked(locked, part.key));
         return tabs.map((tab) => {
-            if (tab.kind === key) return { ...tab, options: this.optionsFor(result, key), isCurrent: true };
-            return { ...tab, options: isPhraseLocked(locked, key) ? [] : this._surnameOptions(tab.kind) };
+            if (tab.kind === current)
+                return { ...tab, options: this.optionsFor(result, key, options), isCurrent: true };
+            return { ...tab, options: isLocked ? [] : this._surnameOptions(tab.kind) };
         });
     }
 
     _surnameOptions(kind) {
+        if (kind === PART_KIND.CONSTRUCTED) return this.clanPairs.getOpenings();
         return kind === CLAN_KEY ? this.clans.map(publishedClan) : this.given.map(parentSurname);
+    }
+
+    _isSurnameKey = (key) => WHOLE_SURNAME_KEYS.includes(key) || this.clanPairs.isOwnKey(key);
+
+    _sectionsOf(result) {
+        return {
+            given: givenPartsOf(result),
+            surname: result.parts.filter((p) => this._isSurnameKey(p.key)),
+            phrases: result.parts.filter((p) => p.phrase),
+            sex: result.sex
+        };
     }
 
     // Offer only forms on the phrase's own side of the clan, so a switch never moves it across. A locked phrase keeps
     // its own.
     _phraseTabs(result, part, locked) {
         const { key } = part;
-        const { surname, phrases } = dwarfPartsOf(result);
+        const { surname, phrases } = this._sectionsOf(result);
         const taken = heldPhraseKeys(phrases, surname);
         const allowed = new Set(this.rules.phrases.map((p) => p.form));
         const side = BEFORE_CLAN.includes(part.phrase) ? BEFORE_CLAN : AFTER_CLAN;
@@ -213,7 +260,7 @@ export class DwarfNameGenerator {
     generateStructureChange(result, control, { locked = new Set(), random = Math.random } = {}) {
         const forms = STRUCTURE_CONTROLS[control]?.forms;
         if (!forms) return null;
-        const sections = dwarfPartsOf(result);
+        const sections = this._sectionsOf(result);
         const onSide = sections.phrases.filter((p) => forms.includes(p.phrase));
         if (onSide.length) {
             if (onSide.some((p) => isPhraseLocked(locked, p.key))) return null;
@@ -229,7 +276,7 @@ export class DwarfNameGenerator {
         if (!this.rules.sexes.includes(sex)) {
             throw new Error("No published names of this lineage fit that gender. Choose female or male.");
         }
-        if (locks[CLAN_KEY] && !this.rules.hasFamily)
+        if ((locks[CLAN_KEY] || this.clanPairs.hasKeyIn(Object.keys(locks))) && !this.rules.hasFamily)
             throw new Error("This lineage has no clan names. Unlock the clan.");
         const locked = new Set(Object.keys(locks));
         const keepsParentSurname = isPhraseLocked(locked, PARENT_SURNAME_KEY);
@@ -250,19 +297,19 @@ export class DwarfNameGenerator {
             throw new Error("This lineage has no name table. Unlock the part.");
     }
 
-    _rollSurname(locks, random) {
+    /** Empty without a surname; null when the roll must be tried again. */
+    _rollSurname(locks, { expanded, random }) {
         const { hasFamily, parentSurname: rule } = this.rules;
-        if (!hasFamily) return null;
-        const kept = SURNAME_KEYS.map((key) => locks[key]).find(Boolean);
-        if (kept) return kept;
+        if (!hasFamily) return [];
+        const kept = WHOLE_SURNAME_KEYS.map((key) => locks[key]).find(Boolean);
+        if (kept) return [kept];
+        if (this.clanPairs.hasKeyIn(Object.keys(locks))) return this.clanPairs.generate({ locks, random, expanded });
         const hasParentPhrase = isPhraseLocked(new Set(Object.keys(locks)), PARENT_PHRASE_KEY);
         const takesParent =
             locks[phraseWordKey(PARENT_SURNAME_KEY)] || (rule && !hasParentPhrase && random() < rule.share);
-        return takesParent ? parentSurname(selectWeighted(this.given, this.weightOf, random)) : this._clanPart(random);
-    }
-
-    _clanPart(random) {
-        return this.clans.length ? publishedClan(selectWeighted(this.clans, this.weightOf, random)) : null;
+        if (takesParent) return [parentSurname(selectWeighted(this.given, this.weightOf, random))];
+        if (expanded && random() < this.pairShare) return this.clanPairs.generate({ locks, random, expanded });
+        return this.clans.length ? [publishedClan(selectWeighted(this.clans, this.weightOf, random))] : [];
     }
 
     _rollPhrases(locks, surname, random) {
@@ -308,7 +355,11 @@ export class DwarfNameGenerator {
 
     _candidatesFor(result, key, options) {
         if (key === GIVEN_KEY) return this.firstNames.getPublishedChoices(result, options);
-        if (SURNAME_KEYS.includes(key)) return this._surnameOptions(key);
+        if (WHOLE_SURNAME_KEYS.includes(key)) return this._surnameOptions(key);
+        if (this.clanPairs.isOwnKey(key)) {
+            const { surname } = this._sectionsOf(result);
+            return this.clanPairs.getCandidates(surname, key, options);
+        }
         const part = result.parts.find((p) => p.key === key);
         if (part?.phrase) return this.phraseOptions[part.phrase];
         return this.firstNames.getSlotCandidates(result, key);
@@ -318,25 +369,26 @@ export class DwarfNameGenerator {
     _assemble({ given, surname, phrases, sex }) {
         const phraseOf = (forms) => forms.flatMap((form) => phrases.filter((p) => p.phrase === form));
         const parts = [...given];
-        const add = (part, connector, meanings = {}) => {
+        const add = (own, connector, meanings = {}) => {
             for (const word of connector) {
                 const isPunctuation = !/\w/.test(word);
                 if (!isPunctuation) parts.push(structurePart(" ", parts.length));
                 const { meaning: anySex, sources } = this.particles.get(word) ?? {};
                 const meaning = anySex && (meanings[sex] ?? anySex);
-                const key = isPunctuation ? phraseJointKey(parts.length) : phraseWordKey(part.key);
+                const key = isPunctuation ? phraseJointKey(parts.length) : phraseWordKey(own[0].key);
                 parts.push(phraseWord(word, key, meaning && { meaning, sources }));
             }
-            parts.push(structurePart(" ", parts.length), part);
+            parts.push(structurePart(" ", parts.length), ...own);
         };
-        for (const part of phraseOf(BEFORE_CLAN)) add(part, PHRASE_FORMS[part.phrase].connector(sex));
-        if (surname?.key === PARENT_SURNAME_KEY) {
+        for (const part of phraseOf(BEFORE_CLAN)) add([part], PHRASE_FORMS[part.phrase].connector(sex));
+        if (surname[0]?.key === PARENT_SURNAME_KEY) {
             const { word, meanings } = this.rules.parentSurname;
             add(surname, [word], meanings);
-        } else if (surname) add(surname, []);
-        for (const part of phraseOf(AFTER_CLAN)) add(part, PHRASE_FORMS[part.phrase].connector(sex));
+        } else if (surname.length) add(surname, []);
+        for (const part of phraseOf(AFTER_CLAN)) add([part], PHRASE_FORMS[part.phrase].connector(sex));
         const { text, fields } = this.firstNames.formatFirstName(given);
-        const rest = parts.slice(given.length).map((p) => p.text);
+        const startsPair = (part) => part === surname[0] && isSlotComponent(part);
+        const rest = parts.slice(given.length).map((p) => (startsPair(p) ? capitalize(p.text) : p.text));
         return { name: [text, ...rest].join(""), sex, subrace: this.rules.lineage, ...fields, parts };
     }
 }
@@ -351,15 +403,8 @@ const namesParent = (phrase) => PHRASE_FORMS[phrase.phrase].key === PARENT_PHRAS
 
 function heldPhraseKeys(phrases, surname) {
     const held = new Set(phrases.map((p) => PHRASE_FORMS[p.phrase].key));
-    if (surname?.key === PARENT_SURNAME_KEY) held.add(PARENT_PHRASE_KEY);
+    if (surname[0]?.key === PARENT_SURNAME_KEY) held.add(PARENT_PHRASE_KEY);
     return held;
-}
-
-function dwarfPartsOf(result) {
-    const given = givenPartsOf(result);
-    const surname = result.parts.find((p) => SURNAME_KEYS.includes(p.key)) || null;
-    const phrases = result.parts.filter((p) => p.phrase);
-    return { given, surname, phrases, sex: result.sex };
 }
 
 const publishedClan = (c) => publishedNamePart(c, CLAN_KEY, "clan name", SECTION.FAMILY);
@@ -376,5 +421,6 @@ function phraseOptionsOf(form, words, given) {
 // A qualifier is English ("the Grim") and a place is named, not translated, so both are in the Common form.
 const phrasePart = (entry, spec) => ({
     ...publishedPart(entry, spec.key, spec.role, SECTION.PHRASE),
+    ...publishedDescription(entry),
     ...(spec.use ? { form: "common" } : {})
 });

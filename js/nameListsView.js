@@ -1,7 +1,8 @@
-import { formatNameKind } from "./core/species.js?v=4.11.1";
-import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.11.1";
-import { renderMessageIn } from "./messages.js?v=4.11.1";
-import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.11.1";
+import { formatNameKind } from "./core/species.js?v=4.12.0";
+import { needsWildMagic } from "./core/wildMagic.js?v=4.12.0";
+import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.12.0";
+import { renderMessageIn } from "./messages.js?v=4.12.0";
+import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.12.0";
 
 const HANDLER_OF = {
     pick: "onPick",
@@ -93,8 +94,7 @@ const LEFT_OUT_OF_COPY_ALL = "Will not be included in Copy All.";
 function renderListedRow(result, { isSaved, isFull, onRemove }) {
     const item = element("li");
     const name = rowButton("pick", "name-list-name", result.name, `Show ${result.name}`);
-    const kind = formatNameKind(result);
-    item.append(nameWithKind(name, kind && element("span", "name-list-kind", kind)));
+    item.append(nameWithKind(name, kindLine(result)));
     const tools = rowTools(result.name, { isSaved: isSaved(result), isFull });
     if (onRemove) tools.append(rowTool("remove", "close", "Remove", `Remove ${result.name}`));
     item.append(tools);
@@ -168,8 +168,7 @@ function renderSavedRow(favorite, state, isFull) {
         favorite.name,
         state.label(favorite.name)
     );
-    const kind = formatNameKind({ sex: favorite.result?.sex, subrace: favorite.subrace });
-    const line = state.note ? noteLine(state.note) : kind && element("span", "name-list-kind", kind);
+    const line = state.note ? noteLine(state.note) : kindLine(favorite.result);
     item.append(nameWithKind(name, line), rowTools(favorite.name, { isSaved: true, isFull }));
     return item;
 }
@@ -182,6 +181,24 @@ function renderUnsavedRow(name, isFull) {
         rowTools(name, { isSaved: false, isFull })
     );
     return item;
+}
+
+function kindLine(result) {
+    const kind = formatNameKind(result);
+    if (!kind) return null;
+    const line = element("span", "name-list-kind", kind);
+    if (needsWildMagic(result)) line.append(wildMagicMark());
+    return line;
+}
+
+// Name it with a label, not hidden text: the copied and selected line is read from the row's text.
+function wildMagicMark() {
+    const mark = element("span", "name-list-wand");
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", "Wild Magic");
+    mark.title = "Wild Magic";
+    mark.append(icon("wand"));
+    return mark;
 }
 
 const noteLine = (text) => element("span", "name-list-kind is-note", text);

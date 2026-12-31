@@ -1,7 +1,7 @@
 // Lineage differences go here as data, so the generator never has to ask which lineage it's building. Which records a
 // lineage gets is its rule set's `reads` in generators.js.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.11.1";
-import { DWARF_LINEAGES as D, SEX, SPECIES, UNISEX_FEMALE_AND_MALE } from "./species.js?v=4.11.1";
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.12.0";
+import { DWARF_LINEAGES as D, SEX, SPECIES, UNISEX_FEMALE_AND_MALE } from "./species.js?v=4.12.0";
 
 /**
  * @typedef {Object} LineageRules
@@ -18,15 +18,15 @@ import { DWARF_LINEAGES as D, SEX, SPECIES, UNISEX_FEMALE_AND_MALE } from "./spe
  * @property {{ form: string, weight: number }[]} phrases - the phrase forms it may take (the forms are in the generator)
  * @property {number} phraseCount - the most phrase forms one name may carry
  * @property {string[]} [neededWords] - the words the data must give once each
- * @property {import("./spelling.js?v=4.11.1").SpellingRules} spelling - a built first name's limits and keep chance
+ * @property {import("./spelling.js?v=4.12.0").SpellingRules} spelling - a built first name's limits and keep chance
  */
 
 const SEXES = SPECIES.dwarf.sexes;
-// Inferred: published first names run 3-12 letters and 1-5 syllables (2,394 names). Keep one range for the species, as
+// Inferred: published first names run 3-13 letters and 1-5 syllables (~3,000 names). Keep one range for the species, as
 // its lineages share the name tables
 const SPELLING = {
     minLetters: 3,
-    maxLetters: 12,
+    maxLetters: 13,
     minSyllables: 1,
     maxSyllables: 5,
     longSyllables: 4,

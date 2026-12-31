@@ -34,7 +34,7 @@ export function track(event, params = {}) {
 /**
  * Logs an error and, with consent, sends its area and type ("generator_typeerror"). Never send its message, which may
  * hold page content.
- * @param {string} where - a fixed area: "generator", "data_load", "click", "page" or "promise"
+ * @param {string} where - a fixed area: "generator", "data_load", "click", "page", "promise" or "scene"
  */
 export function reportError(error, where = "page") {
     console.error(error);

@@ -24,7 +24,7 @@ describe("font preloads", () => {
 
     it("leaves the script fonts that load on use unpreloaded", () => {
         expect(preloads.map((node) => node.getAttribute("href")).join(" ")).not.toMatch(
-            /dethek|iokharic|thorass|celestial/
+            /dethek|iokharic|thorass|celestial|infernal/
         );
     });
 });
@@ -53,8 +53,9 @@ describe("script fonts", () => {
         // Espruar is the name card's own script; every other one switches to it by data-script
         const isDefault = /--text-script:[^;]*--font-espruar/.test(css) && font === "espruar";
         const cardRule = css.match(new RegExp(`\\.name-card-script\\[data-script="${font}"\\]\\s*\\{([^}]*)\\}`))?.[1];
-        expect(isDefault || cardRule?.includes(`font-family: var(--font-${font})`), `${font}'s name card rule`).toBe(
-            true
-        );
+        // a script with a size of its own has a type token, which names the family
+        const ownToken = new RegExp(`--text-script-${font}:[^;]*var\\(--font-${font}\\)`).test(css);
+        const setting = ownToken ? `font: var(--text-script-${font})` : `font-family: var(--font-${font})`;
+        expect(isDefault || cardRule?.includes(setting), `${font}'s name card rule`).toBe(true);
     });
 });

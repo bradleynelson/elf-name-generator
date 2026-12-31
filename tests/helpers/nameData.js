@@ -53,6 +53,17 @@ export function expectFirstNames(results, pool, firstNameOf) {
     }
 }
 
+/** A first name of no stated sex is drawn for either sex, but only with Wild Magic. */
+export function expectUnstatedNeedWildMagic(names, sample, firstNameOf) {
+    const unstated = new Set(names.filter((n) => n.type === "given" && !n.sex).map((n) => n.text));
+    const draws = (options) =>
+        sample(options)
+            .map(firstNameOf)
+            .some(({ method, text }) => method === "published" && unstated.has(text));
+    expect(draws({ style: "feminine" })).toBe(false);
+    expect(draws({ style: "feminine", expanded: true })).toBe(true);
+}
+
 /** A published name; `lineages` are the app's lineages its sources tie it to (none: no particular one). */
 export const publishedName = (
     text,

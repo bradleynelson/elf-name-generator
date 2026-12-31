@@ -26,10 +26,10 @@ const SAMPLE = 400;
 // a small fixture names only the data its test needs; the rest is empty
 const dwarfGenerator = (data, rules) =>
     new DwarfNameGenerator({ names: [], tables: [], words: [], split: {}, sources: [], ...data }, rules);
-const sampleOf = (lineage, options = {}) => {
+const sampleOf = (lineage, options = {}, size = SAMPLE) => {
     const gen = createCheckedGeneratorFor(readSpeciesData())(lineage);
     const random = seededRandom(7);
-    return Array.from({ length: SAMPLE }, (_, i) =>
+    return Array.from({ length: size }, (_, i) =>
         gen.generate({ style: i % 2 ? "feminine" : "masculine", random, ...options })
     );
 };
@@ -217,7 +217,7 @@ describe("sex", () => {
         ]) {
             for (let i = 0; i < 100; i++) {
                 const first = partOf(gen.generate({ style, random: seededRandom(i) }), "given");
-                expect([sex, "unisex"]).toContain(byText.get(first.text).sex);
+                if (first) expect([sex, "unisex"]).toContain(byText.get(first.text).sex);
             }
         }
     });
@@ -231,13 +231,21 @@ describe("sex", () => {
         }
     });
 
+    it("keeps a long first name whose every part is locked, though a roll seldom keeps a long word", () => {
+        const long = sampleOf(WILD, { expanded: true }).find((r) => r.shape && r.name.length >= 10);
+        const locks = getLocks(long, new Set(long.parts.map((p) => p.key)));
+        const neverKeepsLong = fixedRandom(0.999);
+        expect(generatorFor(WILD).generate({ style: long.sex, locks, random: neverKeepsLong }).name).toBe(long.name);
+    });
+
     // the range of published dwarf first names (lineages.test.js holds it to the data)
-    it("keeps built names to 3-12 letters with no apostrophe", () => {
+    it("keeps built names within the published lengths, with no apostrophe", () => {
         for (const lineage of [SHIELD, GOLD, WILD, DUERGAR]) {
+            const { minLetters, maxLetters } = DWARF_LINEAGE_RULES[lineage].spelling;
             for (const result of sampleOf(lineage, { expanded: true }).filter((r) => r.shape)) {
                 const first = result.name.split(/[ ,]/)[0];
-                expect(first.length, result.name).toBeGreaterThanOrEqual(3);
-                expect(first.length, result.name).toBeLessThanOrEqual(12);
+                expect(first.length, result.name).toBeGreaterThanOrEqual(minLetters);
+                expect(first.length, result.name).toBeLessThanOrEqual(maxLetters);
                 expect(first, result.name).not.toContain("'");
             }
         }
@@ -290,6 +298,31 @@ describe('"of" a place', () => {
         expect(partOf(result, "place")).toMatchObject({ text: "the Deep Realm", phrase: "place", form: "common" });
     });
 
+    it("carries what a place is, and the book that says so, and nothing for a place without a description", () => {
+        const described = {
+            ...word("Iltkazar", "place"),
+            description: "Last standing kingdom of Shanatar",
+            descriptionSource: "Underdark (3.5e)"
+        };
+        const gen = dwarfGenerator(
+            {
+                names: [publishedName("Dorn", "given", { sex: "male", form: "dwarvish" })],
+                words: [described, word("the Deep Realm", "place")],
+                sources: []
+            },
+            placeRules([{ form: "place", weight: 1 }])
+        );
+        const result = withPhrase(gen, seededRandom(1));
+        const [iltkazar, deepRealm] = ["Iltkazar", "the Deep Realm"].map((text) =>
+            [partOf(result, "place"), ...gen.optionsFor(result, "place")].find((option) => option.text === text)
+        );
+        expect(iltkazar).toMatchObject({
+            description: described.description,
+            descriptionSource: described.descriptionSource
+        });
+        expect(deepRealm).not.toHaveProperty("description");
+    });
+
     it("puts the place last, after a parent's name (FR11 p2's order)", () => {
         const gen = withPlace(
             placeRules(
@@ -340,7 +373,7 @@ describe('"of" a place', () => {
     });
 });
 
-describe("the built-name share (Wild Magic)", () => {
+describe("the built-name share", () => {
     // a male published name "Testa", and a table that builds only "Dorak"
     const generatorWith = (otherTables = []) =>
         dwarfGenerator(
@@ -361,8 +394,9 @@ describe("the built-name share (Wild Magic)", () => {
         expect(gen.generate({ style: "masculine", expanded: true, random: () => 0.5 }).name).toBe("Testa");
     });
 
-    it("never builds one without Wild Magic", () => {
-        expect(gen.generate({ style: "masculine", random: () => 0.4999 }).name).toBe("Testa");
+    it("builds from the printed table as often without Wild Magic", () => {
+        expect(gen.generate({ style: "masculine", random: () => 0.4999 }).name).toBe("Dorak");
+        expect(gen.generate({ style: "masculine", random: () => 0.5 }).name).toBe("Testa");
     });
 
     it("rolls a refused build again, as elf names are, instead of giving a published name in its place", () => {
@@ -439,7 +473,7 @@ describe("duergar names that serve both sexes (Dragon #281: no difference betwee
     it("shows Kernbuk with its published meaning, for either sex", () => {
         const duergar = generatorFor(DUERGAR);
         for (const style of ["feminine", "masculine"]) {
-            const result = duergar.generate({ style, random: seededRandom(1) });
+            const result = duergar.generate({ style, random: () => 0.9 }); // a published first name
             const kernbuk = duergar.optionsFor(result, "given").find((o) => o.text === "Kernbuk");
             expect(kernbuk).toMatchObject({ meaning: "Goblin Slayer", meaningSource: "Dragon #281" });
         }
@@ -569,9 +603,9 @@ describe("phrase tabs: a phrase switches to another form on its side of the clan
         const gen = generatorFor(lineage);
         for (let seed = 1; seed < 400; seed++) {
             const plain = gen.generate({ style, random: seededRandom(seed) });
-            if (!partOf(plain, "clan")) continue;
+            if (!partOf(plain, "clan") || !partOf(plain, "given")) continue;
             const control = BEFORE_FORMS.includes(form) ? BEFORE : AFTER;
-            const added = gen.generateStructureChange(plain, control, { random: seededRandom(seed) });
+            const added = gen.generateStructureChange(plain, control, { random: seededRandom(seed + 1000) });
             if (added && phraseForms(added).join() === form) return added;
         }
         throw new Error(`no ${form} phrase found`);
@@ -648,19 +682,18 @@ describe("phrase tabs: a phrase switches to another form on its side of the clan
         expect(tabs.filter((t) => !t.isCurrent).every((t) => t.options.length === 0)).toBe(true);
     });
 
-    it("gives no tabs for a form with no alternative, nor for a clan, nor a first name without Wild Magic", () => {
+    it("gives no tabs for a form with no alternative, nor for a clan", () => {
         const gen = generatorFor(DUERGAR);
         const result = withPhrase(DUERGAR, "than");
         expect(gen.getPartTabs(result, "parent")).toEqual([]);
-        expect(gen.getPartTabs(result, "given")).toEqual([]);
         expect(gen.getPartTabs(result, "clan")).toEqual([]);
     });
 
     it("gives no tabs for a clan that has no other kind, nor for a part the name does not hold", () => {
         const gen = generatorFor(GOLD);
         const result = withPhrase(GOLD, "place");
-        for (const key of ["clan", "nothing"])
-            expect(gen.getPartTabs(result, key, new Set(), { expanded: true }), key).toEqual([]);
+        expect(gen.getPartTabs(result, "clan")).toEqual([]);
+        expect(gen.getPartTabs(result, "nothing", new Set(), { expanded: true })).toEqual([]);
     });
 });
 
@@ -669,7 +702,7 @@ describe("a shield dwarf's Earthfast surname", () => {
     const gen = generatorFor(SHIELD);
     const roll = (options = {}, seed = 1) =>
         gen.generate({ style: "feminine", random: seededRandom(seed), ...options });
-    const withClan = () => rollUntil((r) => partOf(r, "clan") && !phraseForms(r).length);
+    const withClan = () => rollUntil((r) => partOf(r, "clan") && partOf(r, "given") && !phraseForms(r).length);
     const rollUntil = (fits, options) => {
         for (let seed = 1; seed < 3000; seed++) {
             const result = roll(options, seed);
@@ -846,7 +879,7 @@ describe("the first name's picker tabs with Wild Magic, Published and Constructe
         { ...DWARF_LINEAGE_RULES[SHIELD], lineage: "test", phrases: [], phraseCount: 0 }
     );
     // rolled in each test: a roll that throws while the file is collected fails every test in it
-    const rollNamed = () => gen.generate({ style: "masculine", random: fixedRandom(0.9, 0) });
+    const rollNamed = () => gen.generate({ style: "masculine", random: () => 0.9 });
     const texts = (tab) => tab.options.map((p) => p.text);
 
     it("offers the published names and every opening, table or split, that can build a name", () => {
@@ -924,9 +957,9 @@ describe("the first name's picker tabs with Wild Magic, Published and Constructe
         );
     });
 
-    it("has no first-name tabs without Wild Magic", () => {
-        const named = rollNamed();
-        expect(gen.getPartTabs(named, "given", new Set(), { random: seededRandom(1) })).toEqual([]);
+    it("offers only the table's openings without Wild Magic", () => {
+        const [, constructed] = gen.getPartTabs(rollNamed(), "given");
+        expect(texts(constructed)).toEqual(["dor"]);
     });
 
     it("offers only the table's openings when the lineage's names give no split components", () => {
@@ -1629,5 +1662,140 @@ describe("a locked phrase word", () => {
         expect(generate(GOLD, mac)).toThrow(/does not take a parent's name/);
         expect(generate(DUERGAR, place)).toThrow(/does not use that name phrase/);
         expect(generate(SHIELD, { ...mac, ...daul })).toThrow(/one parent/);
+    });
+});
+
+describe("a clan name paired from English words", () => {
+    const wordsOf = (result) => result.parts.filter((p) => /^c\d/.test(p.key));
+    const isPaired = (result) => wordsOf(result).length > 0;
+    const wildMagic = { expanded: true, random: seededRandom(1) };
+    const clansOf = (lineage) => readLineageData(lineage).names.filter((n) => n.type === "family");
+    const englishOf = (lineage) => clansOf(lineage).filter((n) => n.form === "common");
+    const clanText = (result) =>
+        wordsOf(result)
+            .map((p) => p.text)
+            .join("");
+    const paired = (lineage, fits = () => true) =>
+        sampleOf(lineage, { expanded: true }, 4 * SAMPLE).find((r) => isPaired(r) && fits(r));
+
+    it.each([SHIELD, GOLD, DUERGAR])(
+        "%s: comes only with Wild Magic, as often as published clans are English",
+        (lineage) => {
+            const gen = generatorFor(lineage);
+            const share = (expanded) => {
+                const random = seededRandom(5);
+                const results = Array.from({ length: 3000 }, () =>
+                    gen.generate({ style: "masculine", expanded, random })
+                );
+                return results.filter(isPaired).length / results.length;
+            };
+            expect(share(false)).toBe(0);
+            expect(Math.abs(share(true) - englishOf(lineage).length / clansOf(lineage).length)).toBeLessThan(0.03);
+        }
+    );
+
+    it("never comes to a wild dwarf, who has no clan, nor with a locked word", () => {
+        expect(sampleOf(WILD, { expanded: true }).some(isPaired)).toBe(false);
+        const locks = { c0: wordsOf(paired(SHIELD))[0] };
+        expect(() => generatorFor(WILD).generate({ style: "feminine", locks })).toThrow(/no clan names/);
+    });
+
+    it.each([SHIELD, GOLD, DUERGAR])(
+        "%s: takes both words from English clans its lineage may bear, and credits them",
+        (lineage) => {
+            const clans = new Map(englishOf(lineage).map((c) => [c.text, c]));
+            const pairs = sampleOf(lineage, { expanded: true }).filter(isPaired);
+            expect(pairs.length).toBeGreaterThan(20);
+            for (const [first, second] of pairs.map(wordsOf)) {
+                first.from.forEach((name) => expect(name.toLowerCase().startsWith(first.text), name).toBe(true));
+                second.from.forEach((name) => expect(name.toLowerCase().endsWith(second.text), name).toBe(true));
+                for (const { from, sources } of [first, second]) {
+                    from.forEach((name) => expect(clans.has(name), name).toBe(true));
+                    expect(new Set(sources)).toEqual(new Set(from.flatMap((name) => clans.get(name).sources)));
+                }
+            }
+        }
+    );
+
+    it("is written as one capitalized word in the clan's place, before a phrase", () => {
+        const result = paired(GOLD, (r) => partOf(r, "place") && !partOf(r, "parent"));
+        const clan = clanText(result);
+        expect(result.name).toContain(` ${clan[0].toUpperCase()}${clan.slice(1)}, of ${partOf(result, "place").text}`);
+        expect(wordsOf(result).map((p) => [p.role, p.section])).toEqual([
+            ["clan name prefix", SECTION.FAMILY],
+            ["clan name suffix", SECTION.FAMILY]
+        ]);
+    });
+
+    it("changes one word and keeps the other, the first name and the phrase", () => {
+        const gen = generatorFor(GOLD);
+        const before = paired(GOLD, (r) => partOf(r, "place"));
+        for (const key of ["c0", "c1"]) {
+            const options = gen.optionsFor(before, key, wildMagic);
+            expect(options.filter((o) => o.text === partOf(before, key).text)).toHaveLength(1);
+            const choice = options.find((o) => o.text !== partOf(before, key).text);
+            const after = gen.generatePartChange(before, key, choice);
+            expect(partOf(after, key)).toEqual(choice);
+            const others = (r) => r.parts.filter((p) => p.key !== key);
+            expect(others(after)).toEqual(others(before));
+        }
+    });
+
+    it("keeps a locked word: with Wild Magic it is paired anew, without it only as a published clan", () => {
+        const gen = generatorFor(SHIELD);
+        const before = paired(SHIELD);
+        const published = new Set(clansOf(SHIELD).map((c) => c.text.toLowerCase()));
+        for (const key of ["c0", "c1"]) {
+            const locks = getLocks(before, new Set([key]));
+            const roll = (expanded) => {
+                const random = seededRandom(9);
+                return Array.from({ length: 30 }, () => gen.generate({ style: "feminine", expanded, locks, random }));
+            };
+            [...roll(true), ...roll(false)].forEach((r) => expect(partOf(r, key)).toEqual(partOf(before, key)));
+            expect(new Set(roll(true).map(clanText)).size).toBeGreaterThan(5);
+            roll(false).forEach((r) => expect(published.has(clanText(r)), r.name).toBe(true));
+            const others = gen.optionsFor(before, key).filter((o) => o.text !== partOf(before, key).text);
+            others.forEach((o) =>
+                expect(published.has(clanText(gen.generatePartChange(before, key, o))), o.text).toBe(true)
+            );
+        }
+    });
+
+    it("has a Constructed tab beside Published with Wild Magic, and Earthfast for a shield dwarf", () => {
+        const labels = (lineage, result, key, options) =>
+            generatorFor(lineage)
+                .getPartTabs(result, key, new Set(), options)
+                .map((t) => [t.kind, t.label, Boolean(t.isCurrent)]);
+        const shield = sampleOf(SHIELD).find((r) => partOf(r, "clan") && !phraseForms(r).length);
+        expect(labels(SHIELD, shield, "clan", wildMagic)).toEqual([
+            ["clan", "Published", true],
+            ["constructed", "Constructed", false],
+            ["parent_surname", "Earthfast", false]
+        ]);
+        const gold = paired(GOLD);
+        for (const options of [wildMagic, {}]) {
+            expect(labels(GOLD, gold, "c1", options)).toEqual([
+                ["clan", "Published", false],
+                ["constructed", "Constructed", true]
+            ]);
+        }
+    });
+
+    it("starts from any first word on the Constructed tab, and goes back to a published clan unless a word is locked", () => {
+        const gen = generatorFor(DUERGAR);
+        const before = sampleOf(DUERGAR).find((r) => partOf(r, "clan"));
+        const tabOf = (result, key, kind, locked = new Set()) =>
+            gen.getPartTabs(result, key, locked, wildMagic).find((t) => t.kind === kind);
+        const openings = tabOf(before, "clan", "constructed").options;
+        expect(openings.length).toBeGreaterThan(10);
+        for (const opening of openings) {
+            const after = gen.generateKindChange(before, "clan", opening, wildMagic);
+            expect(partOf(after, "c0")).toEqual(opening);
+            expect(partOf(after, "clan")).toBeUndefined();
+            const back = gen.generateKindChange(after, "c0", partOf(before, "clan"), wildMagic);
+            expect(back.name).toBe(before.name);
+            expect(tabOf(after, "c0", "clan", new Set(["c1"])).options).toEqual([]);
+        }
+        expect(tabOf(before, "clan", "constructed", new Set(["clan"])).options).toEqual([]);
     });
 });

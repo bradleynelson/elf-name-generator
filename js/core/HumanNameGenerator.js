@@ -1,11 +1,11 @@
-import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.11.1";
-import { GIVEN_KEY } from "./FirstNames.js?v=4.11.1";
-import { generateWithRetries, selectRandom } from "./random.js?v=4.11.1";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.11.1";
-import { SEX } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
-import { sourcesInOrder } from "./splitComponents.js?v=4.11.1";
-import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.11.1";
+import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.12.0";
+import { GIVEN_KEY } from "./FirstNames.js?v=4.12.0";
+import { generateWithRetries, selectRandom } from "./random.js?v=4.12.0";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.12.0";
+import { SEX } from "./species.js?v=4.12.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
+import { sourcesInOrder } from "./splitComponents.js?v=4.12.0";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.0";
 import {
     givenPartsOf,
     isPhraseLocked,
@@ -15,7 +15,7 @@ import {
     publishedNamePart,
     SECTION,
     structurePart
-} from "./nameParts.js?v=4.11.1";
+} from "./nameParts.js?v=4.12.0";
 
 const FAMILY_KEY = "family";
 const PARENT_KEY = "parent";
@@ -37,7 +37,7 @@ const PARENT_CONTROL = {
 export class HumanNameGenerator {
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./humanLineages.js?v=4.11.1").HumanLineageRules} rules */
+    /** @param {import("./humanLineages.js?v=4.12.0").HumanLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         const ofType = (type) =>
@@ -111,11 +111,11 @@ export class HumanNameGenerator {
         }));
     }
 
-    generateKindChange(result, key, choice, { random = Math.random } = {}) {
+    generateKindChange(result, key, choice, { expanded, random = Math.random } = {}) {
         const sections = humanPartsOf(result);
         // Try again if a built name matches the parent's.
         return generateWithRetries(() => {
-            const given = this.firstNames.generateOfKind(result.sex, choice, { random });
+            const given = this.firstNames.generateOfKind(result.sex, choice, { expanded, random });
             return given && this._assemble({ ...sections, given });
         });
     }

@@ -9,22 +9,22 @@ import { readJson, readPage } from "./helpers/files.js";
 const page = readPage();
 const $ = (id) => document.getElementById(id);
 
-const GNOME = {
-    label: "gnome",
-    plural: "gnomes",
-    adjective: "Gnomish",
-    analytics: "gnome",
+const FIRBOLG = {
+    label: "firbolg",
+    plural: "firbolgs",
+    adjective: "Firbolg",
+    analytics: "firbolg",
     sexes: ["unisex", "female", "male"],
-    dataFile: "data/gnomeNames.json",
+    dataFile: "data/firbolgNames.json",
     script: { font: "dalelands", label: "Written in the test script" },
-    lineages: [{ value: "rock-gnome", label: "rock gnome", analytics: "rock_gnome" }],
-    lineageWords: { gnome: [], rock: ["rock-gnome"] }
+    lineages: [{ value: "hill-firbolg", label: "hill firbolg", analytics: "hill_firbolg" }],
+    lineageWords: { firbolg: [], hill: ["hill-firbolg"] }
 };
-const GNOME_DATA = {
+const FIRBOLG_DATA = {
     schema: SCHEMA,
     sources: { "test-book": { title: "Test book", authority: "official" } },
     names: [
-        { text: "Bimpnottin", type: "given", lineages: ["rock"], sources: ["test-book"] },
+        { text: "Bimpnottin", type: "given", lineages: ["hill"], sources: ["test-book"] },
         { text: "Orryn", type: "given", sources: ["test-book"] },
         { text: "Turen", type: "family", sources: ["test-book"] }
     ],
@@ -33,7 +33,7 @@ const GNOME_DATA = {
 };
 
 /** A generator for the made-up species: a published given name and family name, nothing to change or choose. */
-class GnomeNameGenerator {
+class FirbolgNameGenerator {
     constructor({ names }) {
         this.given = names.filter((n) => n.type === "given");
         this.family = names.find((n) => n.type === "family");
@@ -77,7 +77,7 @@ class GnomeNameGenerator {
     }
 }
 
-const RULE_SET = { species: "gnome", lineages: ["rock-gnome"], reads: () => true, Generator: GnomeNameGenerator };
+const RULE_SET = { species: "firbolg", lineages: ["hill-firbolg"], reads: () => true, Generator: FirbolgNameGenerator };
 
 let registered;
 beforeEach(async () => {
@@ -86,7 +86,7 @@ beforeEach(async () => {
     vi.doMock("../js/analytics.js", () => ({ track: () => {}, reportError: () => {}, setUpConsent: () => {} }));
     vi.stubGlobal("fetch", async (path) => ({
         ok: true,
-        json: async () => (path.startsWith(GNOME.dataFile) ? GNOME_DATA : readJson(path.split("?")[0]))
+        json: async () => (path.startsWith(FIRBOLG.dataFile) ? FIRBOLG_DATA : readJson(path.split("?")[0]))
     }));
     // the fresh module instances the app is about to import: register there, as an edit to the two files would
     vi.resetModules();
@@ -94,12 +94,12 @@ beforeEach(async () => {
         species: (await import("../js/core/species.js")).SPECIES,
         ruleSets: (await import("../js/core/generators.js")).RULE_SETS
     };
-    registered.species.gnome = GNOME;
+    registered.species.firbolg = FIRBOLG;
     registered.ruleSets.push(RULE_SET);
 });
 
 afterEach(() => {
-    delete registered.species.gnome;
+    delete registered.species.firbolg;
     registered.ruleSets.splice(registered.ruleSets.indexOf(RULE_SET), 1);
 });
 
@@ -107,22 +107,22 @@ describe("a new lineage through the registry and display path", () => {
     it("is offered, named, written in its script, saved and shown again with no change to the app, page or storage", async () => {
         await import("../js/app.js");
         await vi.waitFor(() => expect($("nameText").textContent).not.toBe(""));
-        const species = [...$("pickerSpecies").options].find((o) => o.value === "gnome");
-        expect(species.textContent).toBe("gnome");
-        $("pickerSpecies").value = "gnome";
+        const species = [...$("pickerSpecies").options].find((o) => o.value === "firbolg");
+        expect(species.textContent).toBe("firbolg");
+        $("pickerSpecies").value = "firbolg";
         $("pickerSpecies").dispatchEvent(new Event("change"));
-        const option = [...$("pickerLineage").options].find((o) => o.value === "rock-gnome");
-        expect(option.textContent).toBe("rock gnome");
-        expect($("nameText").textContent).toBe("Bimpnottin Turen, a published name");
+        const option = [...$("pickerLineage").options].find((o) => o.value === "hill-firbolg");
+        expect(option.textContent).toBe("hill firbolg");
+        expect($("nameText").textContent).toBe("Bimpnottin Turen, a published first name");
         expect($("nameScript").dataset.script).toBe("dalelands");
         expect($("nameScriptLabel").textContent).toBe("Written in the test script");
         expect($("nameSources").querySelector(".name-sources-from").textContent).toBe("Test book");
         expect($("nameSources").querySelector(".name-sources-lore a").textContent).toBe(
-            "Gnomish Etymology & Realmslore"
+            "Firbolg Etymology & Realmslore"
         );
         $("saveButton").click();
         const [saved] = JSON.parse(localStorage.getItem("faerunNameFavorites"));
-        expect(saved.result.subrace).toBe("rock-gnome");
+        expect(saved.result.subrace).toBe("hill-firbolg");
         expect(document.querySelector("#favoritesList .name-list-name").tagName).toBe("BUTTON");
     });
 });

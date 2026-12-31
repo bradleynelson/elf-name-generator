@@ -1,8 +1,8 @@
 // Lineage differences go here as data, so the generator never has to ask which lineage it's building. Which records a
 // lineage gets is its rule set's `reads` in generators.js.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.11.1";
-import { DROW, SEX } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.12.0";
+import { DROW, SEX } from "./species.js?v=4.12.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
 
 /**
  * @typedef {Object} ElfLineageRules
@@ -16,7 +16,7 @@ import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
  *   second the long one for the structure controls
  * @property {number} compoundShape - the index of the shape the compound-name control adds or removes
  * @property {Object<string, SlotRules>} slots - how a prefix and a suffix slot read the first-name table
- * @property {import("./spelling.js?v=4.11.1").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
+ * @property {import("./spelling.js?v=4.12.0").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
  *   chance by sex
  * @property {boolean} [judgesWholeName] - true: a name is long when any of its words is (one keep chance per name);
  *   left out, each word is judged by its part after an apostrophe
@@ -46,7 +46,7 @@ const SURFACE = {
     ownWeight: OWN_LINEAGE_WEIGHT,
     givenKeys: "t",
     // Sourced: Races of the Wild Table 1-1 / Dragon #251 Table 1 (40/30/20/10). Chosen: the apostrophe shape
-    // lowered to 5, since published Forgotten Realms elf names almost never have one (3 of about 1,050).
+    // lowered to 5, since published elf names almost never have one (26 of about 2,850).
     shapes: [
         { shape: ["prefix", "suffix"], weight: 40 },
         { shape: ["prefix", "suffix", "suffix"], weight: 30 },
@@ -57,7 +57,7 @@ const SURFACE = {
     compoundShape: 2,
     // Sourced: the tables give "alternate spellings" and print paired meanings male first ("Lord/Lady")
     slots: { prefix: {}, suffix: { sexed: true, drawsSpelling: true, splitsPairedMeaning: true } },
-    // Inferred: published first names run from 2 to 13 letters and 1 to 5 syllables (1,933 names), about 7%
+    // Inferred: published first names run from 2 to 13 letters and 1 to 5 syllables (about 2,850 names), about 7%
     // with four or more; a built name may be anything they are
     spelling: {
         minLetters: 2,

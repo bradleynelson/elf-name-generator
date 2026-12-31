@@ -5,10 +5,10 @@ import { fileURLToPath } from "node:url";
 
 const OPTIONAL_STAMP = "(?:\\?v=[\\w.-]+)?";
 const HTML_REFERENCE = new RegExp(
-    `(\\b(?:href|src)\\s*=\\s*["'])((?:[\\w-]+\\/)*[\\w-]+\\.(?:js|css|json))${OPTIONAL_STAMP}(?=["'])`,
+    `(\\b(?:href|src)\\s*=\\s*["'])((?:[\\w-]+\\/)*[\\w-]+\\.(?:js|css|json|svg))${OPTIONAL_STAMP}(?=["'])`,
     "gi"
 );
-const DATA_PATH = new RegExp(`(["'])(data\\/[\\w-]+\\.json)${OPTIONAL_STAMP}(?=["'])`, "g");
+const FETCHED_PATH = new RegExp(`(["'])(data\\/[\\w-]+\\.json|scene\\.svg)${OPTIONAL_STAMP}(?=["'])`, "g");
 
 /** The one definition of a literal import, shared by the stamper and the release check: group 1 opens it, group 2 is the path. */
 export function scriptImportPattern(pathSource, flags = "gm") {
@@ -22,7 +22,7 @@ const SCRIPT_IMPORT = scriptImportPattern("\\.{1,2}\\/[\\w./-]+\\.js");
 export function stampText(file, text, version) {
     const stamp = (source, pattern) => source.replace(pattern, `$1$2?v=${version}`);
     if (file.endsWith(".html")) return stamp(text, HTML_REFERENCE);
-    if (file.endsWith(".js")) return stamp(stamp(text, SCRIPT_IMPORT), DATA_PATH);
+    if (file.endsWith(".js")) return stamp(stamp(text, SCRIPT_IMPORT), FETCHED_PATH);
     return text;
 }
 

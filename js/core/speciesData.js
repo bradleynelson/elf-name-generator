@@ -1,11 +1,13 @@
 // The data file holds only what the sources say. Make decisions such as source order and lineage mapping here.
 
-import { cutPublishedNames } from "./splitComponents.js?v=4.11.1";
+import { cutPublishedNames } from "./splitComponents.js?v=4.12.0";
 
 // Refuse any other schema (usually a stale cached copy), so the page asks for a refresh.
 export const SCHEMA = 6;
 
 export const NAME_TYPE = Object.freeze({ GIVEN: "given", FAMILY: "family", HOUSE: "house" });
+// The tables that aren't of prefixes and suffixes; those take the NAME_TYPE they build.
+export const TABLE_TYPE = Object.freeze({ SYLLABLE: "syllable", NICKNAME: "nickname" });
 
 // Official books first, then the creators' own, then licensed games; within each, whichever gives the most names. Use
 // this one order in every list, or the same book turns up in different places.
@@ -17,8 +19,8 @@ const AUTHORITY_ORDER = ["official", "creator", "licensed"];
  * @returns {{ sources: Object[], names: Object[], tables: Object[], words: Object[], split: Object }} sources in display
  *   order; names, tables and words with `lineages`, `generic` (tied to no particular lineage) and `peoples` (the
  *   lineage words the file gives); `split`, the
- *   components cut from the names. Sources are { title, authority, setting? }; a `meaningSource` or
- *   `pronunciationSource` is a title, in `otherMeanings` too.
+ *   components cut from the names. Sources are { title, authority, setting? }; a `meaningSource`,
+ *   `pronunciationSource` or `descriptionSource` is a title, in `otherMeanings` too.
  * @throws {Error} when the schema is not SCHEMA, or an id, authority or lineage word is unknown
  */
 export function loadSpeciesData(raw, species) {
@@ -79,7 +81,8 @@ export function loadSpeciesData(raw, species) {
         words: raw.words.map((word) => ({
             ...word,
             ...tie(word),
-            ...(word.sources ? { sources: ordered(word.sources) } : {})
+            ...(word.sources ? { sources: ordered(word.sources) } : {}),
+            ...(word.descriptionSource ? { descriptionSource: sourceOf(word.descriptionSource).title } : {})
         })),
         split: cutPublishedNames(raw.names)
     };

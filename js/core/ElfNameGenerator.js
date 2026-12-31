@@ -1,6 +1,6 @@
-import { createSurname } from "./elfSurnames.js?v=4.11.1";
-import { createPublishedLookup, filterPartOptions, generateName } from "./nameRolls.js?v=4.11.1";
-import { readTable, tableTextsOf } from "./nameTables.js?v=4.11.1";
+import { createSurname } from "./elfSurnames.js?v=4.12.0";
+import { createPublishedLookup, filterPartOptions, generateName } from "./nameRolls.js?v=4.12.0";
+import { readTable, tableTextsOf } from "./nameTables.js?v=4.12.0";
 import {
     generateWithPart,
     getChangedShape,
@@ -11,14 +11,14 @@ import {
     PART_KIND,
     sameShape,
     STRUCTURE_CONTROLS
-} from "./nameEditing.js?v=4.11.1";
-import { capitalize, KIND, SECTION, sectionsOf, wholeSection } from "./nameParts.js?v=4.11.1";
-import { generateWithRetries, RecentNames } from "./random.js?v=4.11.1";
-import { SEX_BY_STYLE } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
-import { keepsEveryLength } from "./spelling.js?v=4.11.1";
-import { SplitComponents } from "./splitComponents.js?v=4.11.1";
-import { plainWord, TableSection } from "./TableSection.js?v=4.11.1";
+} from "./nameEditing.js?v=4.12.0";
+import { KIND, SECTION, sectionsOf, wholeSection } from "./nameParts.js?v=4.12.0";
+import { generateWithRetries, RecentNames } from "./random.js?v=4.12.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.12.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
+import { keepsEveryLength } from "./spelling.js?v=4.12.0";
+import { SplitComponents } from "./splitComponents.js?v=4.12.0";
+import { plainWord, TableSection } from "./TableSection.js?v=4.12.0";
 
 const PERSONAL = { section: SECTION.GIVEN, rolePrefix: "", shapeKey: "shape", splitsBySex: true };
 // The surface lineages read the same copy of the data (generators.js), so build what comes from it once and share it.
@@ -37,16 +37,7 @@ function readNames({ names, tables, words, split, sources }) {
     const publishedNames = names.filter((n) => n.type === NAME_TYPE.GIVEN);
     const familyNames = names.filter((n) => n.type === NAME_TYPE.FAMILY);
     const tableTexts = tableTextsOf(read);
-    const familyByText = new Map(familyNames.map((f) => [f.text, f]));
     const textsOf = (use) => words.filter((w) => w.use === use).map((w) => w.text);
-    const wordsFor = (use, format) =>
-        words
-            .filter((w) => w.use === use)
-            .map((w) => ({
-                text: format(w.text),
-                lineages: w.lineages,
-                names: w.names.map((text) => familyByText.get(text))
-            }));
     return {
         tables: read,
         familyNames,
@@ -54,12 +45,12 @@ function readNames({ names, tables, words, split, sources }) {
             [SECTION.GIVEN]: new SplitComponents(split.given, { names: publishedNames, tableTexts, sources }),
             [SECTION.FAMILY]: new SplitComponents(split.family, { names: familyNames, tableTexts, sources })
         },
-        commonWords: { first: wordsFor("common-first", capitalize), second: wordsFor("common-second", (t) => t) },
+        words,
+        sources,
         // Sourced (FOR2 p97-98): no deity-like name or common word as a first name, for the lineages the data lists
         // them for. Chosen: apostrophes ignored
         forbidden: textsOf("forbidden"),
         glossary: new Set(textsOf("glossary").map(plainWord)),
-        sourceOrder: new Map(sources.map((source, index) => [source, index])),
         findPublished: createPublishedLookup(publishedNames),
         familyTexts: new Set(familyNames.map((f) => f.text.toLowerCase())),
         houseTable: tables.find((t) => t.type === NAME_TYPE.HOUSE),
@@ -74,7 +65,7 @@ function readNames({ names, tables, words, split, sources }) {
 export class ElfNameGenerator {
     /**
      * @param {Object} data - the lineage's share of the species data (generators.js)
-     * @param {import("./elfLineages.js?v=4.11.1").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.12.0").ElfLineageRules} rules
      */
     constructor(data, rules) {
         const read = readNamesOnce(data);
@@ -108,10 +99,12 @@ export class ElfNameGenerator {
         );
     }
 
-    optionsFor(result, key) {
+    optionsFor(result, key, options = {}) {
         const part = result.parts.find((p) => p.key === key);
         const hasOptions = this.firstName.hasSlotIn([key]) || this.surname.hasOptions(key);
-        return part && hasOptions ? filterPartOptions(this, result, key, this._candidatesFor(part, result.sex)) : [];
+        return part && hasOptions
+            ? filterPartOptions(this, result, key, this._candidatesFor(part, result, options))
+            : [];
     }
 
     generatePartChange(result, key, choice) {
@@ -145,7 +138,7 @@ export class ElfNameGenerator {
     getPartTabs(result, key, locked = new Set(), options = {}) {
         const part = result.parts.find((p) => p.key === key);
         if (part?.section !== SECTION.FAMILY) return [];
-        const own = this.optionsFor(result, key);
+        const own = this.optionsFor(result, key, options);
         const current = part.kind === KIND.WHOLE ? PART_KIND.PUBLISHED : PART_KIND.CONSTRUCTED;
         return getKindTabs(current, own, () => this.surname.getSwitchOptions(result, locked, options));
     }
@@ -157,10 +150,10 @@ export class ElfNameGenerator {
         return family && this._assemble(given, family, result.sex);
     }
 
-    _candidatesFor(part, sex) {
+    _candidatesFor(part, result, options) {
         return this.firstName.hasSlotIn([part.key])
-            ? this.firstName.getOptions(part, sex)
-            : this.surname.candidatesFor(part);
+            ? this.firstName.getOptions(part, result.sex)
+            : this.surname.candidatesFor(part, sectionsOf(result).family, options);
     }
 
     _assemble(personal, family, sex) {

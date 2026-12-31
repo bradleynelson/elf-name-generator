@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { RULE_SETS } from "../js/core/generators.js";
 import { CONSONANTS, VOWELS } from "../js/core/splitComponents.js";
 import { SPECIES } from "../js/core/species.js";
-import { NAME_TYPE, SCHEMA, loadSpeciesData } from "../js/core/speciesData.js";
+import { NAME_TYPE, SCHEMA, TABLE_TYPE, loadSpeciesData } from "../js/core/speciesData.js";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 // each species' data file, as the page asks for it without its version stamp
@@ -67,6 +67,17 @@ const idMap = (rule) => (value, at) => {
 // a table's spelling: one, or a list when the table prints alternates (the first is the main form)
 const spelling = (value, at) => (Array.isArray(value) ? list(spelled)(value, at) : spelled(value, at));
 
+// A syllable that follows a consonant starts with a vowel, or the join would be one its table never makes.
+const vowelFirst = (value, at) => {
+    spelled(value, at);
+    if (typeof value === "string" && value && !VOWELS.includes(value[0])) fail(at, "expected to start with a vowel");
+};
+// What a table with no prefixes and suffixes holds instead
+const TABLE_COLUMNS = {
+    [TABLE_TYPE.SYLLABLE]: { syllables: list(record({ text: spelled, afterConsonant: vowelFirst })) },
+    [TABLE_TYPE.NICKNAME]: { sets: list(record({ first: list(text), second: list(text) })) }
+};
+
 // The shape of a species' file; `lineageWord` knows the species' own words. Every id a name, table or translation
 // cites must be in `sources` (checked apart, so a broken id names the record that cites it).
 const shapeOf = (species) => {
@@ -90,7 +101,7 @@ const shapeOf = (species) => {
             record({
                 title: text,
                 authority: oneOf("official", "creator", "licensed"),
-                setting: optional(oneOf("neutral", "realms"))
+                setting: optional(oneOf("neutral", "realms", "cosmology"))
             })
         ),
         names: list((value, at) =>
@@ -113,40 +124,44 @@ const shapeOf = (species) => {
         ),
         // a species may have no name table (orcs); the tables each rule set needs are checked apart
         tables: list(
-            record({
-                type: oneOf(NAME_TYPE.GIVEN, NAME_TYPE.HOUSE),
-                lineages,
-                sources: list(text),
-                prefixes: list(tableEntry),
-                suffixes: list(tableEntry)
-            }),
+            (value, at) =>
+                record({
+                    type: oneOf(NAME_TYPE.GIVEN, NAME_TYPE.HOUSE, ...Object.values(TABLE_TYPE)),
+                    lineages,
+                    sources: list(text),
+                    ...(TABLE_COLUMNS[value?.type] ?? { prefixes: list(tableEntry), suffixes: list(tableEntry) })
+                })(value, at),
             { min: 0 }
         ),
-        words: list((value, at) =>
-            record({
-                // a Draconic word is a name word a generator spells out, so its letters are checked as a name's are
-                text: value?.use === "draconic" ? spelled : text,
-                use: oneOf(
-                    "common-first",
-                    "common-second",
-                    "glossary",
-                    "forbidden",
-                    "qualifier",
-                    "place",
-                    "epithet",
-                    "draconic",
-                    "particle"
-                ),
-                // a word whose own words name a sex (an orc epithet "the Boy Who...") suits only names of that sex
-                sex: SEX_FIELD,
-                lineages,
-                sources: optional(list(text)),
-                ...(isCommonWord(value) ? { names: list(text) } : {}),
-                // a Draconic word is shown with its meaning (Races of the Dragon's word list), and a particle with its
-                // meaning and book
-                ...(value?.use === "draconic" ? { meaning: text } : {}),
-                ...(value?.use === "particle" ? { meaning: text, sources: list(text) } : {})
-            })(value, at)
+        // nor any words (tieflings)
+        words: list(
+            (value, at) =>
+                record({
+                    // a Draconic word is a name word a generator spells out, so its letters are checked as a name's are
+                    text: value?.use === "draconic" ? spelled : text,
+                    use: oneOf(
+                        "common-first",
+                        "common-second",
+                        "glossary",
+                        "forbidden",
+                        "qualifier",
+                        "place",
+                        "epithet",
+                        "draconic",
+                        "particle"
+                    ),
+                    // a word whose own words name a sex (an orc epithet "the Boy Who...") suits only names of that sex
+                    sex: SEX_FIELD,
+                    lineages,
+                    sources: optional(list(text)),
+                    ...(isCommonWord(value) ? { names: list(text) } : {}),
+                    ...(value?.use === "place" ? { description: text, descriptionSource: text } : {}),
+                    // a Draconic word is shown with its meaning (Races of the Dragon's word list), and a particle with its
+                    // meaning and book
+                    ...(value?.use === "draconic" ? { meaning: text } : {}),
+                    ...(value?.use === "particle" ? { meaning: text, sources: list(text) } : {})
+                })(value, at),
+            { min: 0 }
         )
     });
 };
@@ -224,6 +239,7 @@ function checkSourceIds(data, at) {
     });
     each("words", (word, where) => {
         if (Array.isArray(word?.sources)) word.sources.forEach((id) => cite(id, field(where, "sources")));
+        cite(word?.descriptionSource, field(where, "descriptionSource"));
     });
     each("tables", (table, where) => {
         if (Array.isArray(table?.sources)) table.sources.forEach((id) => cite(id, field(where, "sources")));

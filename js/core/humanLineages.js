@@ -4,7 +4,7 @@
  * @typedef {Object} HumanLineageRules
  * @property {string} lineage - the stored lineage value
  * @property {string[][]} peoples - the data's words for the peoples it covers; a built first name keeps to one list
- * @property {import("./spelling.js?v=4.11.1").SpellingRules} [spelling] - a built first name's limits
+ * @property {import("./spelling.js?v=4.12.0").SpellingRules} [spelling] - a built first name's limits
  * @property {boolean} [pairsWords] - a built first name is two whole words of published names
  * @property {boolean} [isFamilyFirst] - the family name comes first, in every name
  * @property {Object<string, number>} [familyShares] - by people, the share of its first names a roll gives a family
@@ -37,10 +37,10 @@ export const HUMAN_LINEAGE_RULES = {
         lineage: "faerunian",
         peoples: [["faerunian"]],
         spelling: spelling({
-            letters: [2, 15],
+            letters: [2, 16],
             syllables: [1, 6],
             long: { letters: 10, syllables: 4 },
-            longKeep: 0.095
+            longKeep: 0.085
         })
     },
     aglarondan: {

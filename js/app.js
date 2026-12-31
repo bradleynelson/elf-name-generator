@@ -1,8 +1,8 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.11.1";
-import { createGeneratorFor } from "./core/generators.js?v=4.11.1";
-import { generateForList } from "./core/nameRolls.js?v=4.11.1";
-import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.11.1";
-import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.11.1";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.12.0";
+import { createGeneratorFor } from "./core/generators.js?v=4.12.0";
+import { generateForList } from "./core/nameRolls.js?v=4.12.0";
+import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.12.0";
+import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.12.0";
 import {
     DEFAULT_SPECIES,
     formatNameWithKind,
@@ -12,13 +12,15 @@ import {
     getSpeciesName,
     getStyleForSex,
     getStylesFor,
+    getWildMagicOff,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.11.1";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.11.1";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.11.1";
-import { wireLore } from "./lore.js?v=4.11.1";
-import { announce, renderMessage } from "./messages.js?v=4.11.1";
+} from "./core/species.js?v=4.12.0";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.12.0";
+import { needsWildMagic } from "./core/wildMagic.js?v=4.12.0";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.12.0";
+import { wireLore } from "./lore.js?v=4.12.0";
+import { announce, renderMessage } from "./messages.js?v=4.12.0";
 import {
     copyToClipboard,
     renderListMessage,
@@ -29,9 +31,10 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.11.1";
-import { wireSelectionCopy } from "./selectionCopy.js?v=4.11.1";
-import { receiveMove } from "./siteMove.js?v=4.11.1";
+} from "./nameLists.js?v=4.12.0";
+import { wireScene } from "./scene.js?v=4.12.0";
+import { wireSelectionCopy } from "./selectionCopy.js?v=4.12.0";
+import { receiveMove } from "./siteMove.js?v=4.12.0";
 import {
     focusPart,
     focusStructure,
@@ -51,7 +54,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.11.1";
+} from "./ui.js?v=4.12.0";
 
 const LIST_SIZE = 10;
 // After a failed try, wait this long before each retry (or until the connection returns), then give up.
@@ -95,15 +98,15 @@ async function loadJson(path, decode) {
 }
 
 const isReady = () => Boolean(state.generatorFor);
-// Keep the saved choice while a lineage switches Wild Magic off, for the lineages that offer it.
-const getWildMagicOff = () => getLineage(state.settings.subrace).wildMagicOff;
-const hasWildMagic = () => !getWildMagicOff();
+// Keep the saved choice while Wild Magic is switched off, for the lineages and genders that offer it.
+const getWildMagicOffNote = () => getWildMagicOff(state.settings.subrace, SEX_BY_STYLE[state.settings.style]);
+const hasWildMagic = () => !getWildMagicOffNote();
 const options = () => ({ ...state.settings, expanded: state.settings.expanded && hasWildMagic() });
 const notReady = () => (state.gaveUp ? LISTS_FAILED : WAITING_FOR_LISTS);
 const renderNoNameMessage = () => renderCardMessage(isReady() ? NO_NAME : notReady());
 function formatSettingsNote() {
     const { subrace, style, expanded } = options();
-    if (!hasWildMagic()) return getWildMagicOff();
+    if (!hasWildMagic()) return getWildMagicOffNote();
     if (!isReady()) return "";
     const who = capitalize(formatPluralKind({ sex: SEX_BY_STYLE[style], subrace }));
     if (expanded || !state.generatorFor(subrace).hasSmallPool?.(style)) return "";
@@ -227,6 +230,8 @@ function restore(result, { remember = true } = {}) {
     const before = { ...state.settings };
     state.settings.subrace = result.subrace;
     state.settings.style = getStyleForSex(result.sex);
+    // Don't save this: the stored choice is the visitor's own.
+    if (needsWildMagic(result)) state.settings.expanded = true;
     renderSettings();
     try {
         setResult(result, { remember, locked: new Set() });
@@ -553,6 +558,7 @@ async function start() {
     window.addEventListener("error", (event) => reportError(event.error || event.message, "page"));
     window.addEventListener("unhandledrejection", (event) => reportError(event.reason, "promise"));
     setUpConsent(getConsentControls());
+    wireScene((error) => reportError(error, "scene"));
     renderSpeciesPicker(Object.entries(SPECIES).map(([value, { label }]) => ({ value, label })));
     // Do this before anything reads saved names, history or settings.
     renderMove(await receiveMove());

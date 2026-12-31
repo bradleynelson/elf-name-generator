@@ -1,6 +1,6 @@
 // Rows must arrive in saved order (oldest first), each with its stored record.
-import { capitalize } from "./nameParts.js?v=4.11.1";
-import { SPECIES, getSpeciesName } from "./species.js?v=4.11.1";
+import { capitalize } from "./nameParts.js?v=4.12.0";
+import { SPECIES, getSpeciesName } from "./species.js?v=4.12.0";
 
 /** Keep these values stable: the chosen one is stored. */
 export const SAVED_SORT = Object.freeze({
@@ -10,7 +10,7 @@ export const SAVED_SORT = Object.freeze({
     NAME_REVERSE: "nameReverse"
 });
 
-// For a lineage no species offers: saved by the old site (gnomes, halflings, orcs) or by a newer version.
+// For a lineage no species offers: saved by the old site (rock gnomes, lightfoot halflings) or by a newer version.
 const UNKNOWN_SPECIES = { value: "unknown", label: "Unknown" };
 
 const speciesOf = (record) => getSpeciesName(record.subrace) ?? UNKNOWN_SPECIES.value;

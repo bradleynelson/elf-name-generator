@@ -23,7 +23,7 @@ describe("ELF_SUBRACES", () => {
 });
 
 describe("SUBRACES", () => {
-    it("lists every lineage the app offers, species in alphabetical order: dragonborn, dwarves, elves (drow last), humans, orcs", () => {
+    it("lists every lineage the app offers, species in alphabetical order: dragonborn, dwarves, elves (drow last), gnomes, goliaths, half-elves, half-orcs, halflings, humans, orcs, tieflings", () => {
         expect(DROW).toBe("drow");
         expect(SUBRACES).toEqual([
             "tymanther",
@@ -34,6 +34,12 @@ describe("SUBRACES", () => {
             "duergar",
             ...ELF_SUBRACES,
             "drow",
+            "surface-gnome",
+            "svirfneblin",
+            "goliath",
+            "half-elf",
+            "half-orc",
+            "halfling",
             "faerunian",
             "aglarondan",
             "arkaiun",
@@ -59,7 +65,9 @@ describe("SUBRACES", () => {
             "turami",
             "ulutiun",
             "uthgardt",
-            "orc"
+            "orc",
+            "infernal",
+            "virtue"
         ]);
     });
 });
@@ -93,13 +101,45 @@ describe("the species description", () => {
             ["bahamut", "Bahamut", "bahamut"]
         ]);
         expect(SPECIES.dragonborn.analytics).toBe("dragonborn");
+        expect(SPECIES.goliath.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["goliath", "goliath", "goliath"]
+        ]);
+        expect(SPECIES.goliath.analytics).toBe("goliath");
+        expect(SPECIES.gnome.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["surface-gnome", "surface", "surface_gnome"],
+            ["svirfneblin", "svirfneblin", "svirfneblin"]
+        ]);
+        expect(SPECIES.gnome.analytics).toBe("gnome");
+        expect(SPECIES["half-elf"].lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["half-elf", "half-elf", "half_elf"]
+        ]);
+        expect(SPECIES["half-elf"].analytics).toBe("half_elf");
+        expect(SPECIES["half-orc"].lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["half-orc", "half-orc", "half_orc"]
+        ]);
+        expect(SPECIES["half-orc"].analytics).toBe("half_orc");
+        expect(SPECIES.halfling.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["halfling", "halfling", "halfling"]
+        ]);
+        expect(SPECIES.halfling.analytics).toBe("halfling");
+        expect(SPECIES.tiefling.lineages.map((l) => [l.value, l.label, l.analytics])).toEqual([
+            ["infernal", "Infernal", "infernal"],
+            ["virtue", "Virtue", "virtue"]
+        ]);
+        expect(SPECIES.tiefling.analytics).toBe("tiefling");
         // a saved record's generatorType says its species; "orc" is also what the v3 site stored
         expect(Object.values(SPECIES).map((s) => s.generatorType)).toEqual([
             "dragonborn",
             "dwarven",
             "elven",
+            "gnome",
+            "goliath",
+            "half-elf",
+            "half-orc",
+            "halfling",
             "human",
-            "orc"
+            "orc",
+            "tiefling"
         ]);
     });
 
@@ -210,7 +250,7 @@ describe("the species description", () => {
 
     it("gives a reason wherever Wild Magic is switched off, and only there", () => {
         const off = Object.values(SPECIES).flatMap((s) => s.lineages.filter((l) => l.wildMagicOff).map((l) => l.value));
-        expect(off).toEqual(["bahamut"]);
+        expect(off).toEqual(["bahamut", "virtue"]);
     });
 
     it("words each species as the page does: its name, and its plural for a note about all of them", () => {
@@ -218,12 +258,20 @@ describe("the species description", () => {
         expect([SPECIES.dwarf.label, SPECIES.dwarf.plural]).toEqual(["dwarf", "dwarves"]);
         expect([SPECIES.orc.label, SPECIES.orc.plural]).toEqual(["orc", "orcs"]);
         expect([SPECIES.dragonborn.label, SPECIES.dragonborn.plural]).toEqual(["dragonborn", "dragonborn"]);
+        expect([SPECIES.gnome.label, SPECIES.gnome.plural]).toEqual(["gnome", "gnomes"]);
+        expect([SPECIES.goliath.label, SPECIES.goliath.plural]).toEqual(["goliath", "goliaths"]);
+        expect([SPECIES["half-elf"].label, SPECIES["half-elf"].plural]).toEqual(["half-elf", "half-elves"]);
+        expect([SPECIES["half-orc"].label, SPECIES["half-orc"].plural]).toEqual(["half-orc", "half-orcs"]);
+        expect([SPECIES.halfling.label, SPECIES.halfling.plural]).toEqual(["halfling", "halflings"]);
+        expect([SPECIES.tiefling.label, SPECIES.tiefling.plural]).toEqual(["tiefling", "tieflings"]);
     });
 
     it.each([
         ["elf", "high-elf", ["common"]],
         ["dwarf", "shield-dwarf", ["common"]],
         ["orc", "orc", ["common"]],
+        ["half-elf", "half-elf", ["common"]],
+        ["half-orc", "half-orc", ["common"]],
         ["human", "chondathan", ["common"]],
         ["dragonborn", "tymanther", ["common"]]
     ])("names the language of %s names as their data does, any other being common", (species, lineage, others) => {
@@ -231,10 +279,24 @@ describe("the species description", () => {
         expect(forms).toEqual(new Set([SPECIES[species].form, ...others]));
     });
 
+    it("keeps each style of tiefling name in its own language: Infernal, or the everyday words of a virtue", () => {
+        const formsOf = (lineage) => new Set(readLineageData(lineage).names.map((n) => n.form));
+        expect(formsOf("infernal")).toEqual(new Set([SPECIES.tiefling.form]));
+        expect(formsOf("virtue")).toEqual(new Set(["common"]));
+    });
+
     it("gives a lineage its own script, or else its species' script, and its species", () => {
         expect(getLineage("drow").script.font).toBe("espruar");
         expect(getLineage("aglarondan").script.font).toBe("espruar");
         expect(getLineage("chondathan").script.font).toBe("thorass");
+        expect(["surface-gnome", "svirfneblin", "goliath"].map((l) => getLineage(l).script.font)).toEqual(
+            Array(3).fill("dethek")
+        );
+        expect(getLineage("half-elf").script.font).toBe("espruar");
+        expect(getLineage("half-orc").script.font).toBe("dethek");
+        expect(getLineage("halfling").script.font).toBe("thorass");
+        expect(getLineage("infernal").script.font).toBe("infernal");
+        expect(getLineage("virtue").script.font).toBe("thorass");
         expect(getLineage("moon-elf").species).toBe(SPECIES.elf);
         expect(getLineage("rock-gnome")).toBeUndefined();
     });
@@ -304,20 +366,29 @@ describe("SEX_BY_STYLE", () => {
 });
 
 describe("getStylesFor", () => {
-    it("offers unisex only where names imply no gender: elves, duergar and dragonborn of Bahamut", () => {
+    it("offers unisex only where names imply no gender: elves, duergar, goliaths, dragonborn of Bahamut and virtue names", () => {
         const lineages = Object.values(SPECIES).flatMap((species) => species.lineages.map((l) => l.value));
         const withUnisex = lineages.filter((lineage) => getStylesFor(lineage).includes("unisex"));
         expect(withUnisex.sort()).toEqual([
             "bahamut",
             "drow",
             "duergar",
+            "goliath",
             "high-elf",
             "moon-elf",
             "sun-elf",
+            "virtue",
             "wood-elf"
         ]);
-        for (const lineage of lineages)
-            expect(getStylesFor(lineage).slice(-2), lineage).toEqual(["feminine", "masculine"]);
+    });
+
+    it("offers female and male for every lineage but virtue names, which only come as unisex", () => {
+        const lineages = Object.values(SPECIES).flatMap((species) => species.lineages.map((l) => l.value));
+        const withoutBoth = lineages.filter(
+            (lineage) => getStylesFor(lineage).slice(-2).join() !== ["feminine", "masculine"].join()
+        );
+        expect(withoutBoth).toEqual(["virtue"]);
+        expect(getStylesFor("virtue")).toEqual(["unisex"]);
     });
 
     it("adds the style of a name shown that its lineage no longer offers, first as in the picker", () => {
@@ -411,15 +482,27 @@ describe("lore sections", () => {
             "lore-dragonborn",
             "lore-dwarves",
             "lore-elves",
+            "lore-gnomes",
+            "lore-goliaths",
+            "lore-half-elves",
+            "lore-half-orcs",
+            "lore-halflings",
             "lore-humans",
-            "lore-orcs"
+            "lore-orcs",
+            "lore-tieflings"
         ]);
         expect(Object.keys(SPECIES).map(formatLoreLinkText)).toEqual([
             "Dragonborn Etymology & Realmslore",
             "Dwarven Etymology & Realmslore",
             "Elven Etymology & Realmslore",
+            "Gnomish Etymology & Realmslore",
+            "Goliath Etymology & Realmslore",
+            "Half-Elven Etymology & Realmslore",
+            "Half-Orcish Etymology & Realmslore",
+            "Halfling Etymology & Realmslore",
             "Human Etymology & Realmslore",
-            "Orcish Etymology & Realmslore"
+            "Orcish Etymology & Realmslore",
+            "Tiefling Etymology & Realmslore"
         ]);
     });
 });

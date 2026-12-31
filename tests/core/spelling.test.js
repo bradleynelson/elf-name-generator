@@ -18,6 +18,7 @@ describe("countSyllables", () => {
         expect(countSyllables("lyra")).toBe(2);
         expect(countSyllables("fëlinor")).toBe(3);
         expect(countSyllables("crakådåh")).toBe(3);
+        expect(countSyllables("kelærede")).toBe(4);
     });
 
     it("counts a capital vowel like a small one", () => {

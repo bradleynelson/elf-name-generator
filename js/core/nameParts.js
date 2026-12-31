@@ -10,7 +10,8 @@ export const METHOD = Object.freeze({
     PUBLISHED: "published",
     SPLIT: "split",
     COMPOSED: "composed",
-    DERIVED: "derived"
+    DERIVED: "derived",
+    TABLE: "table"
 });
 
 /**
@@ -29,19 +30,23 @@ export const METHOD = Object.freeze({
  * @typedef {Object} Part
  * @property {string} key - stored with saved names, history and locks, so its format is fixed: a slot is its section's
  *   key prefix and position ("t0", "n1", drow "f2"), an apostrophe or space "s" and its position, a joining letter the
- *   prefix, "j" and its position ("tj1"), a whole name "family" or "house", a phrase's word phraseWordKey's
+ *   prefix, "j" and its position ("tj1"), a word of a paired English surname "w0" or "w1" (dwarf "c0", "c1"), a whole
+ *   name "family" or "house", a phrase's word phraseWordKey's
  * @property {string} role - "prefix", "family suffix", "house prefix", "joining letter", "family name"...
  * @property {string} section - a SECTION
  * @property {string} kind - a KIND: a table or split component fills a prefix or suffix slot, a published or
  *   Common-form name is whole, a joint is a joining letter, apostrophe or space
  * @property {string} text
- * @property {{ title: string, authority: string, setting?: "neutral" | "realms" }[]} [sources] - in the order they are shown
+ * @property {{ title: string, authority: string, setting?: "neutral" | "realms" | "cosmology" }[]} [sources] - in the order they are shown
  * @property {string} [meaning]
  * @property {string} [meaningSource] - the title of the source that published a whole name's meaning
  * @property {{ meaning: string, meaningSource: string }[]} [otherMeanings] - further meanings other sources give it
  * @property {string} [pronunciation] - as a source prints it; `pronunciationSource` is that source's title
+ * @property {string} [description] - what a place is; `descriptionSource` is the title of the source that says so
  * @property {string} [method] - a METHOD: split from a published name, published whole, composed of Common words, or
- *   derived from a published name by a rule
+ *   derived from a published name by a rule, or an entry of a printed table that gives no meanings; none on an entry
+ *   of a table that does
+ * @property {boolean} [needsWildMagic] - true on a published first name standard rolls don't offer for the result's sex
  * @property {{ text: string, names?: string[], sources?: Object[] }[]} [words] - a composed name's words and evidence
  * @property {string} [from] - a derived name's published name; `rule` says the change, `basis` the source of the rule
  */
@@ -131,12 +136,16 @@ export const publishedPart = (entry, key, role, section) => ({
     kind: KIND.WHOLE
 });
 
+export const publishedDescription = ({ description, descriptionSource }) =>
+    description ? { description, descriptionSource } : {};
+
 export const publishedPronunciation = ({ pronunciation, pronunciationSource }) =>
     pronunciation ? { pronunciation, pronunciationSource } : {};
 
 export const publishedNamePart = (entry, key, role, section) => ({
     ...publishedPart(entry, key, role, section),
     form: entry.form,
+    ...(entry.needsWildMagic ? { needsWildMagic: true } : {}),
     ...publishedGloss(entry),
     ...publishedPronunciation(entry)
 });
@@ -175,7 +184,7 @@ export const getComponentKeys = (shape, keyPrefix) =>
 
 export const isSlotComponent = (part) => isComponentSlot(part.kind);
 
-/** No `method` means it came from a table or a word list with its meaning, not cut from a name or published. */
+/** No `method` means it came from a table or a word list with its meaning. */
 export const hasListMeaning = (part) => !part.method && part.kind !== KIND.JOINT && Boolean(part.meaning);
 
 export const hasKnownMeaning = (part) =>
