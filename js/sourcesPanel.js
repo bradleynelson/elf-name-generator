@@ -8,10 +8,10 @@ import {
     hasListMeaning,
     KIND,
     METHOD
-} from "./core/nameParts.js?v=4.12.0";
-import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.12.0";
-import { CITED_NAMES } from "./core/splitComponents.js?v=4.12.0";
-import { $, button, element, icon } from "./dom.js?v=4.12.0";
+} from "./core/nameParts.js?v=4.12.1";
+import { formatLoreLinkText, getLineage, getLoreId, getSpeciesName } from "./core/species.js?v=4.12.1";
+import { CITED_NAMES } from "./core/splitComponents.js?v=4.12.1";
+import { $, button, element, icon } from "./dom.js?v=4.12.1";
 
 const ED_GREENWOOD = "Ed Greenwood";
 // These creators' titles name them (a forum answer by Ed Greenwood, a blog by Erin M. Evans). Credit any other creator

@@ -1,7 +1,7 @@
-import { createCompleter, generateBuiltName, keepsLengthUnderLocks } from "./builtNames.js?v=4.12.0";
-import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.12.0";
-import { filterEntriesFor, formsFor, hasSameForms, mainSpelling } from "./nameTables.js?v=4.12.0";
-import { selectRollShape } from "./nameEditing.js?v=4.12.0";
+import { createCompleter, generateBuiltName, keepsLengthUnderLocks } from "./builtNames.js?v=4.12.1";
+import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.12.1";
+import { filterEntriesFor, formsFor, hasSameForms, mainSpelling } from "./nameTables.js?v=4.12.1";
+import { selectRollShape } from "./nameEditing.js?v=4.12.1";
 import {
     formatSectionText,
     includesSlotKey,
@@ -10,11 +10,11 @@ import {
     slotPart,
     tablePart,
     wordsOf
-} from "./nameParts.js?v=4.12.0";
-import { selectRandom } from "./random.js?v=4.12.0";
-import { SEX } from "./species.js?v=4.12.0";
-import { hasTripleLetter, isLongWord, keepsEveryLength, validateSpelling } from "./spelling.js?v=4.12.0";
-import { VOWELS } from "./splitComponents.js?v=4.12.0";
+} from "./nameParts.js?v=4.12.1";
+import { selectRandom } from "./random.js?v=4.12.1";
+import { SEX } from "./species.js?v=4.12.1";
+import { hasTripleLetter, isLongWord, keepsEveryLength, validateSpelling } from "./spelling.js?v=4.12.1";
+import { VOWELS } from "./splitComponents.js?v=4.12.1";
 
 const TABLE_OF = { [KIND.PREFIX]: "prefixes", [KIND.SUFFIX]: "suffixes" };
 // Chosen: more than three vowels in a row at a join reads as a typo.
@@ -40,7 +40,7 @@ export class TableSection {
     /**
      * @param {{ tables: Object, splits: Object, forbidden: string[], glossary: Set<string> }} data - as the generator
      *   reads it
-     * @param {import("./elfLineages.js?v=4.12.0").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.12.1").ElfLineageRules} rules
      * @param {{ section: string, keyPrefix: string, rolePrefix: string, shapeKey: string, splitsBySex: boolean }} section
      * @param {{ shapes?: Object[], refusedNames?: Set<string> }} [options] - `shapes`: those a roll draws from;
      *   `refusedNames`: finished names it must not make, in lower case

@@ -1,6 +1,6 @@
 {
     "name": "elf-name-generator",
-    "version": "4.12.0",
+    "version": "4.12.1",
     "description": "Herald's Holdfast: Unofficial Forgotten Realms Name Generator - Elven, Dwarven, Gnomish, Goliath, Half-Elven, Half-Orcish, Halfling, Human, Orcish, Dragonborn & Tiefling Names",
     "type": "module",
     "scripts": {

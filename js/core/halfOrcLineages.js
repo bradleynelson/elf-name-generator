@@ -1,6 +1,6 @@
 // Half-orcs have one lineage. Keep its rules here as data anyway, as every other species does.
 
-/** @type {Object<string, import("./HalfSpeciesNameGenerator.js?v=4.12.0").HalfSpeciesLineageRules>} */
+/** @type {Object<string, import("./HalfSpeciesNameGenerator.js?v=4.12.1").HalfSpeciesLineageRules>} */
 export const HALF_ORC_LINEAGE_RULES = {
     "half-orc": {
         lineage: "half-orc",
