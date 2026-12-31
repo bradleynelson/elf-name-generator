@@ -423,7 +423,7 @@ describe("page flows", () => {
 
     it("says what the site offers in the three link-preview descriptions", () => {
         const description =
-            "Create authentic Forgotten Realms names with published naming conventions, clearly cited sources, and unrivaled creative control.";
+            "The most comprehensive Forgotten Realms name generator: lore-accurate, clearly cited, with unrivaled creative control.";
         expect(document.querySelector('meta[name="description"]').content).toBe(description);
         expect(document.querySelector('meta[property="og:description"]').content).toBe(description);
         const data = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
@@ -479,20 +479,25 @@ describe("page flows", () => {
         );
     });
 
-    it("folds the About column away under the name card, but keeps it open, and not a control, beside the frame", () => {
+    it("folds About away under the name card, but beside the frame shows a plain heading over the open text", () => {
         const details = $("aboutSite");
         const summary = details.querySelector("summary");
+        const title = $("aboutSiteTitle");
         expect(details.open).toBe(false);
-        expect(summary.contains($("aboutSiteTitle"))).toBe(true);
+        expect(summary.contains(title)).toBe(true);
         summary.click();
         expect(details.open).toBe(true);
         setWide(true);
         details.open = false;
         details.dispatchEvent(new Event("toggle"));
         expect(details.open).toBe(true);
-        expect(summary.tabIndex).toBe(-1);
-        setWide(false);
+        expect(summary.hidden).toBe(true);
+        expect(title.nextElementSibling).toBe(details);
+        // A tabindex on a summary is what Chrome reports as an interactive element inside one.
         expect(summary.hasAttribute("tabindex")).toBe(false);
+        setWide(false);
+        expect(summary.hidden).toBe(false);
+        expect(summary.contains(title)).toBe(true);
     });
 
     it("draws the scene once the window is wide enough, and reports its trouble as the scene's", async () => {

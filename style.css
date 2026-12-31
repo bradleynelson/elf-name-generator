@@ -623,7 +623,8 @@
         .lore details,
         .privacy-dialog-choice,
         .about-site-summary,
-        .site-footer
+        .site-footer,
+        .about-site > .about-site-title
     ) {
         position: relative;
     }
@@ -635,7 +636,7 @@
         .site-footer,
         .cookie-banner
     )::before,
-    :is(.about-site-summary, .saved-arrange)::after {
+    :is(.about-site-summary, .about-site > .about-site-title, .saved-arrange)::after {
         content: "";
         position: absolute;
         inset-inline: 0;
@@ -653,12 +654,13 @@
     )::before {
         inset-block-start: calc(var(--groove-height) * -1);
     }
-    :is(.about-site-summary, .saved-arrange)::after {
+    :is(.about-site-summary, .about-site > .about-site-title, .saved-arrange)::after {
         inset-block-end: calc(var(--groove-height) * -1);
     }
     /* free-standing bars get rounded ends; the others run into a frame */
     .lore details::before,
-    .about-site-summary::after {
+    .about-site-summary::after,
+    .about-site > .about-site-title::after {
         border-radius: calc(var(--groove-height) / 2);
     }
     @media print, (forced-colors: active) {
@@ -670,7 +672,7 @@
             .site-footer,
             .cookie-banner
         )::before,
-        :is(.about-site-summary, .saved-arrange)::after {
+        :is(.about-site-summary, .about-site > .about-site-title, .saved-arrange)::after {
             content: none;
         }
     }
@@ -1175,7 +1177,8 @@
         font: var(--text-small);
         color: var(--color-bronze);
     }
-    .about-site-summary {
+    .about-site-summary,
+    .about-site > .about-site-title {
         padding-block-end: 0.3rem;
         border-block-end: var(--groove-height) solid var(--divider-line, transparent);
     }
@@ -1197,6 +1200,11 @@
                 color: transparent;
             }
         }
+    }
+    /* beside the frame the heading stands on its own, outside the summary */
+    .about-site > .about-site-title {
+        display: block;
+        margin: 0 0 0.5rem;
     }
     /* lightens with the caret and underline */
     .about-site-summary:hover .about-site-title {
@@ -1237,10 +1245,6 @@
             inline-size: 14rem;
             padding-inline: 0;
         }
-        .about-site-summary {
-            margin-block-end: 0.5rem;
-            pointer-events: none;
-        }
         /* on the open scene, where the bronzes and the metal lettering are hard to read */
         .about-site,
         .about-site-intro,
@@ -1254,10 +1258,6 @@
         .about-site-title {
             background: none;
         }
-        /* always open here, so no arrow */
-        .about-site-summary::before {
-            content: none;
-        }
         .about-site-intro {
             margin-block-end: 1.1rem;
         }
@@ -1268,7 +1268,7 @@
     }
     /* the brass bar looks smudged on the bright sky */
     @media screen and (min-width: 96rem) and (prefers-color-scheme: light) {
-        .about-site-summary::after {
+        .about-site > .about-site-title::after {
             background: var(--color-on-scene-bright);
         }
     }

@@ -1,11 +1,11 @@
 // Each gnome lineage's rules, as data. Svirfneblin have their own name table and clans; every other gnome shares one
 // lineage, because no source names rock and forest gnomes differently.
-import { SEX } from "./species.js?v=4.12.1";
+import { SEX } from "./species.js?v=4.12.2";
 
 /**
  * @typedef {Object} GnomeLineageRules
  * @property {string} lineage - the stored lineage value
- * @property {import("./JoinedTableBuilder.js?v=4.12.1").JoiningRules} joining
+ * @property {import("./JoinedTableBuilder.js?v=4.12.2").JoiningRules} joining
  * @property {number[]} lengthShares - how often a built first name has one component, two, or three
  * @property {number} nicknameShare - how often a roll gives a nickname
  * @property {Object<string, string>} sexOfWord - the nickname table's words that name a sex

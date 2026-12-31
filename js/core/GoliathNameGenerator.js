@@ -1,10 +1,10 @@
-import { FirstNamePools } from "./FirstNamePools.js?v=4.12.1";
-import { GIVEN_KEY } from "./FirstNames.js?v=4.12.1";
-import { NameSection, nicknamePool, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.1";
-import { SEX } from "./species.js?v=4.12.1";
-import { NAME_TYPE, TABLE_TYPE } from "./speciesData.js?v=4.12.1";
-import { SyllableBuilder, WordPairBuilder } from "./tableBuilders.js?v=4.12.1";
-import { KIND, SECTION } from "./nameParts.js?v=4.12.1";
+import { FirstNamePools } from "./FirstNamePools.js?v=4.12.2";
+import { GIVEN_KEY } from "./FirstNames.js?v=4.12.2";
+import { NameSection, nicknamePool, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.2";
+import { SEX } from "./species.js?v=4.12.2";
+import { NAME_TYPE, TABLE_TYPE } from "./speciesData.js?v=4.12.2";
+import { SyllableBuilder, WordPairBuilder } from "./tableBuilders.js?v=4.12.2";
+import { KIND, SECTION } from "./nameParts.js?v=4.12.2";
 
 const rolesOf = (first, second = first) => ({ [KIND.PREFIX]: first, [KIND.SUFFIX]: second });
 
@@ -13,7 +13,7 @@ const rolesOf = (first, second = first) => ({ [KIND.PREFIX]: first, [KIND.SUFFIX
  * name, nickname, clan name (Volo's Guide to Monsters 5e p108-109; Races of Stone 3.5e p55), so none can be dropped.
  */
 export class GoliathNameGenerator extends SectionedNames {
-    /** @param {import("./goliathLineages.js?v=4.12.1").GoliathLineageRules} rules */
+    /** @param {import("./goliathLineages.js?v=4.12.2").GoliathLineageRules} rules */
     constructor({ names, tables, words }, { lineage, syllables, sexOfWord }) {
         const syllableTable = tables.find((table) => table.type === TABLE_TYPE.SYLLABLE);
         const nicknameTable = tables.find((table) => table.type === TABLE_TYPE.NICKNAME);

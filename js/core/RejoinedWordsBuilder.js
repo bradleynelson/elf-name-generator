@@ -1,7 +1,7 @@
-import { selectWeighted } from "./random.js?v=4.12.1";
-import { hasTripleLetter } from "./spelling.js?v=4.12.1";
-import { SplitComponents } from "./splitComponents.js?v=4.12.1";
-import { getSlotNumber, includesSlotKey, KIND, slotKey } from "./nameParts.js?v=4.12.1";
+import { selectWeighted } from "./random.js?v=4.12.2";
+import { hasTripleLetter } from "./spelling.js?v=4.12.2";
+import { SplitComponents } from "./splitComponents.js?v=4.12.2";
+import { getSlotNumber, includesSlotKey, KIND, slotKey } from "./nameParts.js?v=4.12.2";
 
 const SLOTS = [
     { slot: KIND.PREFIX, use: "common-first" },

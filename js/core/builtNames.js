@@ -1,23 +1,23 @@
 // Every generator builds names through here. Put what differs between species in what it passes in (shape, tables,
 // split components, join rules, spelling), not in here.
-import { canJoin, generateJoined, selectJoinable } from "./joiningLetters.js?v=4.12.1";
-import { takesSplitComponent } from "./nameRolls.js?v=4.12.1";
-import { generateWithRetries, shuffle } from "./random.js?v=4.12.1";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.12.1";
-import { getKindTabs, PART_KIND } from "./nameEditing.js?v=4.12.1";
-import { getComponentKeys, isStructurePart, jointKey, slotKey, slotPart, structurePart } from "./nameParts.js?v=4.12.1";
+import { canJoin, generateJoined, selectJoinable } from "./joiningLetters.js?v=4.12.2";
+import { takesSplitComponent } from "./nameRolls.js?v=4.12.2";
+import { generateWithRetries, shuffle } from "./random.js?v=4.12.2";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.12.2";
+import { getKindTabs, PART_KIND } from "./nameEditing.js?v=4.12.2";
+import { getComponentKeys, isStructurePart, jointKey, slotKey, slotPart, structurePart } from "./nameParts.js?v=4.12.2";
 
 /**
  * What a generator passes in to build one section of a name.
  * @typedef {Object} BuildPlan
  * @property {string[]} shape - slot kinds in order; an apostrophe or space in it is kept as it is
  * @property {Object} locks - parts kept, by key; a locked joining letter is kept while it fits
- * @property {import("./nameParts.js?v=4.12.1").SlotPlace & { keyPrefix: string }} section - where the slots sit
+ * @property {import("./nameParts.js?v=4.12.2").SlotPlace & { keyPrefix: string }} section - where the slots sit
  * @property {function(string): Object[]} splitsFor - the split components a slot may take (none without Wild Magic)
  * @property {function(string): boolean} hasTable - whether a slot has table entries to draw
  * @property {function({ key: string, slot: string }): Object} [drawTable] - a table component for the slot; needed only
  *   where hasTable can be true
- * @property {import("./joiningLetters.js?v=4.12.1").JoinRules} joinRules
+ * @property {import("./joiningLetters.js?v=4.12.2").JoinRules} joinRules
  * @property {function(Object[]): (string|null)} spell - the section's text, or null when its spelling rules it out
  */
 
@@ -51,7 +51,7 @@ export function generateBuiltName(plan, random) {
  * The roll's length preference for a section. With every component locked the roll chooses no word, so don't hold a long
  * one against it: the retries could run out on a name the visitor fixed.
  * @param {{ shape: string[], locks: Object, keyPrefix: string }} section
- * @param {import("./spelling.js?v=4.12.1").SpellingRules} rules
+ * @param {import("./spelling.js?v=4.12.2").SpellingRules} rules
  */
 export const keepsLengthUnderLocks = ({ shape, locks, keyPrefix }, rules, random) =>
     getComponentKeys(shape, keyPrefix).every((key) => locks[key]) ? keepsEveryLength : keepsLengthOnRoll(rules, random);
@@ -72,9 +72,9 @@ function drawComponent(plan, place, neighbors, random) {
  * @typedef {Object} CompletionPlan
  * @property {string[]} shape
  * @property {Object} locks - parts kept, by key
- * @property {import("./nameParts.js?v=4.12.1").SlotPlace & { keyPrefix: string }} section
+ * @property {import("./nameParts.js?v=4.12.2").SlotPlace & { keyPrefix: string }} section
  * @property {function({ key: string, slot: string }): Object[]} candidatesFor - every component a free slot may take
- * @property {import("./joiningLetters.js?v=4.12.1").JoinRules} joinRules
+ * @property {import("./joiningLetters.js?v=4.12.2").JoinRules} joinRules
  * @property {function(Object[]): (string|null)} spell
  */
 
@@ -121,7 +121,7 @@ export function createCompleter(plan) {
 
 /**
  * createCompleter for a built first name, spelled by the species' rules with every length kept.
- * @param {Omit<CompletionPlan, "locks" | "spell"> & { spelling: import("./spelling.js?v=4.12.1").SpellingRules }} plan
+ * @param {Omit<CompletionPlan, "locks" | "spell"> & { spelling: import("./spelling.js?v=4.12.2").SpellingRules }} plan
  */
 export function createFirstNameCompleter({ shape, spelling, ...plan }) {
     const complete = createCompleter({

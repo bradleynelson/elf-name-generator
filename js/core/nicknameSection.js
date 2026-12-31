@@ -1,8 +1,8 @@
-import { NameSection, nicknamePool } from "./SectionedNames.js?v=4.12.1";
-import { NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.1";
-import { TABLE_TYPE } from "./speciesData.js?v=4.12.1";
-import { WordPairBuilder } from "./tableBuilders.js?v=4.12.1";
-import { KIND, SECTION } from "./nameParts.js?v=4.12.1";
+import { NameSection, nicknamePool } from "./SectionedNames.js?v=4.12.2";
+import { NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.2";
+import { TABLE_TYPE } from "./speciesData.js?v=4.12.2";
+import { WordPairBuilder } from "./tableBuilders.js?v=4.12.2";
+import { KIND, SECTION } from "./nameParts.js?v=4.12.2";
 
 const { OPTIONAL_PART, OPTIONAL_PART_BEFORE_FAMILY } = NAME_STRUCTURE_CONTROL;
 const NICKNAME = {
@@ -28,7 +28,7 @@ export const NICKNAME_OR_EPITHET = [
  * @param {{ words: Object[], tables: Object[] }} data
  * @param {{ nicknameShare: number, sexOfWord: Object<string, string> }} rules - how often a roll gives a nickname, and
  *   the table's words that name a sex
- * @param {import("./SectionedNames.js?v=4.12.1").OptionalKind[]} kinds
+ * @param {import("./SectionedNames.js?v=4.12.2").OptionalKind[]} kinds
  */
 export function createNicknameSection({ words, tables }, { nicknameShare, sexOfWord }, kinds) {
     const table = tables.find(({ type }) => type === TABLE_TYPE.NICKNAME);

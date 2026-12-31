@@ -1,10 +1,10 @@
-import { JoinedTableBuilder } from "./JoinedTableBuilder.js?v=4.12.1";
-import { createNicknameSection, NICKNAME_AT_END } from "./nicknameSection.js?v=4.12.1";
-import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.1";
-import { NameSection, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.1";
-import { createTableFirstName } from "./tableFirstName.js?v=4.12.1";
-import { METHOD, SECTION } from "./nameParts.js?v=4.12.1";
+import { JoinedTableBuilder } from "./JoinedTableBuilder.js?v=4.12.2";
+import { createNicknameSection, NICKNAME_AT_END } from "./nicknameSection.js?v=4.12.2";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.2";
+import { NameSection, samePool, SectionedNames } from "./SectionedNames.js?v=4.12.2";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.2";
+import { createTableFirstName } from "./tableFirstName.js?v=4.12.2";
+import { METHOD, SECTION } from "./nameParts.js?v=4.12.2";
 
 const FAMILY_SLOT = { keyPrefix: "n", section: SECTION.FAMILY, rolePrefix: "family " };
 // Chosen: half of built family names rejoin English words, half are in Halfling
@@ -15,7 +15,7 @@ const ENGLISH_SHARE = 0.5;
  * (Player's Handbook 5e), so only the nickname can be left out.
  */
 export class HalflingNameGenerator extends SectionedNames {
-    /** @param {import("./halflingLineages.js?v=4.12.1").HalflingLineageRules} rules */
+    /** @param {import("./halflingLineages.js?v=4.12.2").HalflingLineageRules} rules */
     constructor(data, rules) {
         const { joining, familyJoining, lengthShares } = rules;
         const firstName = createTableFirstName(data, { joining, lengthShares: lengthShares.first });
