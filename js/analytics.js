@@ -67,8 +67,10 @@ export function setUpConsent({ banner, accept, decline, toggle, dialog, links })
         const hadFocus = banner.contains(document.activeElement);
         banner.hidden = answer !== null;
         // A hidden button can't keep focus, so move it to the privacy link outside the banner, the nearest related
-        // control.
-        if (banner.hidden && hadFocus) [...links].find((link) => !banner.contains(link))?.focus();
+        // control. That link is in the footer, so don't scroll to it: a click must not move the page.
+        if (banner.hidden && hadFocus) {
+            [...links].find((link) => !banner.contains(link))?.focus({ preventScroll: true });
+        }
         toggle.checked = accepted;
         window[`ga-disable-${MEASUREMENT_ID}`] = !accepted;
         if (accepted) loadAnalytics();

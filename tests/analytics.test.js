@@ -116,6 +116,15 @@ describe("setUpConsent", () => {
         expect(document.activeElement).toBe(controls.links[0]);
     });
 
+    it("does not scroll the page to the privacy link when it takes focus", () => {
+        const controls = page();
+        setUpConsent(controls);
+        const focus = vi.spyOn(controls.links[0], "focus");
+        controls.accept[0].focus();
+        controls.accept[0].click();
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
     it("leaves focus where it is when the banner did not have it", () => {
         const controls = page();
         const elsewhere = document.createElement("button");

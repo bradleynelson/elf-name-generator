@@ -1,6 +1,6 @@
-import { measureEnglishShare, takesPublishedFamily, weightByLineage } from "./nameRolls.js?v=4.12.0";
-import { mainSpelling, readTable } from "./nameTables.js?v=4.12.0";
-import { NAME_STRUCTURE_CONTROL, sameShape, STRUCTURE_CONTROLS } from "./nameEditing.js?v=4.12.0";
+import { measureEnglishShare, takesPublishedFamily, weightByLineage } from "./nameRolls.js?v=4.12.1";
+import { mainSpelling, readTable } from "./nameTables.js?v=4.12.1";
+import { NAME_STRUCTURE_CONTROL, sameShape, STRUCTURE_CONTROLS } from "./nameEditing.js?v=4.12.1";
 import {
     formatSectionText,
     KIND,
@@ -10,13 +10,13 @@ import {
     slotKey,
     tablePart,
     wholeSection
-} from "./nameParts.js?v=4.12.0";
-import { generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.12.0";
-import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.0";
-import { SEX } from "./species.js?v=4.12.0";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
-import { hasTripleLetter, keepsEveryLength } from "./spelling.js?v=4.12.0";
-import { TableSection } from "./TableSection.js?v=4.12.0";
+} from "./nameParts.js?v=4.12.1";
+import { generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.12.1";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.1";
+import { SEX } from "./species.js?v=4.12.1";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.1";
+import { hasTripleLetter, keepsEveryLength } from "./spelling.js?v=4.12.1";
+import { TableSection } from "./TableSection.js?v=4.12.1";
 
 const FAMILY = {
     section: SECTION.FAMILY,

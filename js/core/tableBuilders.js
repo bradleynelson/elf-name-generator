@@ -1,10 +1,10 @@
 // Builds names from printed tables whose entries carry no meaning. A builder's methods return null when the draw breaks
 // a rule: try again.
-import { selectRandom } from "./random.js?v=4.12.0";
-import { hasTripleLetter } from "./spelling.js?v=4.12.0";
-import { SEX } from "./species.js?v=4.12.0";
-import { VOWELS } from "./splitComponents.js?v=4.12.0";
-import { getSlotNumber, KIND, METHOD, slotKey, slotPart } from "./nameParts.js?v=4.12.0";
+import { selectRandom } from "./random.js?v=4.12.1";
+import { hasTripleLetter } from "./spelling.js?v=4.12.1";
+import { SEX } from "./species.js?v=4.12.1";
+import { VOWELS } from "./splitComponents.js?v=4.12.1";
+import { getSlotNumber, KIND, METHOD, slotKey, slotPart } from "./nameParts.js?v=4.12.1";
 
 const endsInVowel = (text) => VOWELS.includes(text.at(-1).toLowerCase());
 const uniqueTexts = (texts) => [...new Set(texts)];
@@ -45,7 +45,7 @@ export class SyllableBuilder extends TableBuilder {
      * @param {{ syllables: { text: string, afterConsonant: string }[], sources: Object[] }} table - `afterConsonant`
      *   replaces `text` when the syllable before it ends in a consonant
      * @param {Object} place - as TableBuilder takes it
-     * @param {import("./goliathLineages.js?v=4.12.0").SyllableRules} rules
+     * @param {import("./goliathLineages.js?v=4.12.1").SyllableRules} rules
      */
     constructor({ syllables, sources }, place, rules) {
         super(sources, place);
