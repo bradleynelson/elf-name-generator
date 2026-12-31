@@ -1,6 +1,6 @@
-import { GIVEN_SLOT, KIND, tablePart } from "./nameParts.js?v=4.11.1";
-import { selectRandom } from "./random.js?v=4.11.1";
-import { SEX } from "./species.js?v=4.11.1";
+import { GIVEN_SLOT, KIND, tablePart } from "./nameParts.js?v=4.12.0";
+import { selectRandom } from "./random.js?v=4.12.0";
+import { SEX } from "./species.js?v=4.12.0";
 
 /**
  * A table entry as every generator reads it.

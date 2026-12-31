@@ -3,17 +3,18 @@ import {
     generateBuiltName,
     generateFirstNameOfKind,
     filterOpenings,
-    getFirstNameTabs
-} from "./builtNames.js?v=4.11.1";
-import { generateEditedName } from "./joiningLetters.js?v=4.11.1";
-import { FirstNameTable } from "./nameTables.js?v=4.11.1";
-import { selectWeighted } from "./random.js?v=4.11.1";
-import { FirstNamePools } from "./FirstNamePools.js?v=4.11.1";
-import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.11.1";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.11.1";
-import { cutIntoWords, SplitComponents } from "./splitComponents.js?v=4.11.1";
-import { SEX_BY_STYLE } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
+    getFirstNameTabs,
+    keepsLengthUnderLocks
+} from "./builtNames.js?v=4.12.0";
+import { generateEditedName } from "./joiningLetters.js?v=4.12.0";
+import { FirstNameTable } from "./nameTables.js?v=4.12.0";
+import { selectWeighted } from "./random.js?v=4.12.0";
+import { FirstNamePools } from "./FirstNamePools.js?v=4.12.0";
+import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.12.0";
+import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.12.0";
+import { cutIntoWords, SplitComponents } from "./splitComponents.js?v=4.12.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.12.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
 import {
     formatSectionText,
     getComponentKeys,
@@ -22,7 +23,7 @@ import {
     METHOD,
     publishedNamePart,
     SECTION
-} from "./nameParts.js?v=4.11.1";
+} from "./nameParts.js?v=4.12.0";
 
 export const GIVEN_KEY = "given";
 const SLOTS = "g";
@@ -31,17 +32,17 @@ const WORD_PAIR = {
     shape: [KIND.PREFIX, " ", KIND.SUFFIX],
     place: { ...GIVEN_SLOT, roles: { [KIND.PREFIX]: "first word", [KIND.SUFFIX]: "second word" } }
 };
-// Chosen: with Wild Magic, half of rolls build a first name
+// Chosen: half of rolls build a first name, from the printed table or, with Wild Magic, from split components too
 const BUILT_NAME_SHARE = 0.5;
 
 /**
- * A lineage's first names: published, or with Wild Magic built from its name table (if it has one) and from openings and
- * endings of published names. A generator keeps a first name's parts under the keys this class gives them.
+ * A lineage's first names: published, or built from its name table (if it has one) and, with Wild Magic, from openings
+ * and endings of published names. A generator keeps a first name's parts under the keys this class gives them.
  */
 export class FirstNames {
     /**
      * @param {{ names: Object[], split: Object, sources: Object[] }} data - a species' data as a rule set reads it
-     * @param {{ spelling?: import("./spelling.js?v=4.11.1").SpellingRules, pairsWords?: boolean, table?: FirstNameTable,
+     * @param {{ spelling?: import("./spelling.js?v=4.12.0").SpellingRules, pairsWords?: boolean, table?: FirstNameTable,
      *   joiningLetters?: { letters: string[], basis: string }, weightOf?: function(Object): number }} [rules] -
      *   `spelling`: a built name's limits; `pairsWords`: a built name is two whole words of published names;
      *   `joiningLetters`: letters an awkward join may take (without them, only clean joins); `weightOf`: how likely a
@@ -80,7 +81,7 @@ export class FirstNames {
     isBuiltKey = (key) => this.builtKeys.includes(key);
 
     hasSmallPool(style) {
-        return isSmallPool(this.pools.getNames(SEX_BY_STYLE[style]));
+        return this.table.isEmpty && isSmallPool(this.pools.getNames(SEX_BY_STYLE[style]));
     }
 
     /**
@@ -98,7 +99,7 @@ export class FirstNames {
     }
 
     takesBuiltName = ({ locks, expanded, random }) =>
-        this.keepsComponent(locks) || (expanded && random() < BUILT_NAME_SHARE);
+        this.keepsComponent(locks) || ((expanded || !this.table.isEmpty) && random() < BUILT_NAME_SHARE);
 
     keepsComponent = (locks) => this.builtKeys.some((key) => locks[key]);
 
@@ -106,7 +107,7 @@ export class FirstNames {
     canBuild = (sex) => this.split.hasComponentsFor(KIND.SUFFIX, sex);
 
     /** Null when the draw can't join or spell. */
-    generateBuilt(sex, { locks, expanded, random }, keepsLength = keepsLengthOnRoll(this.spelling, random)) {
+    generateBuilt(sex, { locks, expanded, random }, keepsLength = this._keepsLengthOnRoll(locks, random)) {
         const hasTable = (slot) => this.table.has(slot, sex);
         const built = generateBuiltName(
             {
@@ -125,23 +126,27 @@ export class FirstNames {
         return built && built.parts;
     }
 
+    _keepsLengthOnRoll = (locks, random) =>
+        keepsLengthUnderLocks({ shape: this.shape, locks, keyPrefix: SLOTS }, this.spelling, random);
+
     generateChange(given, key, choice) {
         return key === GIVEN_KEY ? [choice] : generateEditedName(given, key, choice, this.joinRules, this.spelling);
     }
 
     generateOfKind(sex, choice, { expanded, random }) {
         const draw = (locks) => this.generateBuilt(sex, { locks, expanded, random }, keepsEveryLength);
-        return generateFirstNameOfKind(choice, GIVEN_KEY, { draw, complete: this._completer(sex) });
+        return generateFirstNameOfKind(choice, GIVEN_KEY, { draw, complete: this._completer(sex, { expanded }) });
     }
 
-    getTabs(result, key, locked, { expanded, own }) {
-        if (!expanded || (this.table.isEmpty && !this.split.isAvailable)) return [];
+    getTabs(result, key, locked, { expanded = false, own }) {
+        const mayBuild = !this.table.isEmpty || (expanded && this.split.isAvailable);
+        if (key === GIVEN_KEY && !mayBuild) return [];
         return getFirstNameTabs(
             { key, locked, wholeKey: GIVEN_KEY, builtKeys: this.builtKeys },
             {
                 own,
                 published: () => this.pools.getNames(result.sex, { expanded }).map(publishedGiven),
-                openings: () => this._openings(result.sex)
+                openings: () => this.getOpenings(result.sex, { expanded })
             }
         );
     }
@@ -155,7 +160,7 @@ export class FirstNames {
         if (!part || !this.isBuiltKey(key)) return [];
         const place = { key, slot: part.kind };
         return part.method === METHOD.SPLIT
-            ? this._slotParts(place, result.sex)
+            ? this._slotParts(place, result.sex, { expanded: true })
             : this.table.getParts(place, result.sex);
     }
 
@@ -170,27 +175,28 @@ export class FirstNames {
     }
 
     // Unlike a roll, a part change tries every component and keeps every length.
-    _completer(sex) {
+    _completer(sex, options) {
         return createFirstNameCompleter({
             shape: this.shape,
             section: { ...this.place, keyPrefix: SLOTS },
-            candidatesFor: (place) => this._slotParts(place, sex),
+            candidatesFor: (place) => this._slotParts(place, sex, options),
             joinRules: this.joinRules,
             spelling: this.spelling
         });
     }
 
-    // Kept per sex: checking every opening is slow, and the picker asks each time it opens.
-    _openings(sex) {
-        if (!this.openings.has(sex)) {
-            const openings = this._slotParts({ key: this.builtKeys[0], slot: KIND.PREFIX }, sex);
-            this.openings.set(sex, filterOpenings(openings, this._completer(sex)));
+    // Keep them: checking every opening is slow, and the picker asks each time it opens.
+    getOpenings(sex, options) {
+        const id = `${sex} ${options.expanded}`;
+        if (!this.openings.has(id)) {
+            const openings = this._slotParts({ key: this.builtKeys[0], slot: KIND.PREFIX }, sex, options);
+            this.openings.set(id, filterOpenings(openings, this._completer(sex, options)));
         }
-        return this.openings.get(sex);
+        return this.openings.get(id);
     }
 
-    _slotParts(place, sex) {
-        const splits = this.split.getSlotParts(place.key, place.slot, sex, this.place);
+    _slotParts(place, sex, { expanded }) {
+        const splits = expanded ? this.split.getSlotParts(place.key, place.slot, sex, this.place) : [];
         return [...this.table.getParts(place, sex), ...splits];
     }
 }

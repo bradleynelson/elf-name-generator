@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { wireLore } from "../js/lore.js";
 import { renderResult } from "../js/ui.js";
-import { readPage, readStylesheet } from "./helpers/files.js";
+import { readPage, readScene, readStylesheet } from "./helpers/files.js";
 import { elf, meaning, split } from "./helpers/results.js";
 
 // jsdom applies the real stylesheet (layers, :has) to the real page but lays nothing out, so these check the style the
@@ -167,6 +167,20 @@ const contrast = (a, b) => {
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
 };
+// jsdom draws no scroll bars, so their tests read the rules: each one's selector, style and the conditions it sits under
+const scrollbarRules = () => {
+    const found = [];
+    const walk = (rules, conditions) =>
+        [...rules].forEach((rule) => {
+            const inner = rule.conditionText ? [...conditions, rule.conditionText] : conditions;
+            if (rule.cssRules) walk(rule.cssRules, inner);
+            const selector = rule.selectorText ?? "";
+            if (/scrollbar/.test(selector) || /scrollbar-color/.test(rule.style?.cssText ?? ""))
+                found.push({ selector, style: rule.style, conditions: inner.join(" ") });
+        });
+    walk(document.querySelector("head style").sheet.cssRules, []);
+    return found;
+};
 const pressedWildMagic = () => {
     const toggle = document.querySelector(".expanded-toggle");
     toggle.setAttribute("aria-pressed", "true");
@@ -252,6 +266,21 @@ describe.each([
     };
     const expectReadable = (node) =>
         expect(contrast(getComputedStyle(node).color, groundOf(node))).toBeGreaterThanOrEqual(neededFor(node));
+
+    it("tells a picker option's name, description and book apart by color, each readable", () => {
+        document.body.insertAdjacentHTML(
+            "beforeend",
+            `<dialog class="part-picker" open><button class="part-picker-option part-picker-option-described">
+                <span class="part-picker-text">Glen</span><span class="part-picker-detail"
+                ><span class="part-picker-gloss">Dwarf village</span><span class="part-picker-origin">Book</span></span>
+            </button></dialog>`
+        );
+        const words = ["text", "gloss", "origin"].map((name) => document.querySelector(`.part-picker-${name}`));
+        atRestAndHovered(words[0].parentElement, () => {
+            words.forEach(expectReadable);
+            expect(new Set(words.map((word) => getComputedStyle(word).color)).size).toBe(3);
+        });
+    });
 
     it("gives the select arrow 3:1 on the select, both facets", () => {
         const select = document.querySelector("select");
@@ -572,6 +601,33 @@ describe("text roles", () => {
     });
 });
 
+describe("a dropdown list's scroll bar", () => {
+    const fillOf = (part) => {
+        const rule = scrollbarRules().find(({ selector }) => selector === `select::-webkit-scrollbar-${part}`);
+        return rule?.style.backgroundColor.match(/^var\((--[\w-]+)\)$/)?.[1];
+    };
+
+    // Chromium draws the open list in its own window, where a gradient thumb and a transparent track do not show
+    it.each([
+        ["dark", DARK],
+        ["light", ["(prefers-color-scheme: light)", ALWAYS]]
+    ])("has a plain thumb that stands out from its track, the list's own color, in %s mode", (_theme, scheme) => {
+        restyle(scheme);
+        expect(fillOf("track")).toBe("--color-raised");
+        expect(fillOf("thumb")).toBeDefined();
+        expect(contrast(token(fillOf("thumb")), token("--color-raised"))).toBeGreaterThanOrEqual(3);
+    });
+});
+
+describe("a word too long for its line", () => {
+    it("breaks between its components, centered, instead of running off a phone's screen", () => {
+        document.body.insertAdjacentHTML("beforeend", '<span class="name-word-parts"></span>');
+        const word = getComputedStyle(document.querySelector("body > .name-word-parts"));
+        expect(word.flexWrap).toBe("wrap");
+        expect(word.justifyContent).toBe("center");
+    });
+});
+
 describe("forced colors", () => {
     beforeEach(asForcedColors);
 
@@ -587,19 +643,10 @@ describe("forced colors", () => {
     });
 
     it("leaves the scroll bars to the system, since the brass thumb is a gradient forced colors drop", () => {
-        // jsdom draws no scroll bars, so this reads which conditions each scroll bar rule sits under
-        const scrollbarRules = [];
-        const walk = (rules, conditions) =>
-            [...rules].forEach((rule) => {
-                const inner = rule.conditionText ? [...conditions, rule.conditionText] : conditions;
-                if (rule.cssRules) walk(rule.cssRules, inner);
-                if (/scrollbar/.test(rule.selectorText ?? "") || /scrollbar-color/.test(rule.style?.cssText ?? ""))
-                    scrollbarRules.push(inner.join(" "));
-            });
         restyle();
-        walk(document.querySelector("head style").sheet.cssRules, []);
-        expect(scrollbarRules.length).toBeGreaterThan(0);
-        scrollbarRules.forEach((conditions) => expect(conditions).toMatch(/not \(forced-colors: active\)/));
+        const rules = scrollbarRules();
+        expect(rules.length).toBeGreaterThan(0);
+        rules.forEach(({ conditions }) => expect(conditions).toMatch(/not \(forced-colors: active\)/));
     });
 
     it("keeps the - nearer the words it takes away: those before it, not the surname it leads", () => {
@@ -724,5 +771,44 @@ describe("link to the lore ending the sources panel", () => {
         renderResult(elf, new Set(), {});
         const style = getComputedStyle(document.querySelector(".name-sources-lore"));
         expect([style.marginBlockStart, style.marginBlockEnd]).toEqual(["0px", "0px"]);
+    });
+});
+
+describe("the scene beside the page", () => {
+    const BESIDE = ["(min-width: 96rem)", ALWAYS];
+    const DAY = ["(prefers-color-scheme: light)", ALWAYS];
+    const scene = (name) =>
+        getComputedStyle(document.querySelector(".site-backdrop")).getPropertyValue(`--scene-${name}`).trim();
+
+    it.each([
+        [ALWAYS, "block"],
+        [NEVER, "none"]
+    ])("is there from 62rem wide, the width at which js/scene.js draws it (%s)", (width, display) => {
+        restyle(["(min-width: 62rem)", width]);
+        expect(getComputedStyle(document.querySelector(".site-backdrop")).display).toBe(display);
+    });
+
+    it("colors every part the drawing names, since a part without a rule is drawn black", () => {
+        const styled = readStylesheet();
+        const named = new Set([...readScene().matchAll(/class="([^"]+)"/g)].flatMap(([, names]) => names.split(" ")));
+        // found by js/scene.js, which only places them
+        const placed = ["scene-gutter", "scene-sky", "scene-drop", "scene-lit"];
+        const missing = [...named].filter(
+            (name) => !placed.includes(name) && !new RegExp(`\\.${name}(?![\\w-])`).test(styled)
+        );
+        expect(missing).toEqual([]);
+    });
+
+    it.each([
+        ["dark", [DARK, BESIDE]],
+        ["light", [DAY, BESIDE]]
+    ])("keeps the About text readable on the sky, haze and far mountain in %s mode", (_, media) => {
+        restyle(...media);
+        for (const selector of [".about-site-title", ".about-site-intro", ".about-site-term", ".about-site-detail"]) {
+            const { color } = getComputedStyle(document.querySelector(selector));
+            for (const ground of ["sky-1", "sky-2", "sky-3", "haze-1", "haze-2", "far-1", "far-2"]) {
+                expect(contrast(color, scene(ground)), `${selector} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+            }
+        }
     });
 });

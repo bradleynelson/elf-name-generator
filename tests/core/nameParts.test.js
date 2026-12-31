@@ -205,7 +205,13 @@ describe("part builders", () => {
     });
 
     it("names the ways a part is made with the values saved names store", () => {
-        expect(METHOD).toEqual({ PUBLISHED: "published", SPLIT: "split", COMPOSED: "composed", DERIVED: "derived" });
+        expect(METHOD).toEqual({
+            PUBLISHED: "published",
+            SPLIT: "split",
+            COMPOSED: "composed",
+            DERIVED: "derived",
+            TABLE: "table"
+        });
     });
 
     it("names sections and kinds with the values saved names store", () => {

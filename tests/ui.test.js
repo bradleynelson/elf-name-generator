@@ -279,6 +279,8 @@ describe("renderResult", () => {
     it("writes accented letters plainly and leaves punctuation out, which the script fonts draw as a box", () => {
         renderResult({ ...elf, name: "Naïlo Bhún-Taer, son of D'arn." }, new Set(), handlers);
         expect(document.getElementById("nameScript").textContent).toBe("Nailo BhunTaer son of Darn");
+        renderResult({ ...elf, name: "Ærin Kelærede" }, new Set(), handlers);
+        expect(document.getElementById("nameScript").textContent).toBe("Aerin Kelaerede");
     });
 
     it("writes the name in its lineage's script, from the species description", () => {
@@ -317,22 +319,22 @@ describe("renderResult: the name read to screen readers", () => {
         parts: [firstName(sources), joint("s1", "space", " "), published("Ironfist", [book("Dwarves Deep")])]
     });
 
-    it("says a built name that matches a published one is a published name", () => {
+    it("says a built name that matches a published one has a published first name", () => {
         renderResult({ ...elf, published: { sources: [book("Cormanthyr")] } }, new Set(), handlers);
-        expect(nameText()).toBe("Alra Starym, a published name");
+        expect(nameText()).toBe("Alra Starym, a published first name");
     });
 
-    it("says a whole published first name is a published name, and one from Ed Greenwood is his", () => {
+    it("says a full name has a published first name, and one from Ed Greenwood is his", () => {
         renderResult(dwarf([book("Dwarves Deep")]), new Set(), handlers);
-        expect(nameText()).toBe("Dorn Ironfist, a published name");
+        expect(nameText()).toBe("Dorn Ironfist, a published first name");
         renderResult(dwarf([book("a forum answer", "creator")]), new Set(), handlers);
-        expect(nameText()).toBe("Dorn Ironfist, a name used by Ed Greenwood");
+        expect(nameText()).toBe("Dorn Ironfist, a first name used by Ed Greenwood");
     });
 
     it("credits a creator source to the author its title names", () => {
         const blog = book("On Playing a Dragonborn (blog by Erin M. Evans, Realms novelist, 2015)", "creator");
         renderResult(dwarf([blog]), new Set(), handlers);
-        expect(nameText()).toBe("Dorn Ironfist, a name used by Erin M. Evans");
+        expect(nameText()).toBe("Dorn Ironfist, a first name used by Erin M. Evans");
     });
 
     it("says only the name when the first name is built and matches no published one, whatever the surname", () => {
@@ -361,9 +363,45 @@ describe("openPartPicker", () => {
         openPartPicker([tab], { text: "none" });
         expect(details()).toEqual([
             "AlevalDragon #267",
-            "BaenreBlessed",
+            "BaenreBlessedDrow of the Underdark",
             "IsprathasThe Border Kingdoms (5e) (Ed Greenwood’s own)"
         ]);
+    });
+
+    it("shows a place's description on its own line above the book", () => {
+        const place = {
+            ...published("Iltkazar", [book("Underdark (3.5e)")], { key: "place", role: "place" }),
+            description: "Last standing kingdom of Shanatar",
+            descriptionSource: "Underdark (3.5e)"
+        };
+        openPartPicker([{ kind: "place", options: [place], onPick: vi.fn() }], { text: "none" });
+        const lines = [...document.querySelector(".part-picker-detail").children].map((line) => line.textContent);
+        expect(lines).toEqual(["Last standing kingdom of Shanatar", "Underdark (3.5e)"]);
+    });
+
+    it("shows the book behind a place's description, listed for the place or not, with its creator's credit", () => {
+        const describedFrom = (text, descriptionSource) => ({
+            ...published(text, [book("Underdark (3.5e)"), book("The Border Kingdoms (5e)", "creator")], {
+                key: "place"
+            }),
+            description: "Dwarf city",
+            descriptionSource
+        });
+        const options = [
+            describedFrom("Copperdelve", "The Border Kingdoms (5e)"),
+            describedFrom("Earthfast", "Dwarves Deep (2e)")
+        ];
+        openPartPicker([{ kind: "place", options, onPick: vi.fn() }], { text: "none" });
+        expect([...document.querySelectorAll(".part-picker-origin")].map((line) => line.textContent)).toEqual([
+            "The Border Kingdoms (5e) (Ed Greenwood’s own)",
+            "Dwarves Deep (2e)"
+        ]);
+    });
+
+    it("draws no empty line for a component that has a meaning and no book", () => {
+        const ro = { key: "t0", role: "suffix", text: "ro", meaning: "Summer" };
+        openPartPicker([{ kind: "constructed", options: [ro], onPick: vi.fn() }], { text: "none" });
+        expect(document.querySelector(".part-picker-detail").children).toHaveLength(1);
     });
 
     it("names the male name a derived name comes from, and the names a split component was cut from", () => {

@@ -7,8 +7,8 @@ import {
     PHRASE_WORD_ROLE,
     phraseWordKey,
     SECTION
-} from "./core/nameParts.js?v=4.11.1";
-import { getLineage, SEX } from "./core/species.js?v=4.11.1";
+} from "./core/nameParts.js?v=4.12.0";
+import { getLineage, SEX } from "./core/species.js?v=4.12.0";
 
 export const isText = (value) => typeof value === "string" && value !== "";
 
@@ -25,8 +25,13 @@ const PART_CHECKS = {
         (part.from === undefined ? part.fromTotal === undefined : isTextList(part.from)) &&
         isCount(part.fromTotal) &&
         isCount(part.sourcesTotal),
-    published: (part) => isCitedIn(part.sources) && hasCitedMeanings(part.otherMeanings) && hasTextPronunciation(part),
+    published: (part) =>
+        isCitedIn(part.sources) &&
+        hasCitedMeanings(part.otherMeanings) &&
+        hasTextPronunciation(part) &&
+        hasCitedDescription(part),
     derived: (part) => isText(part.from) && isText(part.rule) && isText(part.basis) && isCitedIn(part.sources),
+    table: (part) => isCitedIn(part.sources),
     composed: ({ words }) =>
         Array.isArray(words) &&
         words.length === 2 &&
@@ -36,6 +41,8 @@ const PART_CHECKS = {
 const isOptionalText = (value) => value === undefined || isText(value);
 const hasTextPronunciation = ({ pronunciation, pronunciationSource }) =>
     isOptionalText(pronunciation) && isOptionalText(pronunciationSource);
+const hasCitedDescription = ({ description, descriptionSource }) =>
+    description === undefined || (isText(description) && isText(descriptionSource));
 // The sources panel draws each further meaning with its source, so both must be there.
 const hasCitedMeanings = (meanings) =>
     meanings === undefined ||

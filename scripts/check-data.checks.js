@@ -88,7 +88,7 @@ const mistakes = [
     [
         "a source with an unknown setting",
         (d) => (d.sources[firstSource].setting = "elsewhere"),
-        `${ELF}: sources.${firstSource}.setting: expected one of "neutral", "realms"`
+        `${ELF}: sources.${firstSource}.setting: expected one of "neutral", "realms", "cosmology"`
     ],
     [
         "a name with an unknown sex",
@@ -139,6 +139,28 @@ const mistakes = [
         `${ELF}: words[0].sources: is missing (record "yn")`
     ],
     [
+        "a place without a description",
+        (d) => (d.words[0] = { text: "Glen", use: "place", descriptionSource: firstSource, sources: [firstSource] }),
+        `${ELF}: words[0].description: is missing (record "Glen")`
+    ],
+    [
+        "a place's description without its source",
+        (d) => (d.words[0] = { text: "Glen", use: "place", description: "Dwarf village", sources: [firstSource] }),
+        `${ELF}: words[0].descriptionSource: is missing (record "Glen")`
+    ],
+    [
+        "a place's description citing a source the file does not list",
+        (d) =>
+            (d.words[0] = {
+                text: "Glen",
+                use: "place",
+                description: "Dwarf village",
+                descriptionSource: "no-such-book",
+                sources: [firstSource]
+            }),
+        `${ELF}: words[0].descriptionSource: "no-such-book" is not an id in sources (record "Glen")`
+    ],
+    [
         "a pronunciation without its source",
         (d) => (d.names[0].pronunciation = "AY-lar"),
         `${ELF}: names[0].pronunciationSource: is missing${record(real.names[0])}`
@@ -160,8 +182,8 @@ const mistakes = [
     ],
     [
         "a table spelling with a letter that is neither a known vowel nor a consonant",
-        (d) => (d.tables[0].prefixes[0].text = "Æl"),
-        `${ELF}: tables[0].prefixes[0].text: "æ" is not a known vowel or consonant${record({ text: "Æl" })}`
+        (d) => (d.tables[0].prefixes[0].text = "Øl"),
+        `${ELF}: tables[0].prefixes[0].text: "ø" is not a known vowel or consonant${record({ text: "Øl" })}`
     ],
     [
         "a Common word without the family names it comes from",
@@ -343,8 +365,52 @@ test("a word a rule set needs must be there as the particle its generator reads"
     missing.words = missing.words.filter((w) => w.text !== "Than");
     assert.deepEqual(validateNameData(file, missing), problem);
     const mistagged = load(file);
-    mistagged.words.find((w) => w.text === "Than").use = "place";
+    mistagged.words.find((w) => w.text === "Than").use = "glossary";
     assert.deepEqual(validateNameData(file, mistagged), problem);
+});
+
+test("a syllable that follows a consonant starts with a vowel, and a nickname set has both its words", () => {
+    const file = "data/goliathNames.json";
+    const data = load(file);
+    const [syllables, nicknames] = ["syllable", "nickname"].map((type) =>
+        data.tables.findIndex((t) => t.type === type)
+    );
+    const { text } = data.tables[syllables].syllables[3];
+    data.tables[syllables].syllables[3].afterConsonant = "kath";
+    delete data.tables[nicknames].sets[1].second;
+    const problems = validateNameData(file, data);
+    assert.deepEqual(problems, [
+        `${file}: tables[${syllables}].syllables[3].afterConsonant: expected to start with a vowel (record "${text}")`,
+        `${file}: tables[${nicknames}].sets[1].second: is missing`
+    ]);
+});
+
+test("a species may have no name tables and no words, as tieflings have neither", () => {
+    const data = load("data/tieflingNames.json");
+    assert.deepEqual([data.tables, data.words], [[], []]);
+    assert.deepEqual(validateNameData("data/tieflingNames.json", data), []);
+});
+
+// Sourced: the 5e Player's Handbook tiefling lists (p38), whose virtue names it gives no gender
+const PHB_TIEFLING = {
+    male: "Akmenos Amnon Barakas Damakos Ekemon Iados Kairon Leucis Melech Mordai Morthos Pelaios Skamos Therai",
+    female: "Akta Anakis Bryseis Criella Damaia Ea Kallista Lerissa Makaria Nemeia Orianna Phelaia Rieta",
+    virtue: "Art Carrion Chant Creed Despair Excellence Fear Glory Hope Ideal Music Nowhere Open Poetry Quest Random Reverence Sorrow Temerity Torment Weary"
+};
+
+test("every tiefling name of the 5e Player's Handbook ships in its own style, citing the book", () => {
+    const data = load("data/tieflingNames.json");
+    const phb = Object.keys(data.sources).find((id) => data.sources[id].title === "Player's Handbook (5e)");
+    const shipped = (text, lineage, sex) =>
+        data.names.some(
+            (n) => n.text === text && n.lineages.join() === lineage && n.sex === sex && n.sources.includes(phb)
+        );
+    const missing = Object.entries(PHB_TIEFLING).flatMap(([kind, list]) =>
+        list
+            .split(" ")
+            .filter((text) => (kind === "virtue" ? !shipped(text, kind, undefined) : !shipped(text, "infernal", kind)))
+    );
+    assert.deepEqual(missing, []);
 });
 
 // Sourced: the 5e Player's Handbook dragonborn lists (pp33-34). A page the reading pipeline missed once left nine of

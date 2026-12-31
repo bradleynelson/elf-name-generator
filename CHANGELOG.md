@@ -5,6 +5,85 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.12.0] - 2026-12-30
+
+### Added
+
+- **Half-orcs**, who have a first name (332 male and 135 female published names, 1 for both, plus, with Wild Magic, 105 whose gender no source gives) and, on about one roll in four, a surname (136), which the + and - buttons add or take away.
+- With Wild Magic, half-orc first names can also join the start of one published name to the end of another, and surnames can pair the words of published ones (Blackspear and Stonefist give Blackfist).
+- Half-orc names are shown in Dethek, and the Library's section on half-orcs says where they come from.
+- **Half-elves**, who have a first name (621 male and 526 female published names, 2 for both, plus, with Wild Magic, 179 whose gender no source gives) and, on about two rolls in three, a surname (627), which the + and - buttons add or take away.
+- With Wild Magic, half-elf first names can also join the start of one published name to the end of another, and surnames can pair the words of published ones (Bluesword and Moonsmile give Moonsword).
+- Half-elf names are shown in Espruar, and the Library's section on half-elves says where they come from.
+- **Gnomes**, with two lineages. Every name has a first name and a clan name, and sometimes a nickname before the clan name or an epithet ("the Wary") after it, each with its own + and - button. **Surface** gnomes (rock and forest) have 517 male and 254 female published first names, 2 for both, plus, with Wild Magic, 265 whose gender no source gives, and 548 clan names. **Svirfneblin**, the deep gnomes, have their own: 102 male, 54 female and 28 of no stated gender, and 85 clan names. Both have 109 published nicknames and epithets between them.
+- About half of gnome first names are built from the name table of _Races of Stone_ (3.5e) and svirfneblin ones from the table in _Dragon_ #281 (3e), whose components have meanings. About half of surface gnome nicknames are built from the table of _Races of Stone_. With Wild Magic, clan names can pair words from published ones such as Sparklegem.
+- Gnome names are shown in Dethek, and the Library has a section on them.
+- **Halflings**, who have a first name (675 male and 347 female published names, 5 for both, plus, with Wild Magic, 379 whose gender no source gives), a family name (738) and sometimes a nickname (52), which the + and - buttons add or take away.
+- About half of halfling first and family names are built from the name table of _Races of the Wild_ (3.5e), whose components have meanings, and about half of nicknames from that book's table of earned names. With Wild Magic, family names can also pair words from published ones such as Greenbottle.
+- Halfling names are shown in Thorass, and the Library has a section on them.
+- **Goliaths**, who always have three names: a birth name (99 published), a nickname (64) and a clan name (26). About half of each are built from the naming tables of _Races of Stone_ (3.5e).
+- Goliath names are offered as unisex, female or male, and shown in Dethek, the dwarven runes.
+- The Library has a section on goliath names, which says where the sources disagree on gender and on how long names are.
+- **Tieflings**, with two kinds of name: **Infernal** (300 male and 234 female published names, plus, with Wild Magic, 36 whose gender no source gives and new ones built from them) and **Virtue** (104 words for a virtue or other concept, such as Hope or Torment, offered only as unisex, since no list gives them a gender). They are single names, without a family name.
+- Infernal names are shown in the Infernal script. Virtue names are in Thorass.
+- The Library has a section on tiefling names, which says how to find a name for a tiefling named after a human culture.
+- The sources key has a mark, a purple crescent moon, for D&D publications about the planes and space beyond Toril. Sources and Canon says that these books, such as Planescape and Spelljammer, supplement Forgotten Realms material.
+- Elves, drow, dwarves, orcs, dragonborn and humans also draw on books about the Realms' cosmology, such as Planescape and Spelljammer: 170 elf and drow names, 110 dwarf, 16 orc names with 4 epithets, 1 dragonborn, and 618 human. Of the human names, 8 are Shou; the rest, whose people no source states, are Faerûnian.
+- 59 more published names for elves and drow (such as Taekar, Tyriana and the drow house Faenrya) and 13 for dwarves (such as Glenna and the clan name Moonsmith). They were left out before because our records did not say whether each was a first or a last name.
+- 85 more published names for elves and drow (such as Tinuel, Nightweaver and the drow house Boz'Wevial) and 37 for dwarves (such as Kergitta and the clan name Stoutstrike), from the _TSR Trading Cards_ of 1991 to 1993. Half-elves, half-orcs, gnomes and halflings draw on the cards too. Only cards set in the Forgotten Realms, in its cosmology or in no particular world are used, and no human ones.
+- About 600 more published names for elves and drow (such as Krystarn, Faimcir Glitterwing and Chal'dzar) and 220 for dwarves (such as Thibbledorf and Tannabritches), from 232 Forgotten Realms novels and short story collections. Dragonborn (45), orcs (33), half-elves, half-orcs, gnomes, halflings and goliaths draw on them too. Human names from the novels are not included yet.
+- About 100 more published names, among them 12 for elves and drow (such as Velleen, Wavecrash and Sovendahl), 9 for dwarves (such as Rorsta and Copperwraught) and 43 for humans (such as Demelza and Winchet), from three adventures of 2019: _Storm Lord's Wrath_, _Sleeping Dragon's Wake_ and _Divine Contention_. Dragonborn, tieflings, half-elves, half-orcs, gnomes and halflings draw on them too.
+- About 370 more published names from 19 more licensed Forgotten Realms video games, such as Icewind Dale II, Neverwinter, Dungeons & Dragons Online and Eye of the Beholder: 130 for elves and drow (such as Evandriel and the drow house Baenrahel), 39 for orcs (such as Gruuman), 22 for dwarves (such as Borador), 8 for tieflings (such as Loravyre) and 2 for dragonborn (such as Naarhesh). Half-elves, half-orcs, gnomes, goliaths and halflings draw on them too. As before, a name that an official book gives the same people is credited to the book.
+- About 370 more published names, among them 179 for humans (such as Zarthine and Talistrome), 64 for elves and drow (such as Nixylanna, Whisperwind and the drow house Mizreem), 40 for dwarves (such as Torgja and Brassborn), 16 for tieflings (such as Sythian), 7 for orcs (such as Tosh) and 6 for dragonborn (such as Zaemon), from five newer books, _Dragon Delves_, _Keys from the Golden Vault_, _Quests from the Infinite Staircase_, _The Book of Many Things_ and _Journeys Through the Radiant Citadel_, and from _Desert of Desolation_ (1987). Gnomes, halflings and half-elves draw on them too. Adventures set in other worlds are left out.
+- About 200 more published names, among them 59 for elves and drow (such as Dendrach and Taurntyrith), 25 for dwarves (such as Khofar and Boulderbender), 14 for orcs (such as Skorn and Redclaw), 2 for dragonborn (Darva and Krija) and 2 for tieflings (Okuzor and Lufic), from TSR's _Endless Quest_ and _AD&D Adventure Gamebooks_, the story collection _Untold Adventures_, three more novels, the item and lore text of the licensed video games, and a second look through about 50 books. Half-elves, half-orcs, gnomes and halflings draw on them too.
+- About 60 more published names from R.A. Salvatore's novels _Relentless_, _Starlight Enclave_, _Glacier's Edge_ and _Lolth's Warrior_: 44 for drow (such as Azzudonna, Galathae and the house Amvas Tol), 9 for dwarves (such as Hannabritches and Grymforge) and 5 for orcs (such as Lurnik). Deep gnomes and half-elves draw on them too.
+- Published names that were left out because of their shape or spelling, such as the elf surnames Ire, Shadow-water and the drow house Suun Wett, the first names Doum'wielle and Lydi'aleera, the dwarf surnames McKnuckles and Strongcroft, the half-elf surname de Tylmarande and the tiefling names Herzgo and Korvo.
+- Five more dragonborn clan names, from a novel and three newer books: Anguld, Charscale, Kethendan, Umbyrphrax and Vedrak.
+- Each of the 95 places a shield or gold dwarf name can carry ("of Gauntlgrym") has a short description of what and where it is, shown with its book in Name Origins & Sources and in the list for choosing a place.
+- The list for choosing a name component always shows the book a component comes from, with its meaning or description above it.
+- Ten published names left out before because of how they sound, or missed beside them: the orc names Devdas, Nizam and Tupacu, and the human names Poggo, Unguentane, Fierolo, Lundy, Mucklepratt, Smails and Umpbrow.
+- The Library's entry on Herald’s Holdfast describes its emblem, a silver open book on dark gray, and links the source.
+- The Library's Mixed Species section is now Half-Species, listed under H, with its own parts on half-elves and half-orcs. They add the half-elf tradition of joining both parents' surnames, characters with two names, and the descriptive names of outcast half-orcs.
+- The Library's section on orcs says which ogrillons are among them, and that ogres, half-ogres and half-orcs may use orc names.
+- The Library's section on elves says which other elven peoples share the surface elves' names, has a new part on aquatic elves, eladrin and shadar-kai, says that wood elves seldom use surnames in one 4e account, and no longer says that every elf chooses an adult name.
+- The Library's Naming Methodology says that joke names are left out, and that a name is not left out for resembling a real-world one.
+- A wand beside the lineage in Saved Names, More Names and History marks each name that only Wild Magic offers. Showing one again turns Wild Magic on for the visit; your own setting is not changed.
+
+### Changed
+
+- On screens 62rem (about 990px) wide and up, a drawn landscape replaces the map contours beside the page: Herald’s Holdfast set into its cliff on the left and a river valley on the right, by night in the dark theme and by day in the light one. Its layers move at different speeds as the page scrolls, and hold still for anyone who asks for reduced motion. Phones and narrow windows keep the plain background and don’t download the drawing.
+- Old Night, the herald at the bottom of the page, is newly drawn. He used to be pixel art.
+- On a slow connection, the page’s text shows before the name lists have loaded, even with eleven species.
+- Beside the page, About Herald’s Holdfast has its own text colors, and in the light theme a plain line under its title.
+- About half of the first names of shield dwarves, gold dwarves and duergar are now built from the name tables in _Races of Stone_ and _Dragon_ #281, each component with its meaning. These tables needed Wild Magic before. Wild Magic now adds only what no book gives as pieces: components cut from published names, paired English words, and names whose gender no source gives.
+- With Wild Magic, shield dwarf, gold dwarf and duergar clan names can pair words from published English ones (Firehammer and Stoneheart give Fireheart). Duergar pair words from duergar clans only. About six in ten clan names are pairs then, as about six in ten published ones are English.
+- English surnames of surface elves that pair two words now need Wild Magic, since no book gives the words as pieces. Without it, English surnames are published ones.
+- Each word of a paired elf surname can now be locked or changed while the other stays, and shows the published names it comes from. Names saved before still open as they were.
+- The Library's sections on elves and dwarves say how surnames are paired.
+
+### Fixed
+
+- The drow house Chumavh is now spelled Chûmavh, as printed.
+- The names Corinna, Vartan and Thrynnar are no longer offered as human ones: _Lands of Intrigue_ says their bearers are half-elves, who keep them.
+- The Library no longer says that masculine duergar names never end in “a”; one published name does.
+- 86 first names now count as female or male, because one of their books says so: among them the elves Eamond and Qillathe, the dwarves Clangeddin and Zendor, and the humans Halaster and Tanalasta. They used to need Wild Magic for that.
+- The drow names Ghenni'tiroth and Hatch'net have the capitals that most of their sources print. They were shown as Ghenni'Tiroth and Hatch'Net.
+- The elf surname Treerun no longer appears. It was a cut-off Treerunner, which stays.
+- The names Krios and Hlathem are now half-elf names, not elf names. Their source lists them among half-elves.
+- Fourteen more elf names, such as Severine, Alwar and Burlfist, are now half-elf names only, and eight orc names, such as Shayad, Terresk and Nosebiter, half-orc names only. Their books call the people who bear them half-elves and half-orcs, never elves or orcs.
+- The dwarf name Svali no longer appears. It comes from an adventure set in medieval Russia, not in a D&D world.
+- Published names from adventures and articles set on another world, such as Greyhawk, Eberron or a world made for one adventure, no longer appear, even if the magazine that printed them also covers the Forgotten Realms. That removes 14 elf names (Andeve, Arilaun, Corelveron, Fallenstar, Fleuris, Glanadyl, Gleodites, Kvijak, Myrdelor, Ophellha, Salamandros, Sinya, Tuluukal and Winterstrike), five dwarf names (Crakadan, Ironfold, Jaromir, Sondor and Zee'niht), the orc name Klogwort and the human names Catherine and Linora. Names you saved still open.
+- Surnames made of English words, such as the elf names Moondance and Brightvale and the dwarf clans Fireforge and Rockseeker, now count as English. Wild Magic no longer cuts the elf ones into pieces for Elvish names.
+- English surnames of surface elves now come up as often as they do among published ones, with Wild Magic or without: about 43% of wood elf surnames, 36% of moon elf, 33% of high elf and 32% of sun elf ones.
+- Drow house names no longer have the same letter three times in a row where their two parts meet, as in Ousssek.
+- A very long name with every part locked can now always be rolled again. Before, a roll could stop with "Could not make an elf name with these choices".
+- When only the first name of a full name is published, screen readers now hear "a published first name" instead of "a published name".
+- The orc names Gulbrek and Nurra and the epithet "the Wide" no longer appear. They belong to ogrillons of the 2024 rules, who are humanoids under a curse, and their book does not say that either was an orc.
+- Sixteen first names from one scene of _Baldur’s Gate 3_, seven drow (such as Martin and Gavin) and nine duergar (such as Appleblossom), no longer count as female or male. Its bodies are posed as other characters, so they do not show the person’s gender. The names appear for unisex, and for female and male with Wild Magic on.
+- The drow house Mo'rcane and the elf family name Nai'lo no longer appear. They were misreadings of Morcane and Naïlo, which stay. The meaning of Evesimere is now “Far-Longing”, as printed.
+- Two sources are now credited correctly: _Dungeon_ #39, shown as _Dungeon_ #3, and _Kingdom of the Ghouls_, which is a 4e adventure, not 2e.
+- In Chrome and Edge, a dropdown too long for the screen, such as the human lineages, shows a brass scroll bar instead of an empty black or white strip.
+
 ## [4.11.1] - 2026-12-27
 
 ### Changed

@@ -1,24 +1,35 @@
 // Only this file knows which generator serves which lineage. Never let generators import each other.
-import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.11.1";
-import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.11.1";
-import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.11.1";
-import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.11.1";
-import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.11.1";
-import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.11.1";
-import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.11.1";
-import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.11.1";
-import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.11.1";
-import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.11.1";
-import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.11.1";
-import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
+import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.12.0";
+import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.12.0";
+import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.12.0";
+import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.12.0";
+import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.12.0";
+import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.12.0";
+import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.12.0";
+import { GnomeNameGenerator } from "./GnomeNameGenerator.js?v=4.12.0";
+import { GNOME_LINEAGE_RULES } from "./gnomeLineages.js?v=4.12.0";
+import { GoliathNameGenerator } from "./GoliathNameGenerator.js?v=4.12.0";
+import { GOLIATH_LINEAGE_RULES } from "./goliathLineages.js?v=4.12.0";
+import { HalfSpeciesNameGenerator } from "./HalfSpeciesNameGenerator.js?v=4.12.0";
+import { HALF_ELF_LINEAGE_RULES } from "./halfElfLineages.js?v=4.12.0";
+import { HALF_ORC_LINEAGE_RULES } from "./halfOrcLineages.js?v=4.12.0";
+import { HalflingNameGenerator } from "./HalflingNameGenerator.js?v=4.12.0";
+import { HALFLING_LINEAGE_RULES } from "./halflingLineages.js?v=4.12.0";
+import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.12.0";
+import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.12.0";
+import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.12.0";
+import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.12.0";
+import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.12.0";
+import { NAME_TYPE, TABLE_TYPE } from "./speciesData.js?v=4.12.0";
+import { TieflingNameGenerator } from "./TieflingNameGenerator.js?v=4.12.0";
+import { TIEFLING_LINEAGE_RULES } from "./tieflingLineages.js?v=4.12.0";
 
 /**
  * What every lineage's generator offers the app. A part, structure or surname change keeps every other part in its
  * slot, so locks stay valid; it returns null when unavailable and does not count as a roll.
  * @typedef {Object} NameGenerator
- * @property {function(string): boolean} [hasSmallPool] - whether the published names for a style are few enough to
- *   repeat often; only generators that draw published names by default have it
+ * @property {function(string): boolean} [hasSmallPool] - whether a style's rolls without Wild Magic draw only published
+ *   first names, few enough to repeat often; generators that never do leave it out
  * @property {function(Object): NameResult} generate - options: `style`, `expanded`, `random`, `locks` (parts
  *   to keep by key, with the result's `shape`, `familyShape` and `sex`) and `reshape` (a roll: locked slots keep their
  *   place but the shape may change to any that keeps them; otherwise `locks.shape` is kept)
@@ -88,6 +99,54 @@ export const RULE_SETS = [
     // No table, so new wild names come only from split components of their own names.
     dwarf(DWARF_LINEAGES.WILD, tiedTo(DWARF_LINEAGES.WILD), []),
     dwarf(DWARF_LINEAGES.DUERGAR, tiedTo(DWARF_LINEAGES.DUERGAR), [NAME_TYPE.GIVEN]),
+    {
+        species: "gnome",
+        lineages: ["surface-gnome"],
+        reads: (entry) => entry.generic,
+        tables: [NAME_TYPE.GIVEN, TABLE_TYPE.NICKNAME],
+        Generator: GnomeNameGenerator,
+        rules: GNOME_LINEAGE_RULES["surface-gnome"]
+    },
+    {
+        species: "gnome",
+        lineages: ["svirfneblin"],
+        reads: tiedTo("svirfneblin"),
+        tables: [NAME_TYPE.GIVEN],
+        Generator: GnomeNameGenerator,
+        rules: GNOME_LINEAGE_RULES.svirfneblin
+    },
+    {
+        species: "goliath",
+        lineages: ["goliath"],
+        reads: () => true,
+        tables: Object.values(TABLE_TYPE),
+        Generator: GoliathNameGenerator,
+        rules: GOLIATH_LINEAGE_RULES.goliath
+    },
+    {
+        species: "half-elf",
+        lineages: ["half-elf"],
+        reads: () => true,
+        tables: [],
+        Generator: HalfSpeciesNameGenerator,
+        rules: HALF_ELF_LINEAGE_RULES["half-elf"]
+    },
+    {
+        species: "half-orc",
+        lineages: ["half-orc"],
+        reads: () => true,
+        tables: [],
+        Generator: HalfSpeciesNameGenerator,
+        rules: HALF_ORC_LINEAGE_RULES["half-orc"]
+    },
+    {
+        species: "halfling",
+        lineages: ["halfling"],
+        reads: () => true,
+        tables: [NAME_TYPE.GIVEN, TABLE_TYPE.NICKNAME],
+        Generator: HalflingNameGenerator,
+        rules: HALFLING_LINEAGE_RULES.halfling
+    },
     // Only its own names, so Faerûnian doesn't become a mix of every other people.
     ...Object.values(HUMAN_LINEAGE_RULES).map((rules) => ({
         species: "human",
@@ -121,7 +180,15 @@ export const RULE_SETS = [
         tables: [],
         Generator: BahamutNameGenerator,
         rules: DRAGONBORN_LINEAGE_RULES.bahamut
-    }
+    },
+    ...Object.values(TIEFLING_LINEAGE_RULES).map((rules) => ({
+        species: "tiefling",
+        lineages: [rules.lineage],
+        reads: tiedTo(rules.lineage),
+        tables: [],
+        Generator: TieflingNameGenerator,
+        rules
+    }))
 ];
 
 /**

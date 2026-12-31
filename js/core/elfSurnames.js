@@ -1,23 +1,22 @@
-import { takesPublishedFamily, weightByLineage } from "./nameRolls.js?v=4.11.1";
-import { mainSpelling, readTable } from "./nameTables.js?v=4.11.1";
-import { NAME_STRUCTURE_CONTROL, sameShape, STRUCTURE_CONTROLS } from "./nameEditing.js?v=4.11.1";
+import { measureEnglishShare, takesPublishedFamily, weightByLineage } from "./nameRolls.js?v=4.12.0";
+import { mainSpelling, readTable } from "./nameTables.js?v=4.12.0";
+import { NAME_STRUCTURE_CONTROL, sameShape, STRUCTURE_CONTROLS } from "./nameEditing.js?v=4.12.0";
 import {
     formatSectionText,
     KIND,
-    METHOD,
     publishedNamePart,
     publishedPart,
     SECTION,
     slotKey,
     tablePart,
     wholeSection
-} from "./nameParts.js?v=4.11.1";
-import { generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.11.1";
-import { SEX } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
-import { keepsEveryLength } from "./spelling.js?v=4.11.1";
-import { sourcesInOrder } from "./splitComponents.js?v=4.11.1";
-import { TableSection } from "./TableSection.js?v=4.11.1";
+} from "./nameParts.js?v=4.12.0";
+import { generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.12.0";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.0";
+import { SEX } from "./species.js?v=4.12.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
+import { hasTripleLetter, keepsEveryLength } from "./spelling.js?v=4.12.0";
+import { TableSection } from "./TableSection.js?v=4.12.0";
 
 const FAMILY = {
     section: SECTION.FAMILY,
@@ -27,21 +26,23 @@ const FAMILY = {
     splitsBySex: false // Chosen: the whole family bears a family name
 };
 
-/** Not only table-built names: published and Common-form family names too. */
+const ENGLISH_WORDS = { keyPrefix: "w", section: SECTION.FAMILY, rolePrefix: "family " };
+
+/** Not only table-built names: published family names and pairs of English words too. */
 class TableSurname {
     constructor(data, rules) {
-        const { familyNames, commonWords, sourceOrder } = data;
+        const { familyNames, words, sources } = data;
         this.key = WHOLE_FAMILY.key;
         this.familyNames = familyNames;
-        this.commonWords = commonWords;
-        this.sourceOrder = sourceOrder;
         this.weightOf = weightByLineage(rules.lineage, rules.ownWeight);
+        this.pairs = new RejoinedWordsBuilder({ words, families: familyNames, sources }, ENGLISH_WORDS, this.weightOf);
         // Chosen: table-built surnames take the first two shapes (a family name is one word).
         const shapes = rules.shapes.slice(0, 2);
         const long = shapes[1].shape;
         this.built = new TableSection(data, rules, FAMILY, { shapes, refusedNames: data.familyTexts });
         this.elvishNames = familyNames.filter((f) => f.form === "elvish");
-        this.commonFormShare = measureCommonFormShare(familyNames, rules);
+        this.englishNames = familyNames.filter((f) => f.form === "common");
+        this.englishShare = measureEnglishShare(namesOfLineage(familyNames, rules));
         // A structure change isn't a roll, so don't apply the length preference.
         const rebuild = (_sex, kept, shape, { expanded, random }) =>
             this._buildTable(kept, random, { shape, expanded, keepsLength: keepsEveryLength });
@@ -56,29 +57,42 @@ class TableSurname {
     }
 
     generate(locks, random, { expanded, reshape }) {
+        if (this.pairs.hasKeyIn(Object.keys(locks))) return this._pair(locks, random, { expanded });
         return this.built.hasSlotIn(Object.keys(locks))
             ? this._buildTable(locks, random, { expanded, reshape })
             : this._build(expanded, random);
     }
 
     hasOptions(key) {
-        return key === this.key || this.built.hasSlotIn([key]);
+        return key === this.key || this.pairs.isOwnKey(key) || this.built.hasSlotIn([key]);
     }
 
-    candidatesFor(part) {
-        return part.key === this.key ? this._publishedParts() : this.built.getOptions(part, SEX.UNISEX);
+    candidatesFor(part, family, { expanded } = {}) {
+        if (part.key === this.key) return this._publishedParts();
+        if (!this.pairs.isOwnKey(part.key)) return this.built.getOptions(part, SEX.UNISEX);
+        return this.pairs.getCandidates(family.parts, part.key, { expanded });
     }
 
     generatePartChange(family, key, choice) {
-        return key === this.key ? wholeSection(choice) : this.built.generateChange(family, key, choice);
+        if (key === this.key) return wholeSection(choice);
+        return this.pairs.isOwnKey(key)
+            ? pairSection(this.pairs.generateChange(family.parts, key, choice))
+            : this.built.generateChange(family, key, choice);
     }
 
     getSwitchOptions(result, locked, options) {
-        if (result.familyShape) return this.built.hasSlotIn(locked) ? [] : this._publishedParts();
+        const isPublished = result.parts.some((part) => part.key === this.key);
+        if (!isPublished) return [...locked].some((key) => this.hasOptions(key)) ? [] : this._publishedParts();
         if (locked.has(this.key)) return [];
         const place = { key: slotKey(FAMILY.keyPrefix, 0), slot: KIND.PREFIX, sex: SEX.UNISEX };
         const complete = this._completer(options.expanded);
-        return this.built.getCandidates(place, options.expanded).filter((prefix) => complete(prefix) !== null);
+        const words = options.expanded ? this.pairs.getOpenings() : [];
+        const english = new Set(words.map(({ text }) => text));
+        // An Elvish name can open with an English word (Mistrivvin); offer the word once.
+        const prefixes = this.built
+            .getCandidates(place, options.expanded)
+            .filter((prefix) => !english.has(prefix.text) && complete(prefix) !== null);
+        return [...prefixes, ...words];
     }
 
     _publishedParts() {
@@ -88,6 +102,7 @@ class TableSurname {
     // Draw first, so the answer varies: the search always finds the same one, so keep it for when every draw fails.
     generateFromPrefix(choice, { expanded = false, random = Math.random }) {
         const locks = { [choice.key]: choice };
+        if (this.pairs.isOwnKey(choice.key)) return generateWithRetries(() => this._pair(locks, random, { expanded }));
         const keepsLength = keepsEveryLength;
         const drawn = generateWithRetries(() =>
             this._buildTable(locks, random, { expanded, reshape: true, keepsLength })
@@ -108,13 +123,19 @@ class TableSurname {
         };
     }
 
+    // Retry a failed surname here: it must not redraw English or Elvish, which would skew how common each is.
     _build(expanded, random) {
-        if (random() < this.commonFormShare) return wholeSection(this._buildCommon(random));
+        if (random() < this.englishShare) {
+            // Chosen: only Wild Magic pairs words, since no book gives the words as pieces
+            return expanded
+                ? generateWithRetries(() => this._pair({}, random, { expanded }))
+                : wholeSection(publishedFamilyPart(selectWeighted(this.englishNames, this.weightOf, random)));
+        }
         if (takesPublishedFamily(random)) {
             const house = selectWeighted(this.elvishNames, this.weightOf, random);
             return wholeSection(publishedFamilyPart(house));
         }
-        return this._buildTable({}, random, { expanded });
+        return generateWithRetries(() => this._buildTable({}, random, { expanded }));
     }
 
     // Chosen: a surname uses the suffix forms both genders share, as the whole family bears it.
@@ -122,23 +143,12 @@ class TableSurname {
         return this.built.build(SEX.UNISEX, locks, random, options);
     }
 
-    // Sourced words: each is the first or last word of the published family names the data lists for it.
-    _buildCommon(random) {
-        const { familyNames, commonWords, sourceOrder, weightOf } = this;
-        const a = selectWeighted(commonWords.first, weightOf, random);
-        const b = selectWeighted(commonWords.second, weightOf, random);
-        if (!a || !b || a.text.toLowerCase() === b.text.toLowerCase()) return null;
-        const text = a.text + b.text;
-        const published = familyNames.find((f) => f.text.toLowerCase() === text.toLowerCase());
-        if (published) return publishedFamilyPart(published);
-        const evidence = ({ text, names }) => ({
-            text,
-            names: names.map((f) => f.text),
-            sources: sourcesInOrder(names, sourceOrder)
-        });
-        return { ...WHOLE_FAMILY, text, method: METHOD.COMPOSED, words: [evidence(a), evidence(b)] };
+    _pair(locks, random, { expanded }) {
+        return pairSection(this.pairs.generate({ locks, random, expanded }));
     }
 }
+
+const pairSection = (parts) => parts && { text: formatSectionText(parts), parts };
 
 const HOUSE_KEYS = { prefix: slotKey(FAMILY.keyPrefix, 0), suffix: slotKey(FAMILY.keyPrefix, 1) };
 const HOUSE_SLOT = { section: SECTION.FAMILY, rolePrefix: "house " };
@@ -170,7 +180,8 @@ class HouseSurname {
 
     generatePartChange(house, key, choice) {
         if (key === this.key) return wholeSection(choice);
-        return this._build({ ...Object.fromEntries(house.parts.map((p) => [p.key, p])), [key]: choice });
+        const [prefix, suffix] = house.parts.map((part) => (part.key === key ? choice : part));
+        return joinHouse(prefix, suffix);
     }
 
     getSwitchOptions(result, locked) {
@@ -187,21 +198,31 @@ class HouseSurname {
         return this._build({ [HOUSE_KEYS.prefix]: choice }, random);
     }
 
-    // A built house's meaning reads as one phrase, so carry it on the suffix (`wordMeaning`).
     _build(locks, random) {
         const lockedPrefix = locks[HOUSE_KEYS.prefix];
         const lockedSuffix = locks[HOUSE_KEYS.suffix];
         if (!lockedPrefix && !lockedSuffix && takesPublishedFamily(random) && this.published.length) {
             return wholeSection(publishedHouse(selectRandom(this.published, random)));
         }
-        const prefix = lockedPrefix || housePrefix(selectRandom(this.prefixes, random));
-        const suffix = lockedSuffix || houseSuffix(selectRandom(this.suffixes, random));
-        const parts = [
-            { ...prefix, wordMeaning: undefined },
-            { ...suffix, wordMeaning: joinHouseMeaning(prefix.meaning, suffix.meaning) }
-        ];
-        return { text: formatSectionText(parts), parts };
+        const prefixes = lockedSuffix
+            ? this.prefixes.filter((entry) => joinsCleanly(mainSpelling(entry), lockedSuffix.text))
+            : this.prefixes;
+        const prefix = lockedPrefix || housePrefix(selectRandom(prefixes, random));
+        const suffixes = this.suffixes.filter((entry) => joinsCleanly(prefix.text, mainSpelling(entry)));
+        return joinHouse(prefix, lockedSuffix || houseSuffix(selectRandom(suffixes, random)));
     }
+}
+
+const joinsCleanly = (prefix, suffix) => !hasTripleLetter(prefix + suffix);
+
+// A built house's meaning reads as one phrase, so carry it on the suffix (`wordMeaning`).
+function joinHouse(prefix, suffix) {
+    if (!joinsCleanly(prefix.text, suffix.text)) return null;
+    const parts = [
+        { ...prefix, wordMeaning: undefined },
+        { ...suffix, wordMeaning: joinHouseMeaning(prefix.meaning, suffix.meaning) }
+    ];
+    return { text: formatSectionText(parts), parts };
 }
 
 const houseComponent = (key, kind, entry) => tablePart(entry, mainSpelling(entry), key, kind, HOUSE_SLOT);
@@ -220,12 +241,8 @@ const publishedFamilyPart = (f) =>
     // (PHB: Galanodel = Moonwhisper); other names have none
     f && publishedNamePart(f, WHOLE_FAMILY.key, WHOLE_FAMILY.role, SECTION.FAMILY);
 
-// Inferred from the published family names: the lineage's share of Common-form names (all of them for any surface elf).
-// Chosen: a lineage no family name is tied to gets none.
-function measureCommonFormShare(familyNames, { lineage, standsForAny }) {
-    const names = standsForAny ? familyNames : familyNames.filter((f) => f.lineages.includes(lineage));
-    return names.length ? Math.round((names.filter((f) => f.form === "common").length / names.length) * 100) / 100 : 0;
-}
+const namesOfLineage = (familyNames, { lineage, standsForAny }) =>
+    standsForAny ? familyNames : familyNames.filter((f) => f.lineages.includes(lineage));
 
 const SURNAMES = { [NAME_TYPE.GIVEN]: TableSurname, [NAME_TYPE.HOUSE]: HouseSurname };
 

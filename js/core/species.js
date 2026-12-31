@@ -18,6 +18,10 @@ const DETHEK = { font: "dethek", label: "Written in Dethek, the dwarven runes" }
 // Sourced: the rare written Orc uses the Dethek alphabet (Sword Coast Adventurer's Guide p118; 4e Forgotten Realms
 // Player's Guide p157 agrees)
 const ORC_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script used by orcs" };
+// Sourced: Gnome is written in the Dwarven alphabet (Player's Handbook 3.5e p17; Races of Stone 3.5e p48)
+const GNOME_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script used by gnomes" };
+// Sourced: goliaths have lately taken up the Dwarven alphabet (Races of Stone 3.5e p55), which in Faerûn is Dethek
+const GOLIATH_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script used by goliaths" };
 export const DWARF_LINEAGES = Object.freeze({
     SHIELD: "shield-dwarf",
     GOLD: "gold-dwarf",
@@ -31,6 +35,10 @@ const IOKHARIC = { font: "iokharic", label: "Written in Iokharic, the draconic s
 // Sourced: the scripts of the human tongues (Forgotten Realms Campaign Setting 3e p85). Thorass for Faerûnian, and one
 // script for all of a lineage's peoples, are our own picks.
 const THORASS = { font: "thorass", label: "Written in Thorass, the script of most human tongues" };
+// Sourced: Halfling is written in the Common script (Races of the Wild 3.5e p60), which in Faerûn is Thorass
+const HALFLING_THORASS = { ...THORASS, label: "Written in Thorass, the script of Common, which halflings use" };
+// Sourced: Infernal has its own script (Player's Handbook 5e, languages table; 3.5e)
+const INFERNAL = { font: "infernal", label: "Written in Infernal, the script of devils" };
 // We found no published Celestial alphabet, so the letters are those of Agrippa's Of Occult Philosophy.
 const CELESTIAL = { font: "celestial", label: "Written in the Celestial script, which Mulhorandi uses" };
 const DAMARAN_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script Damaran uses" };
@@ -40,10 +48,12 @@ const AGLARONDAN_ESPRUAR = { ...ESPRUAR, label: "Written in Espruar, the elven a
 // Realms Campaign Setting 3e p85). We found no published Imaskari alphabet, so Deep Imaskari names are in Thorass.
 const DAMBRATHAN_ESPRUAR = { ...ESPRUAR, label: "Written in Espruar, the elven alphabet Dambrathan uses" };
 const SHAARAN_DETHEK = { ...DETHEK, label: "Written in Dethek, the dwarven runic script Shaaran uses" };
-// Chosen: no unisex where it would only mean names whose sex no source states. Elves and dragonborn of Bahamut offer
-// it, as their names are built from parts that imply no sex; duergar, as a source says their names do not differ by sex
+// Chosen: no unisex where it would only mean names whose sex no source states. Offer it where names are built from parts
+// that imply no sex (elves, Bahamut), or a source makes no difference by sex (duergar, virtue names)
 export const FEMALE_AND_MALE = [SEX.FEMALE, SEX.MALE];
 export const UNISEX_FEMALE_AND_MALE = [SEX.UNISEX, ...FEMALE_AND_MALE];
+// Chosen: virtue names are unisex only, so the page never suggests a word suits one gender
+export const UNISEX_ONLY = [SEX.UNISEX];
 
 /**
  * Every species, in alphabetical order, as the species picker shows them: `label` and `plural` (as the page words
@@ -54,7 +64,7 @@ export const UNISEX_FEMALE_AND_MALE = [SEX.UNISEX, ...FEMALE_AND_MALE];
  * panel's note when no part of the name has a known meaning).
  * A lineage: `value` (stored), `label`, `analytics` (sent), and optionally `script`, `sexes` (when they differ from its
  * species'), `note` (shown on the name card with every name of the lineage), `wildMagicOff` (why Wild Magic is switched
- * off for it) and `retired` (no longer offered).
+ * off for it), `unisexWildMagicOff` (the same, for its unisex names only) and `retired` (no longer offered).
  */
 export const SPECIES = {
     dragonborn: {
@@ -68,7 +78,7 @@ export const SPECIES = {
         // Sourced: no book gives either meaning; Erin M. Evans' blog gives two clans' (Kepeshkmolik, Verthisathurgiesh)
         meaningsNote:
             "No source gives the meaning of a dragonborn’s personal name. Only two clan names have a published meaning, Kepeshkmolik and Verthisathurgiesh, both from Erin M. Evans’ blog.",
-        dataFile: "data/dragonbornNames.json?v=4.11.1",
+        dataFile: "data/dragonbornNames.json?v=4.12.0",
         script: IOKHARIC,
         // Sourced: the Player's Handbook dragonborn live in Tymanther (Forgotten Realms Campaign Guide 4e pp186-187);
         // the dragonborn of Bahamut are reborn from other races (Races of the Dragon 3.5e pp18-19)
@@ -101,8 +111,8 @@ export const SPECIES = {
         form: "dwarvish",
         sexes: FEMALE_AND_MALE,
         meaningsNote:
-            "Books give the meaning of only a few dwarf first names and clan names. Names built from the dwarven name tables (Wild Magic Mode) show meanings, part by part.",
-        dataFile: "data/dwarfNames.json?v=4.11.1",
+            "Books give the meaning of only a few dwarf first names and clan names. Names built from the dwarven name tables show meanings, part by part.",
+        dataFile: "data/dwarfNames.json?v=4.12.0",
         script: DETHEK,
         lineages: [
             {
@@ -152,7 +162,7 @@ export const SPECIES = {
         generatorType: "elven",
         form: "elvish",
         sexes: UNISEX_FEMALE_AND_MALE,
-        dataFile: "data/elfNames.json?v=4.11.1",
+        dataFile: "data/elfNames.json?v=4.12.0",
         script: ESPRUAR,
         lineages: [
             // No longer offered, so every name has a lineage. Keep it, or names saved with it won't show.
@@ -186,6 +196,105 @@ export const SPECIES = {
             drow: [DROW]
         }
     },
+    gnome: {
+        label: "gnome",
+        plural: "gnomes",
+        adjective: "Gnomish",
+        analytics: "gnome",
+        generatorType: "gnome",
+        form: "gnomish",
+        sexes: FEMALE_AND_MALE,
+        meaningsNote:
+            "The books that list gnome names seldom give their meanings. Names built from the gnome name tables show meanings, part by part.",
+        dataFile: "data/gnomeNames.json?v=4.12.0",
+        script: GNOME_DETHEK,
+        lineages: [
+            { value: "surface-gnome", label: "surface", analytics: "surface_gnome" },
+            { value: "svirfneblin", label: "svirfneblin", analytics: "svirfneblin" }
+        ],
+        // Chosen: no source names rock and forest gnomes differently, so they share one lineage
+        lineageWords: { gnome: [], rock: [], forest: [], surface: [], deep: ["svirfneblin"] }
+    },
+    goliath: {
+        label: "goliath",
+        plural: "goliaths",
+        adjective: "Goliath",
+        analytics: "goliath",
+        generatorType: "goliath",
+        form: "gol-kaa",
+        sexes: UNISEX_FEMALE_AND_MALE,
+        meaningsNote:
+            "The books that list goliath names don’t give the meanings of birth names or clan names. A nickname is made of everyday words that mean what they say.",
+        dataFile: "data/goliathNames.json?v=4.12.0",
+        script: GOLIATH_DETHEK,
+        lineages: [
+            {
+                value: "goliath",
+                label: "goliath",
+                analytics: "goliath",
+                unisexWildMagicOff:
+                    "Unisex goliath names already include every published birth name, so Wild Magic has no additional names to offer."
+            }
+        ],
+        lineageWords: { goliath: [] }
+    },
+    "half-elf": {
+        label: "half-elf",
+        plural: "half-elves",
+        adjective: "Half-Elven",
+        analytics: "half_elf",
+        generatorType: "half-elf",
+        form: "elvish",
+        sexes: FEMALE_AND_MALE,
+        meaningsNote: "The books that name half-elves seldom give the meanings of their names.",
+        dataFile: "data/halfElfNames.json?v=4.12.0",
+        // Chosen: half-elves speak Common and Elven, and Aglarond, where many live, writes in Espruar
+        script: ESPRUAR,
+        // Chosen: one lineage. A half-elf's human or elven lineage is left to those species' own generators
+        lineages: [{ value: "half-elf", label: "half-elf", analytics: "half_elf" }],
+        lineageWords: { "half-elf": [] }
+    },
+    "half-orc": {
+        label: "half-orc",
+        plural: "half-orcs",
+        adjective: "Half-Orcish",
+        analytics: "half_orc",
+        generatorType: "half-orc",
+        form: "orcish",
+        sexes: FEMALE_AND_MALE,
+        meaningsNote: "The books that name half-orcs seldom give the meanings of their names.",
+        dataFile: "data/halfOrcNames.json?v=4.12.0",
+        // Sourced: the Realms' half-orcs speak Common and Orc (Races of Faerûn 3e p68)
+        // Chosen: Orc's script, as no source names one for their names
+        script: ORC_DETHEK,
+        // Chosen: one lineage. Names tied to a human people or to orcs are left to those species' own generators
+        lineages: [{ value: "half-orc", label: "half-orc", analytics: "half_orc" }],
+        lineageWords: { "half-orc": [] }
+    },
+    halfling: {
+        label: "halfling",
+        plural: "halflings",
+        adjective: "Halfling",
+        analytics: "halfling",
+        generatorType: "halfling",
+        form: "halfling",
+        sexes: FEMALE_AND_MALE,
+        meaningsNote:
+            "The books that list halfling names seldom give their meanings. Names built from the halfling name table show meanings, part by part.",
+        dataFile: "data/halflingNames.json?v=4.12.0",
+        script: HALFLING_THORASS,
+        // Chosen: no source names the halfling peoples differently, so they share one lineage
+        lineages: [{ value: "halfling", label: "halfling", analytics: "halfling" }],
+        lineageWords: {
+            halfling: [],
+            lightfoot: [],
+            strongheart: [],
+            ghostwise: [],
+            deep: [],
+            tallfellow: [],
+            hairfoot: []
+        }
+    },
     human: {
         label: "human",
         plural: "humans",
@@ -194,7 +303,7 @@ export const SPECIES = {
         generatorType: "human",
         form: "human",
         sexes: FEMALE_AND_MALE,
-        dataFile: "data/humanNames.json?v=4.11.1",
+        dataFile: "data/humanNames.json?v=4.12.0",
         script: THORASS,
         lineages: [
             { value: "faerunian", label: "Faerûnian", analytics: "faerunian" },
@@ -271,11 +380,40 @@ export const SPECIES = {
         // Sourced: orc names don't always have meaning in Orc (Volo's Guide to Monsters p89)
         meaningsNote:
             "Orc names don’t always have a meaning, and no book gives the meaning of an orc’s first name or surname.",
-        dataFile: "data/orcNames.json?v=4.11.1",
+        dataFile: "data/orcNames.json?v=4.12.0",
         script: ORC_DETHEK,
-        // Chosen: no Realms source names orc peoples differently, so orogs count as orcs and there is one lineage
+        // Chosen: no Realms source names orc peoples differently, so orogs and ogrillons born of orcs count as orcs
         lineages: [{ value: "orc", label: "orc", analytics: "orc" }],
         lineageWords: { orc: [], orog: [] }
+    },
+    tiefling: {
+        label: "tiefling",
+        plural: "tieflings",
+        adjective: "Tiefling",
+        analytics: "tiefling",
+        generatorType: "tiefling",
+        form: "infernal",
+        sexes: FEMALE_AND_MALE,
+        meaningsNote:
+            "The books that list Infernal names don’t give their meanings. A virtue name is an everyday word that means what it says.",
+        dataFile: "data/tieflingNames.json?v=4.12.0",
+        script: INFERNAL,
+        // Sourced kinds (Player's Handbook 5e p38). Chosen: they are the lineage choices, and names from a human culture
+        // are left to the human lineages
+        lineages: [
+            { value: "infernal", label: "Infernal", analytics: "infernal" },
+            {
+                value: "virtue",
+                label: "Virtue",
+                analytics: "virtue",
+                sexes: UNISEX_ONLY,
+                // Chosen: they are everyday words, so they take the script of most human tongues
+                script: THORASS,
+                wildMagicOff:
+                    "Virtue names are whole words chosen for their meaning, so Wild Magic has no components to extract."
+            }
+        ],
+        lineageWords: { infernal: ["infernal"], virtue: ["virtue"] }
     }
 };
 
@@ -296,6 +434,12 @@ export function getLineage(value) {
         if (lineage) return { ...lineage, species, script: lineage.script || species.script };
     }
     return undefined;
+}
+
+/** Why Wild Magic is switched off for a lineage's names of one sex; undefined where it is offered. */
+export function getWildMagicOff(subrace, sex) {
+    const { wildMagicOff, unisexWildMagicOff } = getLineage(subrace);
+    return wildMagicOff ?? (sex === SEX.UNISEX ? unisexWildMagicOff : undefined);
 }
 
 export const getOfferedLineages = (speciesName, current) =>

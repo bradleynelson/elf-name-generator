@@ -73,6 +73,24 @@ describe("renderSources", () => {
         expect(lines).toEqual(["Sons of Gruumsh (3.5e) · rule from Sons of Gruumsh (3.5e)"]);
     });
 
+    it("credits a table's component to its book, with no meaning when the table gives none", () => {
+        const sources = [book("Races of Stone (3.5e)")];
+        const place = { role: "clan name syllable", method: "table", sources, section: "family" };
+        renderSources({
+            name: "Kaea",
+            sex: "unisex",
+            subrace: "goliath",
+            parts: [
+                { ...place, key: "c0", text: "ka", kind: "prefix" },
+                { ...place, key: "c1", text: "ea", kind: "suffix" }
+            ]
+        });
+        expect(rows()).toEqual([
+            ["Clan name syllable", "ka-", "Races of Stone (3.5e)"],
+            ["Clan name syllable", "-ea", "Races of Stone (3.5e)"]
+        ]);
+    });
+
     it("says why a joining letter was added, with the book its rule is from", () => {
         renderSources(joinedSurname);
         expect(rows()[3]).toEqual([
@@ -209,6 +227,12 @@ describe("renderSources", () => {
             "licensed",
             "#icon-source-licensed"
         ]);
+        expect(shownCite({ ...book("Uncaged: Faces of Sigil (2e)"), setting: "cosmology" })).toEqual([
+            "Uncaged: Faces of Sigil (2e)",
+            "source-kind source-kind-cosmology",
+            "Realms cosmology",
+            "#icon-source-cosmology"
+        ]);
     });
 
     it("draws the mark as an image a screen reader reaches, unlike other icons", () => {
@@ -238,11 +262,13 @@ describe("renderSources", () => {
             ["source-kind source-kind-official", "#icon-source-official"],
             ["source-kind source-kind-creator", "#icon-source-creator"],
             ["source-kind source-kind-neutral", "#icon-source-neutral"],
+            ["source-kind source-kind-cosmology", "#icon-source-cosmology"],
             ["source-kind source-kind-licensed", "#icon-source-licensed"]
         ]);
         expect(document.querySelector("symbol#icon-source-official")).not.toBeNull();
         expect(document.querySelector("symbol#icon-source-creator")).not.toBeNull();
         expect(document.querySelector("symbol#icon-source-neutral")).not.toBeNull();
+        expect(document.querySelector("symbol#icon-source-cosmology")).not.toBeNull();
         expect(document.querySelector("symbol#icon-source-licensed")).not.toBeNull();
     });
 
@@ -457,6 +483,25 @@ describe("renderSources", () => {
         expect(rows().at(-1)[2]).toBe(
             "Xanathar's Guide to Everything (5e); Player's Handbook (5e) · meaning from Player's Handbook (5e)"
         );
+    });
+
+    it("says what a place is, naming the description's book only when it is another", () => {
+        const render = (sources) =>
+            renderSources(
+                withFamily(
+                    published("Iltkazar", sources, {
+                        key: "place",
+                        role: "place",
+                        description: "Last standing kingdom of Shanatar",
+                        descriptionSource: "Underdark (3.5e)"
+                    }),
+                    "Alra, of Iltkazar"
+                )
+            );
+        render([book("Underdark (3.5e)")]);
+        expect(rows().at(-1)).toEqual(["Place", "Iltkazar: Last standing kingdom of Shanatar", "Underdark (3.5e)"]);
+        render([book("Champions of Valor (3.5e)")]);
+        expect(rows().at(-1)[2]).toBe("Champions of Valor (3.5e) · description from Underdark (3.5e)");
     });
 
     it("gives every meaning a name was published with, and their sources in the same order", () => {

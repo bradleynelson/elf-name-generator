@@ -75,10 +75,18 @@ describe("first names by the requested sex", () => {
         }
     });
 
-    it("says the female names are few enough to repeat, and the male ones are not", () => {
-        const gen = createGeneratorFor(readSpeciesData())(ORC);
-        expect(POOLS.feminine.size).toBeLessThan(100);
-        expect(STYLES.map((style) => gen.hasSmallPool(style))).toEqual([true, false]);
+    it("says names are few enough to repeat below 100, which neither sex is", () => {
+        const data = readSpeciesData();
+        const smallPools = (orc) =>
+            STYLES.map((style) => createGeneratorFor({ ...data, orc })(ORC).hasSmallPool(style));
+        const women = data.orc.names.filter((n) => n.type === "given" && n.sex === "female");
+        const smallPoolsWithFeminine = (size) => {
+            const dropped = new Set(women.slice(0, POOLS.feminine.size - size));
+            return smallPools({ ...data.orc, names: data.orc.names.filter((n) => !dropped.has(n)) });
+        };
+        expect(smallPools(data.orc)).toEqual([false, false]);
+        expect(smallPoolsWithFeminine(100)).toEqual([false, false]);
+        expect(smallPoolsWithFeminine(99)).toEqual([true, false]);
     });
 });
 

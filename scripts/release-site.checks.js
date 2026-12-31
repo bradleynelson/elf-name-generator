@@ -28,7 +28,7 @@ import {
 import { stampText, stampedVersion } from "./stamp-version.js";
 import { bumpVersion, nextVersion } from "./version.js";
 import { countStrykerDisables, strykerDisableProblems } from "./check-stryker-disables.js";
-import { SPECIES } from "../js/core/species.js";
+import { DEFAULT_SPECIES, SPECIES } from "../js/core/species.js";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const approvedFiles = JSON.parse(readFileSync(path.join(repositoryRoot, "release-files.json"), "utf8"));
@@ -83,11 +83,14 @@ test("the page preloads every script it publishes, so none is found late during 
     assert.deepEqual([...preloaded].sort(), [...scripts].sort());
 });
 
-test("the page preloads every species' data file at the address the app fetches", () => {
+// Every species' file is needed for the first name, but asking for them all this early holds back the page's own text
+test("the page preloads only the default species' data file, at the address the app fetches", () => {
     const html = readFileSync(path.join(repositoryRoot, "index.html"), "utf8");
     const preloaded = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="fetch" crossorigin \/>/g)];
-    const dataFiles = Object.values(SPECIES).map((species) => species.dataFile);
-    assert.deepEqual(preloaded.map((match) => match[1]).sort(), dataFiles.sort());
+    assert.deepEqual(
+        preloaded.map((match) => match[1]),
+        [SPECIES[DEFAULT_SPECIES].dataFile]
+    );
 });
 
 const UNRELEASED = "## [Unreleased]\n\n### Fixed\n\n- A fix.\n\n## [4.1.4] - 2026-10-30\n";
@@ -498,7 +501,19 @@ test("the stamper adds the version to every literal local import form", () => {
     assert.equal(stamped('export * from "../c.js";'), 'export * from "../c.js?v=1.2.3";');
     assert.equal(stamped('import "./side.js";'), 'import "./side.js?v=1.2.3";');
     assert.equal(stamped('const m = await import("./lazy.js");'), 'const m = await import("./lazy.js?v=1.2.3");');
+    assert.equal(
+        stamped('const FILE = "scene.svg";'),
+        'const FILE = "scene.svg?v=1.2.3";',
+        "the drawing a script fetches"
+    );
     assert.equal(stamped('import("./lazy.js?v=0.0.1")'), 'import("./lazy.js?v=1.2.3")', "restamps an older stamp");
+});
+
+test("the stamper adds the version to the page's own files, drawings included", () => {
+    const stamped = (text) => stampText("index.html", text, "1.2.3");
+    assert.equal(stamped('<link href="style.css" />'), '<link href="style.css?v=1.2.3" />');
+    assert.equal(stamped('<img src="herald.svg" alt="" />'), '<img src="herald.svg?v=1.2.3" alt="" />');
+    assert.equal(stamped('<a href="https://example.com/a.svg">'), '<a href="https://example.com/a.svg">');
 });
 
 test("the release check refuses a side-effect or dynamic local import that has no stamp", (t) => {

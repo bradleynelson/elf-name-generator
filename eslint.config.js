@@ -6,7 +6,7 @@ import globals from "globals";
 const importOf = (names, message) => ({ regex: `(^|/)(${names})\\.js(\\?.*)?$`, message });
 const CORE_IMPORT_PATTERNS = [
     importOf(
-        "app|ui|dom|messages|sourcesPanel|lore|selectionCopy|nameLists|nameListsView|favorites|storedResults|siteMove|analytics",
+        "app|ui|dom|scene|messages|sourcesPanel|lore|selectionCopy|nameLists|nameListsView|favorites|storedResults|siteMove|analytics",
         "Core code never imports the app, UI, storage or analytics modules."
     )
 ];
@@ -63,6 +63,7 @@ export default [
         files: [
             "js/ui.js",
             "js/dom.js",
+            "js/scene.js",
             "js/messages.js",
             "js/sourcesPanel.js",
             "js/nameListsView.js",

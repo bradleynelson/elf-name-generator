@@ -221,6 +221,18 @@ const DERIVED = {
     meaning: undefined
 };
 
+// a goliath clan name's syllable, from a table that gives no meanings
+const TABLE_SYLLABLE = {
+    key: "c0",
+    role: "clan name syllable",
+    text: "ka",
+    method: "table",
+    sources: [{ title: "Races of Stone (3.5e)", authority: "official", setting: "neutral" }],
+    section: "family",
+    kind: "prefix",
+    meaning: undefined
+};
+
 describe("records a page cannot render", () => {
     const withPart = (part) => ({ ...result("Broken"), parts: [{ ...result("x").parts[0], ...part }] });
     const noMeaning = withPart({ meaning: undefined });
@@ -248,6 +260,9 @@ describe("records a page cannot render", () => {
         pronunciation: "AT-ee-ah",
         pronunciationSource: 5
     });
+    const place = { ...meaningsAsText.parts[0], otherMeanings: undefined, description: "Lost kingdom" };
+    const descriptionAsNumber = withPart({ ...place, description: 5, descriptionSource: "Book" });
+    const descriptionWithoutSource = withPart(place);
     const matchPronunciationAsNumber = {
         ...withPart({}),
         published: { sources: [{ title: "Book" }], pronunciation: 5, pronunciationSource: "Book" }
@@ -267,6 +282,8 @@ describe("records a page cannot render", () => {
     const damaged = [
         pronunciationAsNumber,
         pronunciationSourceAsNumber,
+        descriptionAsNumber,
+        descriptionWithoutSource,
         matchPronunciationAsNumber,
         matchWithoutSources,
         noMeaning,
@@ -277,8 +294,15 @@ describe("records a page cannot render", () => {
         listWordMeaningAsNumber,
         unplaced,
         splitTotalWithoutNames,
-        derivedWithoutItsName
+        derivedWithoutItsName,
+        withPart({ ...TABLE_SYLLABLE, sources: undefined })
     ];
+
+    it("shows a saved name built from a table that gives no meanings", () => {
+        const record = { name: "Ka", result: { ...withPart(TABLE_SYLLABLE), name: "Ka", subrace: "goliath" } };
+        localStorage.setItem("faerunNameFavorites", JSON.stringify([record]));
+        expect(loadFavorites().map(getSavedNameState)).toEqual([SAVED_NAME.SHOWN]);
+    });
 
     it("shows a saved name whose first name was derived from a published one", () => {
         const record = { name: "Brullix", result: { ...withPart(DERIVED), name: "Brullix", subrace: "orc" } };

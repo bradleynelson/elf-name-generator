@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCompleter, generateBuiltName } from "../../js/core/builtNames.js";
+import { createCompleter, generateBuiltName, keepsLengthUnderLocks } from "../../js/core/builtNames.js";
 import { GIVEN_SLOT, METHOD } from "../../js/core/nameParts.js";
 import { seededRandom } from "../helpers/random.js";
 
@@ -172,5 +172,20 @@ describe("createCompleter (a part change builds from any candidate; no draw or p
         for (const text of ["dor", "bel", "gim"]) complete({ shape: ["prefix", "suffix"], locks: opening(text) });
         expect(complete({ shape: ["prefix", "suffix", "suffix"], locks: opening("dor") })?.text).toBe("dorakak");
         expect(asked).toEqual(["g1", "g2"]);
+    });
+});
+
+describe("the roll's length preference under locks", () => {
+    const rules = { longLetters: 5, longSyllables: 9, longKeep: 0 };
+    const keeps = (locks) =>
+        keepsLengthUnderLocks({ shape: ["prefix", " ", "suffix"], locks, keyPrefix: "g" }, rules, () => 0.5)("longer");
+
+    it("does not hold when every component is locked, so the roll chooses nothing", () => {
+        expect(keeps({ g0: { text: "lon" }, g2: { text: "ger" } })).toBe(true);
+    });
+
+    it("holds while a component is free", () => {
+        expect(keeps({ g0: { text: "lon" } })).toBe(false);
+        expect(keeps({})).toBe(false);
     });
 });

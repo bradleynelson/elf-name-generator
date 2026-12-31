@@ -15,13 +15,24 @@ const SAMPLE = 200;
 const PICKER_SAMPLE = 40; // rolls that also get the (slower) part-picker swap
 const OFFERED_SAMPLE = 12; // offered parts tried per slot, drawn from the picker's list
 const SWITCH_SAMPLE = 4; // rolls whose kind switches are opened under several random sources
-// wild dwarves have no clan and no name phrase, Bedine and Ulutiun have no surnames, and dragonborn, Shou and Kozakuran names
-// always have every part, so nothing to add or take away
-const WITHOUT_CONTROLS = new Set(["wild-dwarf", "tymanther", "bahamut", "bedine", "kozakuran", "shou", "ulutiun"]);
+// no clan or phrase (wild dwarves), no surname (Bedine, Ulutiun, tieflings), or always every part (dragonborn, goliaths,
+// Shou, Kozakurans), so nothing to add or take away
+const WITHOUT_CONTROLS = new Set([
+    "wild-dwarf",
+    "tymanther",
+    "bahamut",
+    "bedine",
+    "kozakuran",
+    "shou",
+    "ulutiun",
+    "goliath",
+    "infernal",
+    "virtue"
+]);
 
 // the parts a visitor can choose and lock: name components, a whole surname or house; never the joins between them
 const isLockable = (part) =>
-    /^([tnfgd]\d+|family|house|given|clan|parent_surname|qualifier|parent|ancestor|place|surname|epithet|ux)$/.test(
+    /^([tnfgdkcw]\d+|nickname|family|house|given|clan|parent_surname|qualifier|parent|ancestor|place|surname|epithet|ux)$/.test(
         part.key
     );
 // the word that brings in a phrase is a joint too, with a lock but no choices
@@ -44,14 +55,13 @@ function expectWellFormed(result, label) {
             !isLockable(part)
         );
         if (!isLockable(part)) continue; // joins and structure carry no source
-        // provenance: a published or table part names its sources, a split one its names and their books, a composed
-        // one its words; a table part also its meaning
+        // provenance: a published or table part names its sources, a split one its names and their books;
+        // a table part also its meaning, unless its table gives none
         const hasSources = part.sources?.length > 0 && part.sources.every((s) => typeof s.title === "string");
         const hasProvenance =
-            (part.method === "published" && hasSources) ||
+            (["published", "table"].includes(part.method) && hasSources) ||
             (part.method === "split" && part.from?.length > 0 && hasSources) ||
             (part.method === "derived" && typeof part.from === "string" && part.rule && hasSources) ||
-            (part.method === "composed" && part.words?.length === 2) ||
             (part.method === undefined && hasSources && typeof part.meaning === "string" && part.meaning !== "");
         expect(hasProvenance, `${where}: no provenance ${JSON.stringify(part)}`).toBe(true);
     }
@@ -180,6 +190,23 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
         expect(swapped, "the sample must swap parts, or this proves nothing").toBeGreaterThan(PICKER_SAMPLE / 2);
     });
 
+    it("never offers the same choice twice in a list", () => {
+        // the same letters with another meaning are another choice (the dwarven "rim" is King or Spear)
+        const choiceOf = ({ text, meaning }) => `${text.toLowerCase()} (${meaning})`;
+        for (let i = 0; i < SAMPLE / 10; i++) {
+            const { random, start, all } = pickerRoll(i);
+            const settings = { expanded: isWild(i), random };
+            for (const key of all) {
+                const tabs = gen.getPartTabs?.(start, key, new Set(), settings) ?? [];
+                for (const list of [gen.optionsFor(start, key, settings), ...tabs.map((tab) => tab.options)]) {
+                    const choices = list.map(choiceOf);
+                    const repeated = choices.filter((choice, index) => choices.indexOf(choice) !== index);
+                    expect(repeated, `${start.name}, ${key}`).toEqual([]);
+                }
+            }
+        }
+    });
+
     it("offers every part another roll put in the slot that a roll keeping the rest accepts, and the current one", () => {
         let checked = 0;
         for (let i = 0; i < PICKER_SAMPLE; i++) {
@@ -189,15 +216,13 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
                 const current = start.parts.find((p) => p.key === key);
                 const offered = gen.optionsFor(start, key, { expanded: isWild(i) });
                 const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${key}`;
-                if (current.method !== "composed") {
-                    expect(
-                        offered.filter((o) => isSamePart(o, current)),
-                        `${label}: current part`
-                    ).toHaveLength(1);
-                }
+                expect(
+                    offered.filter((o) => isSamePart(o, current)),
+                    `${label}: current part`
+                ).toHaveLength(1);
                 const other = donor.parts.find((p) => p.key === key);
                 const isComparable = other?.role === current.role && other.method === current.method;
-                if (!isComparable || other.method === "composed") continue;
+                if (!isComparable) continue;
                 let accepted;
                 try {
                     accepted = gen.generate({

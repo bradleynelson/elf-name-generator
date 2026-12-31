@@ -82,7 +82,7 @@ describe("copying out of a collapsible section", () => {
     it("leaves out what a closed section hides, keeping its heading", () => {
         $("lore-orcs").open = false;
 
-        const { text, html } = copy(textIn("#lore-mixed-species > p"), textIn("#lore-scripts > p"));
+        const { text, html } = copy(textIn("#lore-half-species > p"), textIn("#lore-scripts > p"));
 
         expect(html.querySelector("#lore-orcs").textContent.trim()).toBe("Orcs");
         expect(text).toContain("Orcs");
@@ -90,7 +90,7 @@ describe("copying out of a collapsible section", () => {
     });
 
     it("leaves out the Back to Top buttons and their icons", () => {
-        const { html } = copy(textIn("#lore-mixed-species > p"), textIn("#lore-orcs > p"));
+        const { html } = copy(textIn("#lore-half-species > p"), textIn("#lore-orcs > p"));
 
         expect(html.querySelectorAll(".lore-back, svg")).toHaveLength(0);
     });

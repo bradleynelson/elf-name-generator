@@ -29,17 +29,31 @@ describe("every lineage's spelling limits are the measured range of its publishe
         return [ruleSets.map((ruleSet) => ruleSet.lineages[0]).join(", "), ruleSets[0].rules.spelling, ruleSets];
     });
 
-    // drow have their own rule for length, Shou pair whole words and Bahamut joins list words freely
-    it("covers every lineage but the three whose built names have no such limits", () => {
+    // drow, gnomes, goliaths and halflings have their own rules for length, Shou pair whole words, Bahamut joins list words freely and
+    // virtue names are never built
+    it("covers every lineage but the eight whose built names have no such limits", () => {
         const unlimited = RULE_SETS.filter((ruleSet) => !limited.includes(ruleSet)).map(({ lineages }) => lineages[0]);
-        expect(unlimited).toEqual(["drow", "shou", "bahamut"]);
+        expect(unlimited).toEqual([
+            "drow",
+            "surface-gnome",
+            "svirfneblin",
+            "goliath",
+            "halfling",
+            "shou",
+            "bahamut",
+            "virtue"
+        ]);
     });
+
+    // Chosen: built names may not be as long as these, the only published names past their lineage's limit
+    const OUTLIERS = new Set(["Stehveyalithanal", "Avadrieliaenvorulandral", "Brightlightning"]);
 
     it.each(groups)(
         "%s: from the shortest to the longest published first name, never a cutoff below it",
         (_lineages, spelling, ruleSets) => {
             const words = data[ruleSets[0].species].names
                 .filter((n) => n.type === "given" && ruleSets.some(({ reads }) => reads(n)))
+                .filter((n) => !OUTLIERS.has(n.text))
                 .flatMap((n) => judgedWords(n.text.toLowerCase()));
             expect(LIMITS.every((limit) => Number.isInteger(spelling[limit]))).toBe(true);
             expect([spelling.minLetters, spelling.maxLetters]).toEqual(range(words.map((w) => w.length)));
@@ -95,8 +109,11 @@ describe("the long-name preference keeps long built names about as common as lon
         ["shield dwarves", "shield-dwarf", ["feminine", "masculine"], 4 * ROLLS],
         ["wild dwarves", "wild-dwarf", ["feminine", "masculine"], 4 * ROLLS],
         ["duergar", "duergar", ["feminine", "masculine"], 4 * ROLLS],
-        ["orcs", "orc", ["feminine", "masculine"]],
+        ["orcs", "orc", ["feminine", "masculine"], 4 * ROLLS],
         ["Tymanther dragonborn", "tymanther", ["feminine", "masculine"], 4 * ROLLS],
+        ["Infernal tieflings", "infernal", ["feminine", "masculine"], 4 * ROLLS],
+        ["half-elves", "half-elf", ["feminine", "masculine"], 4 * ROLLS],
+        ["half-orcs", "half-orc", ["feminine", "masculine"], 4 * ROLLS],
         // Shou builds from whole words, so it has no length to prefer
         ...SPECIES.human.lineages
             .filter((l) => l.value !== "shou")

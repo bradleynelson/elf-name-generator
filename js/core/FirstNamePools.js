@@ -1,5 +1,5 @@
-import { METHOD } from "./nameParts.js?v=4.11.1";
-import { SEX } from "./species.js?v=4.11.1";
+import { METHOD } from "./nameParts.js?v=4.12.0";
+import { SEX } from "./species.js?v=4.12.0";
 
 export class FirstNamePools {
     /** @param {{ text: string, sex?: string }[]} given - the first names; no `sex` where no source states one */
@@ -13,9 +13,10 @@ export class FirstNamePools {
             [SEX.UNISEX]: given.filter((n) => !n.sex || n.sex === SEX.UNISEX)
         };
         // Chosen: with Wild Magic a name no source states a sex for serves both sexes, and never without it
+        const onlyWithIt = this.unstated.map((n) => ({ ...n, needsWildMagic: true }));
         this.withUnstated = {
-            [SEX.FEMALE]: [...this.stated[SEX.FEMALE], ...this.unstated],
-            [SEX.MALE]: [...this.stated[SEX.MALE], ...this.unstated],
+            [SEX.FEMALE]: [...this.stated[SEX.FEMALE], ...onlyWithIt],
+            [SEX.MALE]: [...this.stated[SEX.MALE], ...onlyWithIt],
             [SEX.UNISEX]: this.stated[SEX.UNISEX]
         };
     }

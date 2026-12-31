@@ -1,11 +1,11 @@
-import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.11.1";
-import { selectRandom, selectWeighted } from "./random.js?v=4.11.1";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.11.1";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.11.1";
-import { SEX } from "./species.js?v=4.11.1";
-import { NAME_TYPE } from "./speciesData.js?v=4.11.1";
-import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.11.1";
-import { givenPartsOf, KIND, METHOD, publishedPart, SECTION, structurePart } from "./nameParts.js?v=4.11.1";
+import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.12.0";
+import { selectRandom, selectWeighted } from "./random.js?v=4.12.0";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.12.0";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.12.0";
+import { SEX } from "./species.js?v=4.12.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.12.0";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.0";
+import { givenPartsOf, KIND, METHOD, publishedPart, SECTION, structurePart } from "./nameParts.js?v=4.12.0";
 
 // Chosen: half of built female names are derived from a published male name, the rest join split components
 const DERIVED_SHARE = 0.5;
@@ -49,7 +49,7 @@ const STRUCTURE_CONTROLS = {
 export class OrcNameGenerator {
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./orcLineages.js?v=4.11.1").OrcLineageRules} rules */
+    /** @param {import("./orcLineages.js?v=4.12.0").OrcLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         this.firstNames = new FirstNames({ names, split, sources }, rules);
@@ -99,9 +99,9 @@ export class OrcNameGenerator {
             : this._firstNameTabs(result, key, locked, options);
     }
 
-    generateKindChange(result, key, choice, { random = Math.random } = {}) {
+    generateKindChange(result, key, choice, { expanded, random = Math.random } = {}) {
         if (SECOND_KINDS.includes(key)) return this.generatePartChange(result, key, choice);
-        const given = this.firstNames.generateOfKind(result.sex, choice, { random });
+        const given = this.firstNames.generateOfKind(result.sex, choice, { expanded, random });
         return given && this._assemble({ ...orcPartsOf(result), given });
     }
 

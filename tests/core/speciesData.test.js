@@ -112,6 +112,19 @@ describe("loadSpeciesData", () => {
         );
     });
 
+    it("resolves the source of a word's description, and leaves a word without one alone", () => {
+        const place = { text: "Iltkazar", use: "place", description: "Last standing kingdom", sources: ["phb"] };
+        const [described, plain] = load({
+            words: [
+                { ...place, descriptionSource: "frcs" },
+                { text: "Glen", use: "place", sources: ["phb"] }
+            ]
+        }).words;
+        expect(described.descriptionSource).toBe("Forgotten Realms Campaign Setting");
+        expect(plain).not.toHaveProperty("descriptionSource");
+        expect(() => load({ words: [{ ...place, descriptionSource: "dmg" }] })).toThrow(/dmg/);
+    });
+
     it("refuses an unknown source id or authority", () => {
         expect(() => load({ names: [{ text: "Ilsevel", type: "given", sources: ["dmg"] }] })).toThrow(/dmg/);
         expect(() => load({ tables: [{ type: "given", sources: ["dmg"], prefixes: [], suffixes: [] }] })).toThrow(
