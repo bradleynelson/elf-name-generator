@@ -1,8 +1,8 @@
-import { formsFor, readTable } from "./nameTables.js?v=4.12.2";
-import { selectRandom } from "./random.js?v=4.12.2";
-import { joinsCleanly, VOWELS } from "./splitComponents.js?v=4.12.2";
-import { TableBuilder } from "./tableBuilders.js?v=4.12.2";
-import { getSlotNumber, joiningLetter, jointKey, KIND, tablePart } from "./nameParts.js?v=4.12.2";
+import { formsFor, readTable } from "./nameTables.js?v=4.12.3";
+import { selectRandom } from "./random.js?v=4.12.3";
+import { joinsCleanly, VOWELS } from "./splitComponents.js?v=4.12.3";
+import { TableBuilder } from "./tableBuilders.js?v=4.12.3";
+import { getSlotNumber, joiningLetter, jointKey, KIND, tablePart } from "./nameParts.js?v=4.12.3";
 
 /**
  * How the components of a printed table join into one name.

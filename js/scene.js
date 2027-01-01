@@ -2,7 +2,7 @@
 
 // Match where style.css shows the backdrop, so nobody downloads a drawing they can't see.
 const SCENE_SHOWS = "screen and (min-width: 62rem) and (not (forced-colors: active))";
-const SCENE_FILE = "scene.svg?v=4.12.2";
+const SCENE_FILE = "scene.svg?v=4.12.3";
 
 // These describe scene.svg, in its own units: its size, and where the tower and the hills stand in it.
 const DRAWING = { width: 1920, height: 1080 };

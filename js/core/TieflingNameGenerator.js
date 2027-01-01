@@ -1,8 +1,8 @@
-import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.12.2";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.12.2";
-import { SEX } from "./species.js?v=4.12.2";
-import { generateWithPart } from "./nameEditing.js?v=4.12.2";
-import { givenPartsOf } from "./nameParts.js?v=4.12.2";
+import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.12.3";
+import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.12.3";
+import { SEX } from "./species.js?v=4.12.3";
+import { generateWithPart } from "./nameEditing.js?v=4.12.3";
+import { givenPartsOf } from "./nameParts.js?v=4.12.3";
 
 /**
  * Tiefling names (a NameGenerator, generators.js): one name, Infernal or a virtue. Chosen: no family name, following
@@ -11,7 +11,7 @@ import { givenPartsOf } from "./nameParts.js?v=4.12.2";
 export class TieflingNameGenerator {
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./tieflingLineages.js?v=4.12.2").TieflingLineageRules} rules */
+    /** @param {import("./tieflingLineages.js?v=4.12.3").TieflingLineageRules} rules */
     constructor({ names, split, sources }, rules) {
         this.rules = rules;
         const given = rules.sexes.includes(SEX.UNISEX) ? names.map((n) => ({ ...n, sex: SEX.UNISEX })) : names;

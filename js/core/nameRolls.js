@@ -1,6 +1,6 @@
-import { formatFirstName, publishedPronunciation } from "./nameParts.js?v=4.12.2";
-import { generateUnrepeated, RecentNames } from "./random.js?v=4.12.2";
-import { FEMALE_AND_MALE, SEX_BY_STYLE } from "./species.js?v=4.12.2";
+import { formatFirstName, publishedPronunciation } from "./nameParts.js?v=4.12.3";
+import { generateUnrepeated, RecentNames } from "./random.js?v=4.12.3";
+import { FEMALE_AND_MALE, SEX_BY_STYLE } from "./species.js?v=4.12.3";
 
 // Chosen: with Wild Magic, the chance that a prefix or suffix slot takes a split component.
 const SPLIT_COMPONENT_SHARE = 0.5;

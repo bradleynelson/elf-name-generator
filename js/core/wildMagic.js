@@ -1,4 +1,4 @@
-import { METHOD } from "./nameParts.js?v=4.12.2";
+import { METHOD } from "./nameParts.js?v=4.12.3";
 
 const WILD_MAGIC_METHODS = new Set([METHOD.SPLIT, METHOD.DERIVED, METHOD.COMPOSED]);
 
