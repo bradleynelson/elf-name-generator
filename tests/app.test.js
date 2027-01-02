@@ -180,7 +180,7 @@ describe("page flows", () => {
         expect(title()).toBe("Choose the family name");
     });
 
-    it("explains in every picker, for every lineage, that the options are filtered", () => {
+    it("opens every picker of every lineage, and says later components may reroll only on a component", () => {
         const note = () => $("partPicker").querySelector(".part-picker-note");
         // Elf: first name prefix and suffix, surname whole, prefix and suffix. Dwarf: first name and clan (wild: first
         // name only). Orc: first name, and a second name whose picker has tabs Surname and Epithet.
@@ -236,9 +236,9 @@ describe("page flows", () => {
                         const title = $("partPickerTitle").textContent;
                         if (checked.has(title)) continue;
                         checked.add(title);
-                        expect(note().textContent).toMatch(/naming rules.*locked components.*limited/s);
-                        expect(note().closest("dialog")).toBe($("partPicker"));
-                        expect(note().hidden).toBe(false);
+                        expect($("partPicker").open).toBe(true);
+                        if (tab?.textContent === "Published") expect(note().hidden, title).toBe(true);
+                        if (title === "Choose the prefix" && !tab) expect(note().hidden, title).toBe(false);
                     }
                     $("partPicker").close();
                 }
@@ -291,6 +291,56 @@ describe("page flows", () => {
         expect($("partPicker").open).toBe(true);
         expect($("partPickerTabs").hidden).toBe(true);
         expect(document.querySelectorAll(".part-picker-option").length).toBeGreaterThan(0);
+    });
+
+    describe("on the prefix of a halfling first name", () => {
+        const shown = () => [...document.querySelectorAll(".part-picker-text")].map((text) => text.textContent);
+        const grayed = () =>
+            [...document.querySelectorAll('.part-picker-option[aria-disabled="true"] .part-picker-text')].map(
+                (text) => text.textContent
+            );
+        const toggleSuffixLock = () => document.querySelector('[data-key="g1"] .name-part-lock').click();
+        const listPrefixes = () => {
+            $("partPicker").close();
+            textButton("g0").click();
+            return shown();
+        };
+        beforeEach(() => {
+            $("pickerSpecies").value = "halfling";
+            $("pickerSpecies").dispatchEvent(new Event("change"));
+            for (let i = 0; i < 80 && !(textButton("g1") && !textButton("g2")); i++) roll();
+        });
+
+        it("lists every one, graying out what the suffix does not fit once it is locked", () => {
+            const all = listPrefixes();
+            expect(grayed()).toEqual([]);
+            toggleSuffixLock();
+            expect(listPrefixes()).toEqual(all);
+            expect(grayed().length).toBeGreaterThan(0);
+        });
+
+        it("redraws a free suffix, and keeps the other names, for a prefix it does not fit", () => {
+            const suffix = textOf("g1");
+            const otherNames = $("nameText").textContent.split(" ").slice(1);
+            toggleSuffixLock();
+            listPrefixes();
+            const [firstGrayed] = grayed();
+            toggleSuffixLock();
+            const misfit = listPrefixes().indexOf(firstGrayed);
+            const chosen = shown()[misfit];
+            document.querySelectorAll(".part-picker-option")[misfit].click();
+            expect(textOf("g0").toLowerCase()).toBe(chosen.toLowerCase());
+            expect(textOf("g1")).not.toBe(suffix);
+            expect($("nameText").textContent.split(" ").slice(1)).toEqual(otherNames);
+            expect(sent("component_selected")).toHaveLength(1);
+            expect(sent("part_kind_changed")).toEqual([]);
+        });
+    });
+
+    it("offers no Published tab on the second part of a constructed surname", () => {
+        for (let i = 0; i < 80 && !textButton("n1"); i++) roll();
+        textButton("n1").click();
+        expect($("partPickerTabs").hidden).toBe(true);
     });
 
     it("keeps a name saved in another tab when saving, and shows the other tab's changes as they happen", () => {
@@ -805,6 +855,12 @@ describe("dwarves", () => {
         const plain = $("nameText").textContent;
 
         steps()[0].click();
+        const wordOf = (part) => part.closest(".name-word").textContent;
+        const nickname = document.querySelector('[data-key="nickname"], [data-key="k0"]');
+        expect(wordOf(nickname)).toMatch(/^“[^“”]+”$/);
+        expect($("nameText").textContent).toContain(wordOf(nickname));
+        expect(wordOf(clanPart())).not.toMatch(/[“”]/);
+        expect(nickname.querySelector(".name-part-text").getAttribute("aria-label")).not.toMatch(/[“”]/);
         expect(labels()).toEqual(["Remove the nickname"]);
         expect(steps()[0].nextElementSibling).toBe(clanPart());
         expect(document.activeElement).toBe(steps()[0]);
@@ -815,6 +871,7 @@ describe("dwarves", () => {
         steps()[1].click();
         expect(labels()).toEqual(["Remove the epithet"]);
         expect(textOf("nickname")).toMatch(/^(the|of) /);
+        expect($("nameText").textContent).not.toMatch(/[“”]/);
         expect(lastWord().contains(steps()[0])).toBe(true);
         expect(document.activeElement).toBe(steps()[0]);
         expect(sent("name_structure_changed").map((e) => e.structure_control)).toEqual([
@@ -937,21 +994,11 @@ describe("Wild Magic where every name is already built (dragonborn of Bahamut)",
         expect($("settingsNote").textContent).not.toContain("Turn on");
     });
 
-    it("is off for unisex goliaths only, whose names it adds nothing to", () => {
+    it("is offered for unisex goliaths, whose nicknames it adds words to", () => {
         choose("pickerSpecies", "goliath");
         expect($("pickerSex").value).toBe("unisex");
-        expect(toggle().getAttribute("aria-disabled")).toBe("true");
-        expect($("settingsNote").textContent).toBe(
-            "Unisex goliath names already include every published birth name, so Wild Magic has no additional names to offer."
-        );
-        choose("pickerSex", "feminine");
         expect(toggle().hasAttribute("aria-disabled")).toBe(false);
         expect($("settingsNote").hidden).toBe(true);
-        toggle().click();
-        choose("pickerSex", "unisex");
-        expect(toggle().getAttribute("aria-pressed")).toBe("false");
-        choose("pickerSex", "masculine");
-        expect(toggle().getAttribute("aria-pressed")).toBe("true");
     });
 
     it("counts rolls there as standard even with Wild Magic saved on", () => {

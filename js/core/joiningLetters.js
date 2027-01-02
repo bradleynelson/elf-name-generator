@@ -1,8 +1,8 @@
 // Rolls and picker edits must both join through here, or an edit could make a name no roll would.
-import { isStructurePart, joiningLetter, KIND } from "./nameParts.js?v=4.12.3";
-import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.12.3";
-import { selectRandom } from "./random.js?v=4.12.3";
-import { joinsCleanly } from "./splitComponents.js?v=4.12.3";
+import { isStructurePart, joiningLetter, KIND } from "./nameParts.js?v=4.13.0";
+import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.13.0";
+import { selectRandom } from "./random.js?v=4.13.0";
+import { joinsCleanly } from "./splitComponents.js?v=4.13.0";
 
 /**
  * @typedef {Object} JoinRules
@@ -114,7 +114,7 @@ export function generateComponentChange(parts, key, choice, rules, spell) {
 
 /**
  * generateComponentChange, spelled as an edit: within the lineage's limits, every length kept.
- * @param {import("./spelling.js?v=4.12.3").SpellingRules} spelling
+ * @param {import("./spelling.js?v=4.13.0").SpellingRules} spelling
  * @returns {Object[] | null}
  */
 export function generateEditedName(parts, key, choice, rules, spelling) {

@@ -1,14 +1,13 @@
-import { generateWithRetries, selectRandom } from "./random.js?v=4.12.3";
-import { createPublishedLookup, getPartOptions, isSmallPool, LockedNameRolls } from "./nameRolls.js?v=4.12.3";
-import { SEX_BY_STYLE } from "./species.js?v=4.12.3";
+import { generateWithRetries, selectRandom } from "./random.js?v=4.13.0";
+import { createPublishedLookup, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.13.0";
 import {
     generateWithPart,
     getKindTabs,
     getAvailableControls,
     NAME_STRUCTURE_CONTROL,
     PART_KIND
-} from "./nameEditing.js?v=4.12.3";
-import { formatSectionText, isStructurePart, KIND, publishedNamePart, structurePart } from "./nameParts.js?v=4.12.3";
+} from "./nameEditing.js?v=4.13.0";
+import { formatSectionText, isStructurePart, joinSections, KIND, publishedNamePart } from "./nameParts.js?v=4.13.0";
 
 // Chosen: half of each name's rolls build it, as for every other species' first names
 const BUILT_SHARE = 0.5;
@@ -32,11 +31,6 @@ export class SectionedNames {
         this.findPublished = createPublishedLookup(given);
         this.rolls = new LockedNameRolls({ has: (key) => sections.some((section) => section.hasKey(key)) }, kind);
         this.optional = sections.find((section) => section.optional);
-    }
-
-    hasSmallPool(style) {
-        const [firstName] = this.sections;
-        return !firstName.mayBuild() && isSmallPool(firstName.pools.getNames(SEX_BY_STYLE[style]));
     }
 
     generate({ style, expanded = false, reshape = false, locks = {}, random = Math.random } = {}) {
@@ -64,15 +58,18 @@ export class SectionedNames {
 
     getPartTabs(result, key, locked = new Set(), { expanded = false } = {}) {
         const section = this._sectionOf(key);
-        if (!section) return [];
         const own = () => this.optionsFor(result, key, { expanded });
         return section.getTabs(result, key, locked, { expanded, own });
     }
 
-    generateKindChange(result, key, choice, { expanded, random = Math.random } = {}) {
+    generateKindChange(result, key, choice, { expanded, random = Math.random, locked = new Set() } = {}) {
         return this._changeSection(result, this._sectionOf(key), (section) =>
-            section.generateOfKind(result.sex, choice, { expanded, random })
+            section.generateKindChange(result, choice, { expanded, random, locked })
         );
+    }
+
+    getOpenChoices(result, key, options) {
+        return this._sectionOf(key).getOpenChoices(result, key, options);
     }
 
     getStructureControls(result, locked = new Set(), options = {}) {
@@ -104,7 +101,8 @@ export class SectionedNames {
     _optionalKindIn = (result) => this.optional.kindOf(this.optional.partsOf(result));
 
     _candidatesFor(result, key, options) {
-        return this._sectionOf(key)?.getCandidates(result, key, options) ?? [];
+        const own = this.sections.filter((section) => section.hasKey(key));
+        return own.flatMap((section) => section.getCandidates(result, key, options));
     }
 
     _sectionOf = (key) => this.sections.find((section) => section.hasKey(key));
@@ -124,23 +122,17 @@ export class SectionedNames {
             const { shapeField } = this.sections[index].place;
             if (shapeField && isBuilt(own)) shapes[shapeField] = shapeOf(own);
         });
-        const parts = [];
         const goesLast = (own, index) => this.sections[index].kindOf(own)?.control === OPTIONAL_PART;
-        const inOrder = [
+        const { name, parts } = joinSections([
             ...sections.filter((own, index) => !goesLast(own, index)),
             ...sections.filter(goesLast)
-        ].filter((own) => own.length);
-        for (const own of inOrder) {
-            if (parts.length) parts.push(structurePart(" ", parts.length));
-            parts.push(...own);
-        }
-        const texts = inOrder.map(formatSectionText);
+        ]);
         return {
-            name: texts.join(" "),
+            name,
             sex,
             subrace: this.lineage,
             ...shapes,
-            ...(isBuilt(sections[0]) ? this.findPublished(texts[0]) : {}),
+            ...(isBuilt(sections[0]) ? this.findPublished(formatSectionText(sections[0])) : {}),
             parts
         };
     }
@@ -162,13 +154,17 @@ const shapeOf = (parts) => parts.filter((part) => part.kind !== KIND.JOINT).map(
  *   changed part's key
  * @property {function(string, { expanded: boolean }): Part[]} getOpenings - the first components a name of that sex can
  *   start with
+ * @property {function(Part[], string, { sex: string, locked: Set<string> }): Part[]} [getOpenChoices] - as a
+ *   NameGenerator's; only a builder of names with more than two components needs it
+ * @property {function(Part[], string, Part, { sex: string, locked: Set<string>, random: function(): number }):
+ *   (Part[]|null)} [generateFrom] - goes with getOpenChoices: the parts with one of them at that key
  */
 
 /**
  * What an optional name can be, each with its own + and - (a nickname, or an epithet at the end).
  * @typedef {Object} OptionalKind
  * @property {string} control - its NAME_STRUCTURE_CONTROL, which also says where it goes in the name
- * @property {import("./nameEditing.js?v=4.12.3").StructureWords} words
+ * @property {import("./nameEditing.js?v=4.13.0").StructureWords} words
  * @property {string} role
  * @property {function(string): boolean} fits - whether a name that starts with this text is of this kind
  */
@@ -191,7 +187,7 @@ export class NameSection {
     }
 
     /** Whether a roll may build this name, with Wild Magic on or off. */
-    mayBuild = (expanded = false) => Boolean(this.builder) && (expanded || !this.builder.needsWildMagic);
+    mayBuild = (expanded) => Boolean(this.builder) && (expanded || !this.builder.needsWildMagic);
 
     /** The kind of an optional name's parts; undefined for a name without one, or a section everyone has. */
     kindOf = ([first]) => first && this.optional?.kinds.find((kind) => kind.fits(first.text));
@@ -221,10 +217,27 @@ export class NameSection {
     generateChange = (parts, key, choice, sex) =>
         key === this.place.key ? [choice] : this.builder.generateChange(parts, key, choice, sex);
 
-    generateOfKind(sex, choice, { expanded, random }) {
+    generateKindChange(result, choice, { expanded, random, locked }) {
+        const parts = this.partsOf(result);
+        const { sex } = result;
+        if (!isBuilt(parts)) return this.generateOfKind(sex, choice, { expanded, random });
+        if (this._isBuilderKey(choice.key) && this.builder.generateFrom)
+            return this.builder.generateFrom(parts, choice.key, choice, { sex, locked, random });
+        return this.generateOfKind(sex, choice, { expanded, random, count: shapeOf(parts).length });
+    }
+
+    generateOfKind(sex, choice, { expanded, random, count }) {
         if (choice.key === this.place.key) return [choice];
         const locks = { [choice.key]: choice };
-        return generateWithRetries(() => this.builder.generate({ sex, locks, expanded, random }));
+        return generateWithRetries(() => this.builder.generate({ sex, locks, expanded, count, random }));
+    }
+
+    getOpenChoices(result, key, { expanded, locked }) {
+        const { sex } = result;
+        const choices = this.builder.getOpenChoices
+            ? this.builder.getOpenChoices(this.partsOf(result), key, { sex, locked })
+            : this.builder.getOpenings(sex, { expanded });
+        return this._sameKind(result, choices);
     }
 
     getCandidates(result, key, options) {

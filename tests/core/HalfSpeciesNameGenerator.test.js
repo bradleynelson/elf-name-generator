@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { sample, seededRandom } from "../helpers/random.js";
-import { expectKeepsPart, expectSwapsOnly, familyOf, givenOf, isBuilt, textIn, textsOf } from "../helpers/sections.js";
+import {
+    expectKeepsPart,
+    expectRefusalsToNameTheKind,
+    expectSwapsOnly,
+    familyOf,
+    givenOf,
+    isBuilt,
+    textIn,
+    textsOf
+} from "../helpers/sections.js";
 import {
     expectFirstNames,
     expectUnstatedNeedWildMagic,
@@ -17,9 +26,19 @@ const STYLES = ["feminine", "masculine"];
 const generatorFor = createGeneratorFor(readSpeciesData());
 
 describe.each([
-    { lineage: "half-elf", surnames: { share: 2 / 3, words: "two names in three" }, maxLetters: 12 },
-    { lineage: "half-orc", surnames: { share: 1 / 4, words: "one name in four" }, maxLetters: 11 }
-])("$lineage names", ({ lineage, surnames, maxLetters }) => {
+    {
+        lineage: "half-elf",
+        kind: { names: "Half-elf names", what: "a half-elf name" },
+        surnames: { share: 2 / 3, words: "two names in three" },
+        maxLetters: 12
+    },
+    {
+        lineage: "half-orc",
+        kind: { names: "Half-orc names", what: "a half-orc name" },
+        surnames: { share: 1 / 4, words: "one name in four" },
+        maxLetters: 11
+    }
+])("$lineage names", ({ lineage, kind, surnames, maxLetters }) => {
     const { names, words } = readLineageData(lineage);
     const generator = () => generatorFor(lineage);
     const sampleOf = (options, size = SAMPLE) => sample(generator(), size, options);
@@ -45,6 +64,16 @@ describe.each([
                 const texts = [...givenOf(result), ...familyOf(result)].map((p) => p.text);
                 expect(result.name).toBe(texts.join(" "));
             }
+        });
+
+        it("leaves the surname out on a draw of exactly its share, as shares count the draws below them", () => {
+            const atShare = (share) => generator().generate({ style: "feminine", random: () => share });
+            expect(hasFamily(atShare(surnames.share))).toBe(false);
+            expect(hasFamily(atShare(surnames.share - 0.001))).toBe(true);
+        });
+
+        it("says what it cannot do in the species' terms", () => {
+            expectRefusalsToNameTheKind(generator(), "feminine", kind);
         });
 
         it("shows the sources of every part", () => {
@@ -77,6 +106,21 @@ describe.each([
             }
         });
 
+        it("takes a published name on a draw of exactly the share built", () => {
+            const { parts } = generator().generate({ style: "feminine", expanded: true, random: () => 0.5 });
+            expect(parts[0].method).toBe(METHOD.PUBLISHED);
+        });
+
+        it("lists in the picker's own tab what the plain list offers, names of no stated sex included", () => {
+            const [published] = sampleOf({ style: "feminine" }, 1);
+            const wildMagic = { expanded: true };
+            const own = generator()
+                .getPartTabs(published, "given", new Set(), wildMagic)
+                .find((tab) => tab.isCurrent);
+            expect(own.options).toEqual(generator().optionsFor(published, "given", wildMagic));
+            expect(own.options.some((option) => option.needsWildMagic)).toBe(true);
+        });
+
         it("joins the opening of a published first name to the ending of one used for the same sex, no longer than a published one", () => {
             const sexesOf = new Map(names.filter((n) => n.type === "given").map((n) => [n.text, n.sex]));
             for (const result of rolls.filter((r) => isBuilt(givenOf(r)))) {
@@ -98,6 +142,17 @@ describe.each([
             for (const [first, second] of rolls.map(familyOf).filter(isBuilt)) {
                 expect(firsts.get(first.text)).toEqual(expect.arrayContaining(first.from));
                 expect(seconds.get(second.text)).toEqual(expect.arrayContaining(second.from));
+            }
+        });
+
+        it("keeps the surname's keys, roles and shape that saved names use", () => {
+            const built = rolls.filter((r) => isBuilt(familyOf(r)));
+            for (const result of built) {
+                expect(familyOf(result).map(({ key, role }) => [key, role])).toEqual([
+                    ["n0", "surname prefix"],
+                    ["n1", "surname suffix"]
+                ]);
+                expect(result.familyShape).toEqual(["prefix", "suffix"]);
             }
         });
 
@@ -148,6 +203,18 @@ describe.each([
                 removeLabel: "Remove the surname"
             });
             expect(generator().generateStructureChange(named, "optional").name).toBe(single.name);
+        });
+
+        it("adds only a published surname unless Wild Magic is on", () => {
+            const random = seededRandom(4);
+            const methodsWith = (options) =>
+                new Set(
+                    Array.from({ length: 30 }, () =>
+                        generator().generateStructureChange(single, "optional", { random, ...options })
+                    ).flatMap((named) => familyOf(named).map((part) => part.method))
+                );
+            expect(methodsWith({})).toEqual(new Set([METHOD.PUBLISHED]));
+            expect(methodsWith({ expanded: true })).toContain(METHOD.SPLIT);
         });
 
         it("never removes a locked surname", () => {

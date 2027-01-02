@@ -1,14 +1,16 @@
 // Fill in what older versions left out, or kept differently, only here.
 import {
     groupWords,
+    isNickname,
     isStructurePart,
+    joinSections,
     KIND,
     METHOD,
     PHRASE_WORD_ROLE,
     phraseWordKey,
     SECTION
-} from "./core/nameParts.js?v=4.12.3";
-import { getLineage, SEX } from "./core/species.js?v=4.12.3";
+} from "./core/nameParts.js?v=4.13.0";
+import { getLineage, SEX } from "./core/species.js?v=4.13.0";
 
 export const isText = (value) => typeof value === "string" && value !== "";
 
@@ -74,11 +76,11 @@ export function validateResult(result) {
             result.parts.every((part) => isText(part?.key) && isText(part.role) && typeof part.text === "string");
         if (!isUsable) return null;
         const placed = result.parts.every((part) => part.section && part.kind) ? result : fillStoredResult(result);
-        const filled = {
+        const filled = withNicknameInPlace({
             ...placed,
             sex: readStoredSex(placed.sex),
             parts: withWordKeys(placed.parts.map(toWordRecords))
-        };
+        });
         const isDrawable =
             (filled.published?.sources === undefined || isCitedIn(filled.published.sources)) &&
             hasTextPronunciation(filled.published ?? {}) &&
@@ -136,6 +138,16 @@ const withWordKeys = (parts) =>
         const bringsIn = part.role === PHRASE_WORD_ROLE && next && next.kind !== KIND.JOINT && next.key !== "family";
         return bringsIn ? { ...part, key: phraseWordKey(next.key) } : part;
     });
+
+const NICKNAME_ORDER = [SECTION.GIVEN, SECTION.PHRASE, SECTION.FAMILY];
+
+// 4.12.3 and earlier wrote a nickname without quotation marks, and a halfling's after the family name.
+function withNicknameInPlace(result) {
+    const sections = NICKNAME_ORDER.map((section) =>
+        result.parts.filter((part) => part.section === section && !isStructurePart(part))
+    );
+    return isNickname(sections[1]) ? { ...result, ...joinSections(sections) } : result;
+}
 
 // The books these tables are from are all for no particular world.
 const neutralBook = (title) => ({ title, authority: "official", setting: "neutral" });

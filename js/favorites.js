@@ -1,7 +1,7 @@
 // Don't change the saved-names key or record shape: they're the previous site's, so older names (including other races)
 // still show.
-import { getLineage } from "./core/species.js?v=4.12.3";
-import { isFromNewerVersion, isText, validateResult } from "./storedResults.js?v=4.12.3";
+import { getLineage } from "./core/species.js?v=4.13.0";
+import { isFromNewerVersion, isText, validateResult } from "./storedResults.js?v=4.13.0";
 
 const STORAGE_KEY = "faerunNameFavorites";
 const HISTORY_KEY = "faerunNameHistory";
@@ -67,13 +67,16 @@ export function saveHistory(history) {
  * (getSavedNameState), and an older result is filled in when read.
  */
 export function loadFavorites() {
-    return loadList(STORAGE_KEY)
+    return readFavorites(loadList(STORAGE_KEY));
+}
+
+const readFavorites = (records) =>
+    records
         .filter((record) => isText(record?.name))
         .map((record) => {
             const result = validateResult(record.result);
-            return result && result !== record.result ? { ...record, result } : record;
+            return result ? { ...record, name: result.name, result } : record;
         });
-}
 
 /**
  * What can be done with a saved name here: show it again, or only list it (saved as text by an older site, saved by a
@@ -126,10 +129,18 @@ const withoutNames = (records, taken) => {
  */
 export function addSavedData({ favorites, history, settings }) {
     const kept = loadFavorites();
-    const added = withoutNames(favorites, kept).slice(0, MAX_FAVORITES);
+    const added = withoutNames(readFavorites(favorites), kept).slice(0, MAX_FAVORITES);
     save([...added, ...kept]);
     const past = loadHistory();
-    saveHistory([...past, ...withoutNames(history, past)].slice(0, MAX_HISTORY));
+    saveHistory(
+        [
+            ...past,
+            ...withoutNames(
+                history.map((result) => validateResult(result) ?? result),
+                past
+            )
+        ].slice(0, MAX_HISTORY)
+    );
     for (const name of MOVED_SETTINGS) {
         if (name in settings && loadSetting(name, null) === null) saveSetting(name, settings[name]);
     }

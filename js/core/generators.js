@@ -1,28 +1,28 @@
 // Only this file knows which generator serves which lineage. Never let generators import each other.
-import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.12.3";
-import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.12.3";
-import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.12.3";
-import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.12.3";
-import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.12.3";
-import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.12.3";
-import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.12.3";
-import { GnomeNameGenerator } from "./GnomeNameGenerator.js?v=4.12.3";
-import { GNOME_LINEAGE_RULES } from "./gnomeLineages.js?v=4.12.3";
-import { GoliathNameGenerator } from "./GoliathNameGenerator.js?v=4.12.3";
-import { GOLIATH_LINEAGE_RULES } from "./goliathLineages.js?v=4.12.3";
-import { HalfSpeciesNameGenerator } from "./HalfSpeciesNameGenerator.js?v=4.12.3";
-import { HALF_ELF_LINEAGE_RULES } from "./halfElfLineages.js?v=4.12.3";
-import { HALF_ORC_LINEAGE_RULES } from "./halfOrcLineages.js?v=4.12.3";
-import { HalflingNameGenerator } from "./HalflingNameGenerator.js?v=4.12.3";
-import { HALFLING_LINEAGE_RULES } from "./halflingLineages.js?v=4.12.3";
-import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.12.3";
-import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.12.3";
-import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.12.3";
-import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.12.3";
-import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.12.3";
-import { NAME_TYPE, TABLE_TYPE } from "./speciesData.js?v=4.12.3";
-import { TieflingNameGenerator } from "./TieflingNameGenerator.js?v=4.12.3";
-import { TIEFLING_LINEAGE_RULES } from "./tieflingLineages.js?v=4.12.3";
+import { BahamutNameGenerator } from "./BahamutNameGenerator.js?v=4.13.0";
+import { DragonbornNameGenerator } from "./DragonbornNameGenerator.js?v=4.13.0";
+import { DRAGONBORN_LINEAGE_RULES } from "./dragonbornLineages.js?v=4.13.0";
+import { DwarfNameGenerator } from "./DwarfNameGenerator.js?v=4.13.0";
+import { DWARF_LINEAGE_RULES } from "./dwarfLineages.js?v=4.13.0";
+import { ElfNameGenerator } from "./ElfNameGenerator.js?v=4.13.0";
+import { ELF_LINEAGE_RULES } from "./elfLineages.js?v=4.13.0";
+import { GnomeNameGenerator } from "./GnomeNameGenerator.js?v=4.13.0";
+import { GNOME_LINEAGE_RULES } from "./gnomeLineages.js?v=4.13.0";
+import { GoliathNameGenerator } from "./GoliathNameGenerator.js?v=4.13.0";
+import { GOLIATH_LINEAGE_RULES } from "./goliathLineages.js?v=4.13.0";
+import { HalfSpeciesNameGenerator } from "./HalfSpeciesNameGenerator.js?v=4.13.0";
+import { HALF_ELF_LINEAGE_RULES } from "./halfElfLineages.js?v=4.13.0";
+import { HALF_ORC_LINEAGE_RULES } from "./halfOrcLineages.js?v=4.13.0";
+import { HalflingNameGenerator } from "./HalflingNameGenerator.js?v=4.13.0";
+import { HALFLING_LINEAGE_RULES } from "./halflingLineages.js?v=4.13.0";
+import { HumanNameGenerator } from "./HumanNameGenerator.js?v=4.13.0";
+import { HUMAN_LINEAGE_RULES } from "./humanLineages.js?v=4.13.0";
+import { OrcNameGenerator } from "./OrcNameGenerator.js?v=4.13.0";
+import { ORC_LINEAGE_RULES } from "./orcLineages.js?v=4.13.0";
+import { DROW, DWARF_LINEAGES, ELF_SUBRACES } from "./species.js?v=4.13.0";
+import { NAME_TYPE, TABLE_TYPE } from "./speciesData.js?v=4.13.0";
+import { TieflingNameGenerator } from "./TieflingNameGenerator.js?v=4.13.0";
+import { TIEFLING_LINEAGE_RULES } from "./tieflingLineages.js?v=4.13.0";
 
 /**
  * What every lineage's generator offers the app. A part, structure or surname change keeps every other part in its
@@ -41,9 +41,12 @@ import { TIEFLING_LINEAGE_RULES } from "./tieflingLineages.js?v=4.12.3";
  * @property {function(NameResult, string, Object): (NameResult|null)} generateStructureChange
  * @property {function(NameResult, string, Set<string>, Object): PartTab[]} [getPartTabs] - a part's kinds as the
  *   picker's tabs, in order; empty when the part has one kind. Only generators with a part of several kinds have it
- *   and `generateKindChange`
- * @property {function(NameResult, string, Part, Object): (NameResult|null)} [generateKindChange] - the part changed
- *   to a choice from another of its tabs; every other part is kept
+ * @property {function(NameResult, string, { expanded?: boolean, locked: Set<string> }): Part[]} getOpenChoices - for a
+ *   component with others after it: all that work with the ones before it, whatever follows now. `locked`: the keys of
+ *   the later components to keep
+ * @property {function(NameResult, string, Part, Object): (NameResult|null)} generateKindChange - the part changed to a
+ *   choice from another of its tabs, or to one of getOpenChoices, with what follows drawn to fit (but for `locked`, as
+ *   there); every other section is kept
  */
 
 /**

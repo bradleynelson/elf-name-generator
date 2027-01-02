@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { BahamutNameGenerator } from "../../js/core/BahamutNameGenerator.js";
 import { DRAGONBORN_LINEAGE_RULES } from "../../js/core/dragonbornLineages.js";
 import { createGeneratorFor } from "../../js/core/generators.js";
@@ -231,6 +231,53 @@ describe("a small made-up word list", () => {
         );
         const random = seededRandom(6);
         for (let i = 0; i < 20; i++) expect(hasUx(noUx.generate({ style: "unisex", random }))).toBe(false);
+    });
+
+    describe("changing the first of two joined words", () => {
+        // "ass" cannot take "sar": a letter would come three times in a row
+        const words = ["ass", "sar", "vyth"].map((text) => listWord(text, `meaning of ${text}`));
+        const joining = new BahamutNameGenerator(
+            { names: [], tables: [], words: [...words, listWord("ux", "platinum")] },
+            DRAGONBORN_LINEAGE_RULES[BAHAMUT]
+        );
+        const random = seededRandom(3);
+        const at = 0;
+        let named, first, second, ass;
+        // here, not as the file loads, so that a fault fails these tests and not the whole file
+        beforeAll(() => {
+            named = Array.from({ length: 2000 }, () => joining.generate({ style: "unisex", random })).find(
+                ({ name }) => name === "Vythsar ux Sarvyth"
+            );
+            [first, second] = named.parts;
+            ass = { ...first, text: "ass" };
+        });
+        const textsWith = (locked) =>
+            joining.getOpenChoices(named, first.key, { locked: new Set(locked) }).map((p) => p.text.toLowerCase());
+
+        it("offers what some word can follow, or only what the locked word can", () => {
+            expect(textsWith([])).toEqual(["ass", "sar", "vyth"]);
+            expect(textsWith([second.key])).toEqual(["sar", "vyth"]);
+        });
+
+        it("draws another second word that fits, and keeps every other part", () => {
+            const changed = Array.from({ length: 30 }, () =>
+                joining.generateKindChange(named, first.key, ass, { random })
+            );
+            const textsIn = ({ parts }) => parts.map((p) => p.text);
+            for (const result of changed) {
+                expect(textsIn(result).toSpliced(at, 2)).toEqual(textsIn(named).toSpliced(at, 2));
+                expect(result.parts[at].text).toBe("ass");
+            }
+            expect(new Set(changed.map(({ parts }) => parts[at + 1].text))).toEqual(new Set(["ass", "vyth"]));
+        });
+
+        it("keeps a locked second word", () => {
+            const locked = new Set([second.key]);
+            const changeTo = (text) =>
+                joining.generateKindChange(named, first.key, { ...first, text }, { random, locked });
+            for (let i = 0; i < 10; i++) expect(changeTo("sar").parts[at + 1].text).toBe("sar");
+            expect(changeTo("ass")).toBeNull();
+        });
     });
 
     it("joins two words into one name word, each part keeping its own meaning", () => {

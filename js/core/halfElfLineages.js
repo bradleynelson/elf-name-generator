@@ -1,6 +1,6 @@
 // Half-elves have one lineage. Keep its rules here as data anyway, as every other species does.
 
-/** @type {Object<string, import("./HalfSpeciesNameGenerator.js?v=4.12.3").HalfSpeciesLineageRules>} */
+/** @type {Object<string, import("./HalfSpeciesNameGenerator.js?v=4.13.0").HalfSpeciesLineageRules>} */
 export const HALF_ELF_LINEAGE_RULES = {
     "half-elf": {
         lineage: "half-elf",

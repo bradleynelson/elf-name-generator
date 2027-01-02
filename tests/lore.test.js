@@ -5,16 +5,7 @@ import { HUMAN_LINEAGE_RULES } from "../js/core/humanLineages.js";
 import { GNOME_LINEAGE_RULES } from "../js/core/gnomeLineages.js";
 import { GOLIATH_LINEAGE_RULES } from "../js/core/goliathLineages.js";
 import { HALFLING_LINEAGE_RULES } from "../js/core/halflingLineages.js";
-import {
-    getLineage,
-    getLoreId,
-    getSpeciesName,
-    getStylesFor,
-    getWildMagicOff,
-    SEX,
-    SPECIES,
-    SUBRACES
-} from "../js/core/species.js";
+import { getLineage, getLoreId, getSpeciesName, getStylesFor, SPECIES, SUBRACES } from "../js/core/species.js";
 import { getSavedNameState, SAVED_NAME } from "../js/favorites.js";
 import { renderSources } from "../js/sourcesPanel.js";
 import { wireLore } from "../js/lore.js";
@@ -101,12 +92,7 @@ describe("the page's lore section", () => {
         it("says Wild Magic is unavailable for the lineages that switch it off", () => {
             expect(SUBRACES.filter((lineage) => getLineage(lineage).wildMagicOff)).toEqual(["bahamut", "virtue"]);
             expect(topic("Wild Magic Mode")).toMatch(/unavailable for the Dragonborn of Bahamut, .* virtue names/);
-            expect(SUBRACES.filter((lineage) => getWildMagicOff(lineage, SEX.UNISEX))).toEqual([
-                "bahamut",
-                "goliath",
-                "virtue"
-            ]);
-            expect(topic("Wild Magic Mode")).toContain("unisex goliath names");
+            expect(topic("Wild Magic Mode")).not.toContain("goliath");
         });
 
         it("explains matches with published characters for every name, not only with Wild Magic", () => {
@@ -166,6 +152,20 @@ describe("the page's lore section", () => {
             expect(text).not.toMatch(/With Wild Magic Mode on, (first names|nicknames|all three)/);
         }
     );
+
+    it.each(["halfling", "gnome", "goliath"])(
+        "says that Wild Magic pairs words of published %s nicknames",
+        (species) => {
+            const text = $(getLoreId(species)).textContent.replace(/\s+/g, " ");
+            expect(text).toMatch(/Wild Magic Mode can also construct (them|nicknames) using words found in published/);
+        }
+    );
+
+    it("says where a halfling's nickname and epithet go", () => {
+        const text = $(getLoreId("halfling")).textContent.replace(/\s+/g, " ");
+        expect(text).toContain("Corkitron “High Roll” Allinamuck");
+        expect(text).toContain("such as “the Bold,” follow the family name");
+    });
 
     it("says where the sources of goliath names disagree on length, and the lengths built names take", () => {
         const text = $(getLoreId("goliath")).textContent.replace(/\s+/g, " ");

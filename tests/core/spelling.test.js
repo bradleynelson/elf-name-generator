@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     countSyllables,
+    hasRoomFor,
     hasTripleLetter,
     keepsEveryLength,
     keepsLengthOnRoll,
@@ -69,6 +70,27 @@ describe("validateSpelling", () => {
     it("holds a word to no limit the rules leave out", () => {
         expect(validateSpelling("a", {})).toBe(true);
         expect(validateSpelling("arararararararar", {})).toBe(true);
+    });
+});
+
+describe("hasRoomFor", () => {
+    const upToEight = { maxLetters: 8 };
+
+    it("counts every letter of what is left, up to the longest word allowed", () => {
+        expect(hasRoomFor("dor", ["denor"], upToEight)).toBe(true);
+        expect(hasRoomFor("dora", ["denor"], upToEight)).toBe(false);
+        expect(hasRoomFor("do", ["in", "denor"], upToEight)).toBe(false);
+    });
+
+    it("counts one letter for a component not chosen yet", () => {
+        expect(hasRoomFor("do", [undefined, "denor"], upToEight)).toBe(true);
+        expect(hasRoomFor("dor", [undefined, "denor"], upToEight)).toBe(false);
+    });
+
+    it("has room for anything without a limit, and starts from no letters before the first word", () => {
+        expect(hasRoomFor("dora", ["denor"], {})).toBe(true);
+        expect(hasRoomFor(undefined, ["denordor"], upToEight)).toBe(true);
+        expect(hasRoomFor(undefined, ["denordora"], upToEight)).toBe(false);
     });
 });
 

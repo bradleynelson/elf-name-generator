@@ -1,6 +1,6 @@
 // Rows must arrive in saved order (oldest first), each with its stored record.
-import { capitalize } from "./nameParts.js?v=4.12.3";
-import { SPECIES, getSpeciesName } from "./species.js?v=4.12.3";
+import { capitalize } from "./nameParts.js?v=4.13.0";
+import { SPECIES, getSpeciesName } from "./species.js?v=4.13.0";
 
 /** Keep these values stable: the chosen one is stored. */
 export const SAVED_SORT = Object.freeze({

@@ -86,7 +86,8 @@ first two are always there; the nickname, which goes before the clan name (_Race
 in ten or an epithet such as "the Unlucky" goes last instead. Each has its own + and - button, and a name has one or the
 other. Half of first names are built from the name table of _Races of Stone_: one to three components, each with its
 meaning, often joined by an "a" or "e", with the endings the book gives. Half of nicknames are built from that book's
-table. With Wild Magic on, clan names can pair words from published English ones, which no source gives as a rule.
+table. With Wild Magic on, clan names and nicknames can pair words from published English ones, which no source gives as a
+rule. A nickname is written in curly quotes, an epithet without them.
 Svirfneblin have their own names, clans and first-name table (_Dragon_ #281), which has a female and a male form of each
 component, and rarely a nickname. No reviewed source names rock and forest gnomes differently, so they share one
 lineage, surface.
@@ -95,7 +96,8 @@ lineage, surface.
 _Races of Stone_, 3.5e), so none can be left out. Unisex draws every published birth name, since _Volo's_ says they are
 rarely linked to gender. Half of each of the three are built from the tables of _Races of Stone_, within the lengths the
 newer _Volo's_ gives: birth names of two or three syllables, and clan names of five to seven that end in a vowel.
-Published names of other lengths are kept.
+Published names of other lengths are kept. A nickname is written in curly quotes, and with Wild Magic on it can pair
+words from published ones.
 
 **Half-elves.** A half-elf's first name and surname are both names published for half-elves, each with its sources. The two
 are drawn separately, so most pairs were never one character's. About two names in three have a surname, as in the
@@ -109,11 +111,12 @@ new first names run up to 11 letters, and Blackspear and Stonefist could form Bl
 those species' generators.
 
 **Halflings.** A halfling has a given name, a family name and possibly a nickname (_Player's Handbook_, 5e), so the
-first two are always there. About one name in ten has a nickname, which the + and - buttons add or take away. Half of
+first two are always there. About one name in ten has a nickname, in curly quotes between the two, or an
+epithet such as "the Bold", which goes last; the + and - buttons add or take either away. Half of
 first and family names are built from the name table of _Races of the Wild_ (3.5e), each component with its meaning,
 often joined by an "o" or "ee"; some female names double the last consonant and add an "a". Half of nicknames are built
-from that book's table of earned names. With Wild Magic on, family names can also pair words from published English
-ones, such as Appleblossom, which no source gives as a rule. No reviewed source names lightfoot, strongheart and
+from that book's table of earned names. With Wild Magic on, family names and nicknames can also pair words from
+published English ones, such as Appleblossom, which no source gives as a rule. No reviewed source names lightfoot, strongheart and
 ghostwise halflings differently, so there are no halfling lineages.
 
 **Tieflings.** Following the published lists (_Player's Handbook_, 5e), names are single, without a family name: an

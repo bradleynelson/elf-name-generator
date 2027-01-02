@@ -1,8 +1,8 @@
 // Lineage differences go here as data, so the generator never has to ask which lineage it's building. Which records a
 // lineage gets is its rule set's `reads` in generators.js.
-import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.12.3";
-import { DROW, SEX } from "./species.js?v=4.12.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
+import { OWN_LINEAGE_WEIGHT } from "./nameRolls.js?v=4.13.0";
+import { DROW, SEX } from "./species.js?v=4.13.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.13.0";
 
 /**
  * @typedef {Object} ElfLineageRules
@@ -16,7 +16,7 @@ import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
  *   second the long one for the structure controls
  * @property {number} compoundShape - the index of the shape the compound-name control adds or removes
  * @property {Object<string, SlotRules>} slots - how a prefix and a suffix slot read the first-name table
- * @property {import("./spelling.js?v=4.12.3").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
+ * @property {import("./spelling.js?v=4.13.0").SpellingRules} spelling - its limits; `longKeep` is the roll's keep
  *   chance by sex
  * @property {boolean} [judgesWholeName] - true: a name is long when any of its words is (one keep chance per name);
  *   left out, each word is judged by its part after an apostrophe

@@ -272,7 +272,9 @@ describe("Wild Magic rejoins the words of published English clan names", () => {
 });
 
 describe("a gnome's nickname built from the printed table", () => {
-    const built = rolls[SURFACE].filter((r) => isBuilt(nicknameOf(r)));
+    const built = STYLES.flatMap((style) => sampleOf(SURFACE, { style }, 2 * SAMPLE)).filter((r) =>
+        isBuilt(nicknameOf(r))
+    );
 
     it("joins two different words of the table, keeping Man for men and Lady for women", () => {
         const [{ first }] = tableOf(SURFACE, "nickname").sets;
@@ -284,14 +286,14 @@ describe("a gnome's nickname built from the printed table", () => {
         expectManAndLadyBySex(built);
     });
 
-    it("never builds one for a svirfneblin, and offers no tabs for it", () => {
-        const named = rolls.svirfneblin.filter((r) => nicknameOf(r).length);
+    it("never builds one for a svirfneblin without Wild Magic, and offers no tabs for it", () => {
+        const named = STYLES.flatMap((style) => sampleOf("svirfneblin", { style }, 2 * SAMPLE)).filter(
+            (r) => nicknameOf(r).length
+        );
         expect(named.length).toBeGreaterThan(50);
         for (const result of named) {
             expect(isBuilt(nicknameOf(result)), result.name).toBe(false);
-            expect(generatorFor("svirfneblin").getPartTabs(result, "nickname", new Set(), { expanded: true })).toEqual(
-                []
-            );
+            expect(generatorFor("svirfneblin").getPartTabs(result, "nickname")).toEqual([]);
         }
         const change = generatorFor("svirfneblin").optionsFor(named[0], "nickname", { expanded: true });
         expect(change.length).toBeGreaterThan(1);

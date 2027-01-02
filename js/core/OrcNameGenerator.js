@@ -1,11 +1,16 @@
-import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.12.3";
-import { selectRandom, selectWeighted } from "./random.js?v=4.12.3";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.12.3";
-import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.12.3";
-import { SEX } from "./species.js?v=4.12.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
-import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.3";
-import { givenPartsOf, KIND, METHOD, publishedPart, SECTION, structurePart } from "./nameParts.js?v=4.12.3";
+import { GIVEN_KEY, FirstNames } from "./FirstNames.js?v=4.13.0";
+import { selectRandom, selectWeighted } from "./random.js?v=4.13.0";
+import {
+    getFirstNameOpenChoices,
+    getFirstNamePartTabs,
+    getPartOptions,
+    LockedNameRolls
+} from "./nameRolls.js?v=4.13.0";
+import { keepsEveryLength, keepsLengthOnRoll, validateBuiltName } from "./spelling.js?v=4.13.0";
+import { SEX } from "./species.js?v=4.13.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.13.0";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.13.0";
+import { givenPartsOf, KIND, METHOD, publishedPart, SECTION, structurePart } from "./nameParts.js?v=4.13.0";
 
 // Chosen: half of built female names are derived from a published male name, the rest join split components
 const DERIVED_SHARE = 0.5;
@@ -49,7 +54,7 @@ const STRUCTURE_CONTROLS = {
 export class OrcNameGenerator {
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./orcLineages.js?v=4.12.3").OrcLineageRules} rules */
+    /** @param {import("./orcLineages.js?v=4.13.0").OrcLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         this.firstNames = new FirstNames({ names, split, sources }, rules);
@@ -90,6 +95,8 @@ export class OrcNameGenerator {
     }
 
     optionsFor = getPartOptions;
+
+    getOpenChoices = getFirstNameOpenChoices;
 
     _firstNameTabs = getFirstNamePartTabs;
 
@@ -161,7 +168,7 @@ export class OrcNameGenerator {
             return result.parts[0].method === METHOD.DERIVED ? [...published, ...this.derived] : published;
         }
         if (SECOND_KINDS.includes(key)) return this.secondNames[result.sex][key];
-        return this.firstNames.getSlotCandidates(result, key);
+        return this.firstNames.getSlotCandidates(result, key, options);
     }
 
     _assemble({ given, second, sex }) {

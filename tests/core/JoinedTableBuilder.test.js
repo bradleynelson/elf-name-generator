@@ -7,11 +7,17 @@ import { seededRandom } from "../helpers/random.js";
 const PLACE = { ...GIVEN_SLOT, keyPrefix: "g" };
 const entries = (...texts) => texts.map((text) => ({ text, meaning: `meaning of ${text}` }));
 const FEMALE_ENDING = { texts: ["a"], share: 0.5 };
-const builderOf = ({ prefixes, suffixes = prefixes, joining = { letters: ["e", "a"] }, clusters = [] }) =>
+const builderOf = ({
+    prefixes,
+    suffixes = prefixes,
+    joining = { letters: ["e", "a"] },
+    clusters = [],
+    lengthShares = [1]
+}) =>
     new JoinedTableBuilder({ prefixes: entries(...prefixes), suffixes: entries(...suffixes), sources: [] }, PLACE, {
         joining,
         clusters: new Set(clusters),
-        lengthShares: [1]
+        lengthShares
     });
 const componentAt = (builder, index, text) =>
     builder.getCandidates([], builder.keyAt(index), { sex: "male" }).find((part) => part.text === text);
@@ -66,6 +72,32 @@ describe("drawing components", () => {
     });
 });
 
+// A share counts the draws below it, so a draw of exactly the share is the first that misses.
+describe("a draw of exactly a share", () => {
+    const rollAt = (builder, draw, options = {}) =>
+        textsOf(builder.generate({ sex: "female", locks: {}, random: () => draw, ...options }));
+
+    it("takes the next length", () => {
+        const builder = builderOf({ prefixes: ["dal"], suffixes: ["mor"], lengthShares: [0.5, 0.5] });
+        expect(rollAt(builder, 0.49)).toEqual(["dal"]);
+        expect(rollAt(builder, 0.5)).toEqual(["dal", "a", "mor"]);
+    });
+
+    it("leaves out a letter the join does not need", () => {
+        const joining = { letters: ["e"], letterShare: 0.5, beforeVowels: true };
+        const builder = builderOf({ prefixes: ["dal"], suffixes: ["or"], joining });
+        expect(rollAt(builder, 0.49, { count: 2 })).toEqual(["dal", "e", "or"]);
+        expect(rollAt(builder, 0.5, { count: 2 })).toEqual(["dal", "or"]);
+    });
+
+    it("leaves out an ending", () => {
+        const joining = { letters: [], endings: { single: { female: FEMALE_ENDING }, compound: {} } };
+        const builder = builderOf({ prefixes: ["dal"], joining });
+        expect(rollAt(builder, 0.49)).toEqual(["dala"]);
+        expect(rollAt(builder, 0.5)).toEqual(["dal"]);
+    });
+});
+
 describe("changing a component", () => {
     const builder = builderOf({
         prefixes: ["dal", "mor", "ket"],
@@ -83,6 +115,21 @@ describe("changing a component", () => {
         const named = join(builder, "dal", "ket", "mor");
         expect(change(named, 0, "ket")).toBeNull();
         expect(change(named, 0, "mor")).toBeNull();
+    });
+
+    it("may give the last component the ending of the name's sex when it has to be replaced", () => {
+        const endings = { single: {}, compound: { female: FEMALE_ENDING } };
+        const table = { prefixes: ["dal", "mor"], suffixes: ["mor", "ket"], joining: { letters: ["e"], endings } };
+        const own = builderOf(table);
+        const random = seededRandom(1);
+        const replaced = Array.from({ length: 30 }, () =>
+            own.generateFrom(join(own, "dal", "mor"), "g0", componentAt(own, 0, "mor"), {
+                sex: "female",
+                locked: new Set(),
+                random
+            })
+        );
+        expect(new Set(replaced.map((parts) => textsOf(parts).at(-1)))).toEqual(new Set(["ket", "keta"]));
     });
 
     it("offers endings only for the last component", () => {

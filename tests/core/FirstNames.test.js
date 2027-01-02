@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { FirstNames, GIVEN_KEY } from "../../js/core/FirstNames.js";
 import { createGeneratorFor } from "../../js/core/generators.js";
 import { METHOD } from "../../js/core/nameParts.js";
+import { FirstNameTable } from "../../js/core/nameTables.js";
 import { SPECIES, SUBRACES } from "../../js/core/species.js";
 import { cutPublishedNames } from "../../js/core/splitComponents.js";
-import { publishedName, readSpeciesData, stylesOf } from "../helpers/nameData.js";
+import { nameTable, publishedName, readSpeciesData, stylesOf } from "../helpers/nameData.js";
 import { fixedRandom, sample, seededRandom } from "../helpers/random.js";
 
 const names = ["Landor", "Tador"].map((text) => publishedName(text, "given", { sex: "male" }));
@@ -15,6 +16,46 @@ describe("the components offered for a slot", () => {
     it("are none for a part the name lacks or one that is not a built component", () => {
         expect(firstNames.getSlotCandidates(shown, "g0")).toEqual([]);
         expect(firstNames.getSlotCandidates(shown, "given")).toEqual([]);
+    });
+});
+
+describe("a lineage with a name table", () => {
+    const entry = (text) => ({ text, meaning: `meaning of ${text}` });
+    const table = nameTable("given", { prefixes: [entry("mo")], suffixes: [entry("ik")], sources: [] });
+    let withTable, fromTable, cut;
+    beforeAll(() => {
+        withTable = new FirstNames(
+            { names, split: cutPublishedNames(names), sources: [] },
+            { table: new FirstNameTable(table) }
+        );
+        const openings = withTable.getOpenings("male", { expanded: true });
+        fromTable = openings.find(({ text }) => text === "mo");
+        cut = openings.find(({ method }) => method === METHOD.SPLIT);
+    });
+    const endingsAfter = (opening, expanded) => {
+        const random = seededRandom(1);
+        const built = Array.from({ length: 60 }, () =>
+            withTable.generateOfKind("male", opening, { expanded, random }).at(-1)
+        );
+        return new Set(built.map(({ method }) => method === METHOD.SPLIT));
+    };
+
+    it("puts a cut ending after a table opening only with Wild Magic", () => {
+        expect(endingsAfter(fromTable, false)).toEqual(new Set([false]));
+        expect(endingsAfter(fromTable, true)).toEqual(new Set([false, true]));
+    });
+
+    it("may put a cut ending after a cut opening once Wild Magic is off, as such a name may be shown then", () => {
+        expect(endingsAfter(cut, false)).toContain(true);
+    });
+
+    it("lists cut components beside the table's only for the opening, and only with Wild Magic", () => {
+        const named = { sex: "male", parts: withTable.table.getParts({ key: "g0", slot: "prefix" }, "male") };
+        named.parts.push(...withTable.table.getParts({ key: "g1", slot: "suffix" }, "male"));
+        const textsFor = (key, options) => withTable.getSlotCandidates(named, key, options).map(({ text }) => text);
+        expect(textsFor("g0")).toEqual(["mo"]);
+        expect(textsFor("g0", { expanded: true })).toContain(cut.text);
+        expect(textsFor("g1", { expanded: true })).toEqual(["ik"]);
     });
 });
 

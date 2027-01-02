@@ -93,11 +93,24 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
     // rolls and locks stay in step with this lineage's seeds
     const options = (i, random) => ({ subrace, style: styles[i % styles.length], random });
     const isWild = (i) => i % 2 === 0;
-    // a picker test's roll, every other one with Wild Magic, and the keys of its lockable parts
+    // The picker tests read the same rolls, every other one with Wild Magic, and the same lists: an elf list takes long
+    // to build. They come from a generator of their own, in order, so they are the same whichever test asks first.
+    const pickerGen = createCheckedGeneratorFor(data)(subrace);
+    const pickerRolls = [];
     const pickerRoll = (i) => {
-        const random = seededRandom(SEED_BASE + i);
-        const start = gen.generate({ ...options(i, random), expanded: isWild(i) });
-        return { random, start, all: new Set(start.parts.filter(isLockable).map((p) => p.key)) };
+        while (pickerRolls.length <= i) {
+            const next = pickerRolls.length;
+            const random = seededRandom(SEED_BASE + next);
+            const start = pickerGen.generate({ ...options(next, random), expanded: isWild(next) });
+            const all = new Set(start.parts.filter(isLockable).map((p) => p.key));
+            pickerRolls.push({ start, all, lists: new Map() });
+        }
+        const { start, all, lists } = pickerRolls[i];
+        const offeredFor = (key) => {
+            if (!lists.has(key)) lists.set(key, pickerGen.optionsFor(start, key, { expanded: isWild(i) }));
+            return lists.get(key);
+        };
+        return { random: seededRandom(SEED_BASE + SAMPLE + i), start, all, offeredFor };
     };
 
     it("builds well-formed names from plain rolls", () => {
@@ -194,13 +207,13 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
         // the same letters with another meaning are another choice (the dwarven "rim" is King or Spear)
         const choiceOf = ({ text, meaning }) => `${text.toLowerCase()} (${meaning})`;
         for (let i = 0; i < SAMPLE / 10; i++) {
-            const { random, start, all } = pickerRoll(i);
+            const { random, start, all, offeredFor } = pickerRoll(i);
             const settings = { expanded: isWild(i), random };
             for (const key of all) {
                 const tabs = gen.getPartTabs?.(start, key, new Set(), settings) ?? [];
-                for (const list of [gen.optionsFor(start, key, settings), ...tabs.map((tab) => tab.options)]) {
-                    const choices = list.map(choiceOf);
-                    const repeated = choices.filter((choice, index) => choices.indexOf(choice) !== index);
+                for (const list of [offeredFor(key), ...tabs.map((tab) => tab.options)]) {
+                    const seen = new Set();
+                    const repeated = list.map(choiceOf).filter((choice) => seen.size === seen.add(choice).size);
                     expect(repeated, `${start.name}, ${key}`).toEqual([]);
                 }
             }
@@ -210,11 +223,11 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
     it("offers every part another roll put in the slot that a roll keeping the rest accepts, and the current one", () => {
         let checked = 0;
         for (let i = 0; i < PICKER_SAMPLE; i++) {
-            const { random, start, all } = pickerRoll(i);
+            const { random, start, all, offeredFor } = pickerRoll(i);
             const donor = gen.generate({ ...options(i, random), expanded: isWild(i) });
             for (const key of all) {
                 const current = start.parts.find((p) => p.key === key);
-                const offered = gen.optionsFor(start, key, { expanded: isWild(i) });
+                const offered = offeredFor(key);
                 const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${key}`;
                 expect(
                     offered.filter((o) => isSamePart(o, current)),
@@ -301,9 +314,9 @@ describe.each(SUBRACES)("%s generator invariants", (subrace) => {
     it("offers only parts that a roll keeping the rest accepts in the slot", () => {
         let checked = 0;
         for (let i = 0; i < PICKER_SAMPLE; i++) {
-            const { random, start, all } = pickerRoll(i);
+            const { random, start, all, offeredFor } = pickerRoll(i);
             for (const key of all) {
-                const offered = gen.optionsFor(start, key, { expanded: isWild(i) });
+                const offered = offeredFor(key);
                 const tried = Array.from({ length: OFFERED_SAMPLE }, () => selectRandom(offered, random));
                 for (const choice of new Set(tried.filter(Boolean))) {
                     const label = `${subrace} seed ${SEED_BASE + i}, ${start.name}, ${key} offered ${choice.text}`;

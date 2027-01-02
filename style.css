@@ -61,6 +61,7 @@
         --color-controls: var(--color-page);
         --color-text: #f1efe8;
         --color-text-muted: #b4b2a9;
+        --color-unavailable: #95938c;
         --color-source-official: #e6d5a8;
         --color-source-creator: #a5c4b5;
         --color-source-neutral: #b9c3ce;
@@ -223,6 +224,7 @@
             --color-raised: #efe0c1;
             --color-text: #3a2a1a;
             --color-text-muted: #6b5640;
+            --color-unavailable: #7c6953;
             --color-source-official: #6b4f00;
             --color-source-creator: #2a6d4f;
             --color-source-neutral: #47525f;
@@ -253,8 +255,6 @@
             --color-bronze: #76572d;
             --color-bronze-deep: color-mix(in srgb, var(--color-bronze) 75%, var(--color-text));
             --color-bronze-bright: var(--color-bronze);
-            /* the names in a list are bronze here, so bronze would not set the description apart */
-            --color-gloss: var(--color-text);
             --color-on-scene: #2c1507;
             --color-on-scene-bright: #4a2108;
             /* dark mode's brass, a shade lighter for the paper: no near-white highlight (it melted into the page) and
@@ -2919,6 +2919,14 @@
         width: min(26rem, 92vw);
         max-height: 80vh;
     }
+    /* the list gives way, so Close stays in view under a long note */
+    .part-picker[open] {
+        display: flex;
+        flex-direction: column;
+    }
+    .part-picker > :not(.part-picker-list) {
+        flex: none;
+    }
     /* only when a part can switch kinds */
     .part-picker-tabs {
         display: flex;
@@ -2942,6 +2950,7 @@
         list-style: none;
         margin: 0.75rem 0;
         padding: 0;
+        min-height: 8rem;
         max-height: 55vh;
         overflow-y: auto;
     }
@@ -2962,6 +2971,10 @@
         border-radius: var(--radius);
         padding: 0.5rem 0.6rem;
     }
+    /* inside the row, which cuts off whatever is drawn past its edge */
+    .part-picker-option:focus-visible {
+        outline-offset: -2px;
+    }
     .part-picker-option:hover,
     .part-picker-option[aria-current="true"] {
         background: var(--color-raised);
@@ -2972,6 +2985,7 @@
     .part-picker-text {
         font: var(--text-lead);
         font-family: var(--font-name);
+        color: var(--color-text);
     }
     .part-picker-detail {
         font: var(--text-small);
@@ -2979,8 +2993,37 @@
         text-align: end;
     }
     .part-picker-gloss,
-    .part-picker-origin {
+    .part-picker-origin,
+    .part-picker-unavailable {
         display: block;
+    }
+    .part-picker-unavailable {
+        font: var(--text-small);
+    }
+    /* its own gray, not the shared fade, so the words stay readable */
+    .part-picker-option[aria-disabled="true"] {
+        opacity: 1;
+        border-style: none;
+    }
+    .part-picker-option[aria-disabled="true"]:hover {
+        background: none;
+    }
+    .part-picker-option[aria-disabled="true"]
+        :is(.part-picker-text, .part-picker-unavailable, .part-picker-detail, .part-picker-gloss) {
+        color: var(--color-unavailable);
+    }
+    .part-picker-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+    }
+    .part-picker-hide {
+        font: var(--text-small);
+    }
+    .part-picker-hide[hidden] {
+        display: none;
     }
     .part-picker-gloss {
         color: var(--color-gloss);
@@ -3464,16 +3507,17 @@
         background: var(--color-controls);
         border-block-start: var(--groove-height) solid var(--divider-line, transparent);
     }
-    /* the cookie choice in the privacy dialog: a native checkbox drawn as a switch, on while analytics is allowed */
-    .consent-switch {
+    /* a native checkbox drawn as a switch: the cookie choice, and the picker's Hide unavailable */
+    .toggle-switch {
         display: flex;
         align-items: center;
         gap: 0.6rem;
         cursor: pointer;
     }
-    .consent-switch input {
-        --thumb: 1.1rem;
-        --travel: calc(1.35rem - 2px);
+    .toggle-switch input {
+        /* whole pixels, or the thumb's gaps round unevenly and it sits off center */
+        --thumb: 1.125rem;
+        --travel: 1.25rem;
         --phase: 0.15s;
         appearance: none;
         position: relative;
@@ -3486,11 +3530,11 @@
         border-radius: 1rem;
         cursor: inherit;
     }
-    .consent-switch input::before {
+    .toggle-switch input::before {
         content: "";
         position: absolute;
         inset-block: 0;
-        inset-inline-start: 0.15rem;
+        inset-inline-start: 0.125rem;
         margin-block: auto;
         width: var(--thumb);
         height: var(--thumb);
@@ -3499,36 +3543,36 @@
         transform-origin: left;
     }
     /* on in the active color's 3:1 shade: the light thumb needs 3:1 on it as well as the switch on the page */
-    .consent-switch input:checked {
+    .toggle-switch input:checked {
         background: var(--color-on-strong);
         border-color: var(--color-on-strong);
     }
-    .consent-switch input:checked::before {
+    .toggle-switch input:checked::before {
         background: var(--color-surface);
         transform: translateX(var(--travel));
     }
-    .consent-switch:hover input {
+    .toggle-switch:hover input {
         border-color: var(--color-text-muted);
     }
-    .consent-switch:hover input:checked {
+    .toggle-switch:hover input:checked {
         border-color: var(--color-text);
     }
-    .consent-switch input:focus-visible {
+    .toggle-switch input:focus-visible {
         outline: var(--focus-ring);
         outline-offset: 2px;
     }
     /* the thumb squishes long and flat, then springs into place with a small overshoot; both ways, two phases of --phase, once the visitor has used the switch */
     @media (prefers-reduced-motion: no-preference) {
-        .consent-switch input {
+        .toggle-switch input {
             transition: background-color var(--phase) linear;
         }
-        .consent-switch input[data-moved]::before {
+        .toggle-switch input[data-moved]::before {
             animation:
                 var(--phase) forwards switch-squish-out,
                 var(--phase) var(--phase) forwards switch-spring-out;
             animation-timing-function: cubic-bezier(0.75, 0, 1, 1), cubic-bezier(0, 0, 0.3, 1.5);
         }
-        .consent-switch input[data-moved]:checked::before {
+        .toggle-switch input[data-moved]:checked::before {
             animation-name: switch-squish-in, switch-spring-in;
         }
     }
@@ -3573,14 +3617,14 @@
         }
     }
     @media (forced-colors: active) {
-        .consent-switch input::before {
+        .toggle-switch input::before {
             background: ButtonText;
         }
-        .consent-switch input:checked {
+        .toggle-switch input:checked {
             background: Highlight;
             border-color: Highlight;
         }
-        .consent-switch input:checked::before {
+        .toggle-switch input:checked::before {
             background: HighlightText;
         }
     }

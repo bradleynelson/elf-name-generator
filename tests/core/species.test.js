@@ -231,6 +231,38 @@ describe("the species description", () => {
         expect(SPECIES.dragonborn.lineageWords).toEqual({ dragonborn: [], bahamut: ["bahamut"] });
     });
 
+    it("ties only deep gnomes' names to one of these species' lineages: the other words name peoples that share one", () => {
+        const wordsOf = (...names) => names.map((name) => SPECIES[name].lineageWords);
+        expect(wordsOf("gnome", "goliath", "half-elf", "half-orc", "halfling")).toEqual([
+            { gnome: [], rock: [], forest: [], surface: [], deep: ["svirfneblin"] },
+            { goliath: [] },
+            { "half-elf": [] },
+            { "half-orc": [] },
+            {
+                halfling: [],
+                lightfoot: [],
+                strongheart: [],
+                ghostwise: [],
+                deep: [],
+                tallfellow: [],
+                hairfoot: []
+            }
+        ]);
+    });
+
+    it.each([
+        ["surface-gnome", "gnome names seldom give their meanings"],
+        ["goliath", "goliath names don’t give the meanings of birth names or clan names"],
+        ["half-elf", "half-elves seldom give the meanings of their names"],
+        ["half-orc", "half-orcs seldom give the meanings of their names"],
+        ["halfling", "halfling names seldom give their meanings"]
+    ])("%s: the meanings note is true, as no published first or family name has one", (lineage, claim) => {
+        expect(getLineage(lineage).species.meaningsNote).toContain(claim);
+        const { names } = readLineageData(lineage);
+        expect(names.length).toBeGreaterThan(0);
+        expect(names.filter((name) => name.meaning)).toEqual([]);
+    });
+
     it("counts the smaller human peoples under the lineage they belong to, each word under exactly one", () => {
         const words = Object.entries(SPECIES.human.lineageWords);
         const joined = words.filter(([word, lineages]) => lineages.join() !== word.replace("_", "-"));

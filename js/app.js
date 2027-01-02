@@ -1,8 +1,9 @@
-import { reportError, setUpConsent, track } from "./analytics.js?v=4.12.3";
-import { createGeneratorFor } from "./core/generators.js?v=4.12.3";
-import { generateForList } from "./core/nameRolls.js?v=4.12.3";
-import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.12.3";
-import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.12.3";
+import { reportError, setUpConsent, track } from "./analytics.js?v=4.13.0";
+import { createGeneratorFor } from "./core/generators.js?v=4.13.0";
+import { generateForList } from "./core/nameRolls.js?v=4.13.0";
+import { getLocks, isEveryPartLocked, isFirstNameLocked } from "./core/nameEditing.js?v=4.13.0";
+import { capitalize, METHOD, SECTION_ANALYTICS } from "./core/nameParts.js?v=4.13.0";
+import { getPickerTabs } from "./core/pickerTabs.js?v=4.13.0";
 import {
     DEFAULT_SPECIES,
     formatNameWithKind,
@@ -15,12 +16,12 @@ import {
     getWildMagicOff,
     SEX_BY_STYLE,
     SPECIES
-} from "./core/species.js?v=4.12.3";
-import { loadSpeciesData } from "./core/speciesData.js?v=4.12.3";
-import { needsWildMagic } from "./core/wildMagic.js?v=4.12.3";
-import { loadSetting, saveSetting } from "./favorites.js?v=4.12.3";
-import { wireLore } from "./lore.js?v=4.12.3";
-import { announce, renderMessage } from "./messages.js?v=4.12.3";
+} from "./core/species.js?v=4.13.0";
+import { loadSpeciesData } from "./core/speciesData.js?v=4.13.0";
+import { needsWildMagic } from "./core/wildMagic.js?v=4.13.0";
+import { loadSetting, saveSetting } from "./favorites.js?v=4.13.0";
+import { wireLore } from "./lore.js?v=4.13.0";
+import { announce, renderMessage } from "./messages.js?v=4.13.0";
 import {
     copyToClipboard,
     renderListMessage,
@@ -31,10 +32,10 @@ import {
     SAVED_NAMES_FULL,
     startNameLists,
     toggleSaved
-} from "./nameLists.js?v=4.12.3";
-import { wireScene } from "./scene.js?v=4.12.3";
-import { wireSelectionCopy } from "./selectionCopy.js?v=4.12.3";
-import { receiveMove } from "./siteMove.js?v=4.12.3";
+} from "./nameLists.js?v=4.13.0";
+import { wireScene } from "./scene.js?v=4.13.0";
+import { wireSelectionCopy } from "./selectionCopy.js?v=4.13.0";
+import { receiveMove } from "./siteMove.js?v=4.13.0";
 import {
     focusPart,
     focusStructure,
@@ -54,7 +55,7 @@ import {
     endCardConfirmations,
     wireAboutColumn,
     wireCardControls
-} from "./ui.js?v=4.12.3";
+} from "./ui.js?v=4.13.0";
 
 const LIST_SIZE = 10;
 // After a failed try, wait this long before each retry (or until the connection returns), then give up.
@@ -98,8 +99,8 @@ async function loadJson(path, decode) {
 }
 
 const isReady = () => Boolean(state.generatorFor);
-// Keep the saved choice while Wild Magic is switched off, for the lineages and genders that offer it.
-const getWildMagicOffNote = () => getWildMagicOff(state.settings.subrace, SEX_BY_STYLE[state.settings.style]);
+// Keep the saved choice while Wild Magic is switched off, for the lineages that offer it.
+const getWildMagicOffNote = () => getWildMagicOff(state.settings.subrace);
 const hasWildMagic = () => !getWildMagicOffNote();
 const options = () => ({ ...state.settings, expanded: state.settings.expanded && hasWildMagic() });
 const notReady = () => (state.gaveUp ? LISTS_FAILED : WAITING_FOR_LISTS);
@@ -330,33 +331,24 @@ function handlePartChoice(key) {
     const current = state.result;
     const part = current.parts.find((p) => p.key === key);
     const generator = state.generatorFor(current.subrace);
-    const tabs = getPartTabs(generator, current, key)
+    const tabs = getPickerTabs(generator, current, key, state.locked, options())
         .filter((tab) => tab.options.length)
-        .map((tab) => ({
-            ...tab,
-            onPick: guarded((tab.isCurrent ? choosePart : chooseKind)(generator, current, part, tab))
-        }));
+        .map((tab) => ({ ...tab, onPick: guarded((tab.isCurrent ? choosePart : chooseKind)(current, part, tab)) }));
     if (!tabs.length) return;
     track("component_picker_opened", usage(formatComponentUsage(part)));
     openPartPicker(tabs, part);
 }
 
-function getPartTabs(generator, current, key) {
-    const tabs = generator.getPartTabs?.(current, key, state.locked, options()) ?? [];
-    if (tabs.length) return tabs;
-    return [{ options: attempt(() => generator.optionsFor(current, key, options())) || [], isCurrent: true }];
-}
-
-const choosePart = (generator, current, part) => (choice) => {
-    const result = attempt(() => generator.generatePartChange(current, part.key, choice));
+const choosePart = (current, part, tab) => (choice) => {
+    const result = attempt(() => tab.change(choice));
     if (result === current) return;
     if (!result) return renderCardMessage(unavailable("choice"));
-    setResult(result, { remember: false, focus: { key: part.key, control: "text" } });
+    setResult(result, { remember: false, focus: { key: choice.key, control: "text" } });
     track("component_selected", usage({ ...formatComponentUsage(part), component_origin: originOf(choice) }));
 };
 
-const chooseKind = (generator, current, part, tab) => (choice) => {
-    const result = attempt(() => generator.generateKindChange(current, part.key, choice, options()));
+const chooseKind = (current, part, tab) => (choice) => {
+    const result = attempt(() => tab.change(choice));
     if (!result) return renderCardMessage(unavailable("choice"));
     setResult(result, { remember: false, focus: { key: choice.key, control: "text" } });
     track("part_kind_changed", usage({ component_position: SECTION_ANALYTICS[part.section], part_kind: tab.kind }));

@@ -160,6 +160,21 @@ describe("createCompleter (a part change builds from any candidate; no draw or p
         expect(asked).toHaveLength(3);
     });
 
+    it("asks whether a start can go on, given what is left: each fixed text, and nothing for a free slot", () => {
+        const asked = [];
+        const canStart = (parts, textsLeft) => asked.push([parts.map((p) => p.text).join(""), textsLeft]);
+        const change = completion(
+            { prefix: ["do"], suffix: ["a"] },
+            { shape: ["prefix", "suffix", " ", "suffix"], locks: { g3: part("g3", "suffix")("tak") }, canStart }
+        );
+        generateCompletion(change);
+        expect(asked.slice(0, 3)).toEqual([
+            ["", [undefined, undefined, " ", "tak"]],
+            ["do", [undefined, " ", "tak"]],
+            ["doa", [" ", "tak"]]
+        ]);
+    });
+
     it("lists each slot's candidates once, however many shapes and locks it is asked about", () => {
         const asked = [];
         const complete = createCompleter({

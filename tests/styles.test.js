@@ -267,6 +267,21 @@ describe.each([
     const expectReadable = (node) =>
         expect(contrast(getComputedStyle(node).color, groundOf(node))).toBeGreaterThanOrEqual(neededFor(node));
 
+    it("grays out an unavailable picker option clearly, yet keeps it readable", () => {
+        document.body.insertAdjacentHTML(
+            "beforeend",
+            `<dialog class="part-picker" open>
+                <button class="part-picker-option"><span class="part-picker-text">Glen</span></button>
+                <button class="part-picker-option" aria-disabled="true"><span class="part-picker-text">Glim</span
+                ><span class="part-picker-detail">Book</span></button>
+            </dialog>`
+        );
+        const [available, unavailable] = document.querySelectorAll(".part-picker-text");
+        expectReadable(unavailable);
+        expectReadable(document.querySelector('[aria-disabled="true"] .part-picker-detail'));
+        expect(contrast(getComputedStyle(available).color, getComputedStyle(unavailable).color)).toBeGreaterThan(2.4);
+    });
+
     it("tells a picker option's name, description and book apart by color, each readable", () => {
         document.body.insertAdjacentHTML(
             "beforeend",
@@ -293,7 +308,7 @@ describe.each([
     });
 
     it("gives the privacy switch's thumb 3:1 on the switched-on track", () => {
-        const input = document.querySelector(".consent-switch input");
+        const input = document.querySelector(".toggle-switch input");
         input.checked = true;
         const thumb = getComputedStyle(input, "::before").backgroundColor;
         expect(contrast(thumb, getComputedStyle(input).backgroundColor)).toBeGreaterThanOrEqual(3);

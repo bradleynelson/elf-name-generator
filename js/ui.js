@@ -1,5 +1,5 @@
 // Rendering only. Set text with textContent, and read a part's `section` and `kind`, never species rules.
-import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.12.3";
+import { NAME_STRUCTURE_CONTROL } from "./core/nameEditing.js?v=4.13.0";
 import {
     capitalize,
     formatPartLabel,
@@ -11,10 +11,11 @@ import {
     isSurnamePart,
     KIND,
     METHOD,
+    quoteNickname,
     SECTION,
     surnameStart
-} from "./core/nameParts.js?v=4.12.3";
-import { getLineage } from "./core/species.js?v=4.12.3";
+} from "./core/nameParts.js?v=4.13.0";
+import { getLineage } from "./core/species.js?v=4.13.0";
 import {
     $,
     button,
@@ -24,9 +25,9 @@ import {
     renderBookmark,
     renderButtonWord,
     switchOff
-} from "./dom.js?v=4.12.3";
-import { announce } from "./messages.js?v=4.12.3";
-import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.12.3";
+} from "./dom.js?v=4.13.0";
+import { announce } from "./messages.js?v=4.13.0";
+import { formatSourceTitle, getCreatorOf, renderSources } from "./sourcesPanel.js?v=4.13.0";
 
 function displayTexts(parts) {
     let wordStart = true;
@@ -156,7 +157,12 @@ function renderWord(shown, steps, { locked, handlers }) {
     });
     const captionClass = (byPart && " has-part-meanings") || (whole && " has-word-meaning") || "";
     const row = element("span", `name-word-parts${captionClass}`);
-    row.append(...steps.before, ...(whole ? [renderCaptioned(whole, parts)] : parts), ...steps.after);
+    const quoted = quoteNickname(
+        shown.map(({ part }) => part),
+        parts,
+        (mark) => element("span", "name-part-joint", mark)
+    );
+    row.append(...steps.before, ...(whole ? [renderCaptioned(whole, quoted)] : quoted), ...steps.after);
     const word = element("span", "name-word");
     word.append(...(whole ? [] : [renderMeaning("name-word-meaning")]), row);
     return word;
@@ -394,8 +400,8 @@ export function goToSection(headingId) {
 /**
  * Opens the sorted options for one part, a list per kind. Keep the kinds as toggle buttons (aria-pressed), not an ARIA
  * tab widget, so they need no arrow-key handling.
- * @param {{ kind?: string, label?: string, options: Object[], onPick: Function, isCurrent?: boolean }[]} tabs - parts
- *   from the generator; the tab marked `isCurrent` is the part's current kind and is shown first
+ * @param {(import("./core/pickerTabs.js?v=4.13.0").PickerTab & { onPick: Function })[]} tabs - the tab marked
+ *   `isCurrent` is the part's current kind and is shown first
  * @param {Part} currentPart - marked in its own tab by isSamePart, since two entries can share a spelling
  */
 export function openPartPicker(tabs, currentPart) {
@@ -406,23 +412,40 @@ export function openPartPicker(tabs, currentPart) {
         $("partPickerTabs")
             .querySelectorAll(".part-picker-tab")
             .forEach((node) => node.setAttribute("aria-pressed", String(node.dataset.kind === tab.kind)));
-        shownOptions = [...tab.options].sort((a, b) => byText(a.text, b.text));
+        showOptions(tab);
+    };
+    const showOptions = (tab) => {
+        typed = "";
+        const { unavailable, redrawsLater } = tab;
+        const hides = $("partPickerHideSwitch").checked;
+        $("partPickerHide").hidden = !unavailable.size;
+        const explainsUnavailable = unavailable.size > 0 && !hides;
+        $("partPickerRerollNote").hidden = !redrawsLater;
+        $("partPickerUnavailableNote").hidden = !explainsUnavailable;
+        $("partPickerNote").hidden = !redrawsLater && !explainsUnavailable;
+        const listed = hides ? tab.options.filter((option) => !unavailable.has(option)) : [...tab.options];
+        shownOptions = listed.sort((a, b) => byText(a.text, b.text));
         onPickShown = tab.onPick;
+        showAgain = () => showOptions(tab);
         const items = shownOptions.map((option, index) => {
             const item = element("li");
             const pick = element("button", "part-picker-option");
             if (option.description) pick.classList.add("part-picker-option-described");
             pick.type = "button";
             pick.dataset.index = String(index);
-            pick.append(element("span", "part-picker-text", option.text), renderPickerDetail(option));
+            const name = element("span", "part-picker-name");
+            name.append(element("span", "part-picker-text", option.text));
+            pick.append(name, renderPickerDetail(option));
             if (tab.isCurrent && isSamePart(option, currentPart)) pick.setAttribute("aria-current", "true");
+            if (unavailable.has(option)) {
+                switchOff(pick, true);
+                name.append(element("span", "part-picker-unavailable", "Unavailable"));
+            }
             item.append(pick);
             return item;
         });
         $("partPickerList").replaceChildren(...items);
     };
-    // A closed dialog has no layout to scroll, so wait for showModal before the first reveal.
-    const revealCurrent = () => dialog.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
     const tabBar = $("partPickerTabs");
     tabBar.hidden = tabs.length < 2;
     tabBar.replaceChildren(
@@ -431,34 +454,75 @@ export function openPartPicker(tabs, currentPart) {
             : tabs.map((tab) => {
                   const node = button("part-picker-tab", tab.label, undefined, () => {
                       showTab(tab);
-                      revealCurrent();
+                      revealCurrentOption();
                   });
                   node.dataset.kind = tab.kind;
                   return node;
               }))
     );
-    listenForPicks(dialog);
+    listenToPicker(dialog);
+    // or its thumb slides each time the picker opens
+    delete $("partPickerHideSwitch").dataset.moved;
     showTab(tabs.find((tab) => tab.isCurrent) || tabs[0]);
+    // A closed dialog has no layout to scroll, so reveal only after this.
     dialog.showModal();
-    revealCurrent();
+    revealCurrentOption();
 }
+
+const revealCurrentOption = () =>
+    $("partPickerList").querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
 
 const byText = new Intl.Collator("en").compare;
 // The list's one click listener reads these. Don't add a listener per option.
 let shownOptions = [];
 let onPickShown = () => {};
+let showAgain = () => {};
 const listening = new WeakSet();
 
-function listenForPicks(dialog) {
+function listenToPicker(dialog) {
     const list = $("partPickerList");
     if (listening.has(list)) return;
     listening.add(list);
     list.addEventListener("click", (event) => {
         const pick = event.target.closest(".part-picker-option");
-        if (!pick) return;
+        if (!pick || pick.getAttribute("aria-disabled") === "true") return;
         dialog.close();
         onPickShown(shownOptions[Number(pick.dataset.index)]);
     });
+    $("partPickerHideSwitch").addEventListener("change", (event) => {
+        event.target.dataset.moved = "";
+        showAgain();
+        revealCurrentOption();
+    });
+    dialog.addEventListener("keydown", handleTyping);
+    // Firefox presses a button when Space is let go, so stop that too.
+    dialog.addEventListener("keyup", (event) => {
+        if (event.key === " " && typesSpace) event.preventDefault();
+    });
+}
+
+const TYPING_PAUSE_MS = 1000;
+const ignoringCaseAndAccents = new Intl.Collator("en", { sensitivity: "base" }).compare;
+let typed = "";
+let typesSpace = false;
+let typingPause;
+
+/** Goes to the first option that starts with the letters typed; letters in quick succession add up. */
+function handleTyping(event) {
+    const isCharacter = event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey;
+    // A space opens no name, so on its own it still presses the button in focus.
+    typesSpace = event.key === " " && isCharacter && typed !== "";
+    if (!isCharacter || (event.key === " " && !typesSpace)) return;
+    event.preventDefault();
+    typed += event.key;
+    clearTimeout(typingPause);
+    typingPause = setTimeout(() => (typed = ""), TYPING_PAUSE_MS);
+    const index = shownOptions.findIndex(
+        ({ text }) => ignoringCaseAndAccents(text.slice(0, typed.length), typed) === 0
+    );
+    const option = document.querySelector(`.part-picker-option[data-index="${index}"]`);
+    option?.focus({ preventScroll: true });
+    option?.scrollIntoView({ block: "center" });
 }
 
 function renderPickerDetail(option) {

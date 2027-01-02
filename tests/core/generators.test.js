@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ElfNameGenerator } from "../../js/core/ElfNameGenerator.js";
 import { ELF_LINEAGE_RULES } from "../../js/core/elfLineages.js";
 import { RULE_SETS, createGeneratorFor } from "../../js/core/generators.js";
-import { ELF_SUBRACES, SPECIES, SUBRACES } from "../../js/core/species.js";
+import { ELF_SUBRACES, getStylesFor, SPECIES, SUBRACES } from "../../js/core/species.js";
 import { createCheckedGeneratorFor, readSpeciesData } from "../helpers/nameData.js";
-import { seededRandom } from "../helpers/random.js";
+import { sample, seededRandom } from "../helpers/random.js";
 
 const generatorFor = createCheckedGeneratorFor(readSpeciesData());
 const readsOf = (lineage) => RULE_SETS.find((ruleSet) => ruleSet.lineages.includes(lineage)).reads;
@@ -38,6 +38,20 @@ describe("generatorFor", () => {
     it("has a generator for every lineage the app offers", () => {
         SUBRACES.forEach((subrace) => expect(generatorFor(subrace)).toBeDefined());
     });
+
+    // the page says a small set of names repeats, and asks only the generators that can have one
+    it.each(SUBRACES.filter((subrace) => !generatorFor(subrace).hasSmallPool))(
+        "%s cannot have a small set of names: it builds some without Wild Magic, or has a hundred",
+        (subrace) => {
+            const gen = generatorFor(subrace);
+            for (const style of getStylesFor(subrace)) {
+                const rolls = sample(gen, 40, { style });
+                const published = rolls.find((result) => result.parts[0].key === "given");
+                const builds = rolls.some((result) => result.parts[0].key !== "given");
+                expect(builds || gen.optionsFor(published, "given").length >= 100, style).toBe(true);
+            }
+        }
+    );
 
     it("rejects a subrace no species owns", () => {
         expect(() => generatorFor("firbolg")).toThrow("Unknown subrace: firbolg");

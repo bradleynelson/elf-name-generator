@@ -1,11 +1,16 @@
-import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.12.3";
-import { GIVEN_KEY } from "./FirstNames.js?v=4.12.3";
-import { generateWithRetries, selectRandom } from "./random.js?v=4.12.3";
-import { getFirstNamePartTabs, getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.12.3";
-import { SEX } from "./species.js?v=4.12.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
-import { sourcesInOrder } from "./splitComponents.js?v=4.12.3";
-import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.12.3";
+import { PeoplesFirstNames, uniqueTexts } from "./PeoplesFirstNames.js?v=4.13.0";
+import { GIVEN_KEY } from "./FirstNames.js?v=4.13.0";
+import { generateWithRetries, selectRandom } from "./random.js?v=4.13.0";
+import {
+    getFirstNameOpenChoices,
+    getFirstNamePartTabs,
+    getPartOptions,
+    LockedNameRolls
+} from "./nameRolls.js?v=4.13.0";
+import { SEX } from "./species.js?v=4.13.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.13.0";
+import { sourcesInOrder } from "./splitComponents.js?v=4.13.0";
+import { generateWithPart, getOfferedStructureControls, NAME_STRUCTURE_CONTROL } from "./nameEditing.js?v=4.13.0";
 import {
     givenPartsOf,
     isPhraseLocked,
@@ -15,7 +20,7 @@ import {
     publishedNamePart,
     SECTION,
     structurePart
-} from "./nameParts.js?v=4.12.3";
+} from "./nameParts.js?v=4.13.0";
 
 const FAMILY_KEY = "family";
 const PARENT_KEY = "parent";
@@ -37,7 +42,7 @@ const PARENT_CONTROL = {
 export class HumanNameGenerator {
     hasSmallPool = (style) => this.firstNames.hasSmallPool(style);
 
-    /** @param {import("./humanLineages.js?v=4.12.3").HumanLineageRules} rules */
+    /** @param {import("./humanLineages.js?v=4.13.0").HumanLineageRules} rules */
     constructor({ names, words, split, sources }, rules) {
         this.rules = rules;
         const ofType = (type) =>
@@ -101,6 +106,8 @@ export class HumanNameGenerator {
         return uniqueTexts(this._fittingOptions(result, key, options));
     }
 
+    getOpenChoices = getFirstNameOpenChoices;
+
     _firstNameTabs = getFirstNamePartTabs;
 
     getPartTabs(result, key, locked, options) {
@@ -155,7 +162,7 @@ export class HumanNameGenerator {
         const { familyShares = {} } = this.rules;
         const shares = this.firstNames.getPeoplesOf(given).map((people) => familyShares[people] ?? 1);
         const share = shares.length ? Math.max(...shares) : 1;
-        return share === 1 || random() < share;
+        return random() < share;
     }
 
     _rollParent({ given, sex }, locks, random) {
@@ -175,7 +182,7 @@ export class HumanNameGenerator {
         if (key === FAMILY_KEY) return this.families;
         if (key === PARENT_KEY) return this._parentsFor(humanPartsOf(result));
         if (key === GIVEN_KEY) return this.firstNames.getPublishedChoices(result, options);
-        return this.firstNames.getSlotCandidates(result, key);
+        return this.firstNames.getSlotCandidates(result, key, options);
     }
 
     _assemble({ given, parent, ofFamily, family, sex }) {

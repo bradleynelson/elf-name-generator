@@ -1,22 +1,23 @@
-import { measureEnglishShare, takesPublishedFamily, weightByLineage } from "./nameRolls.js?v=4.12.3";
-import { mainSpelling, readTable } from "./nameTables.js?v=4.12.3";
-import { NAME_STRUCTURE_CONTROL, sameShape, STRUCTURE_CONTROLS } from "./nameEditing.js?v=4.12.3";
+import { measureEnglishShare, takesPublishedFamily, weightByLineage } from "./nameRolls.js?v=4.13.0";
+import { mainSpelling, readTable } from "./nameTables.js?v=4.13.0";
+import { NAME_STRUCTURE_CONTROL, sameShape, STRUCTURE_CONTROLS } from "./nameEditing.js?v=4.13.0";
 import {
     formatSectionText,
     KIND,
+    METHOD,
     publishedNamePart,
     publishedPart,
     SECTION,
     slotKey,
     tablePart,
     wholeSection
-} from "./nameParts.js?v=4.12.3";
-import { generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.12.3";
-import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.3";
-import { SEX } from "./species.js?v=4.12.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
-import { hasTripleLetter, keepsEveryLength } from "./spelling.js?v=4.12.3";
-import { TableSection } from "./TableSection.js?v=4.12.3";
+} from "./nameParts.js?v=4.13.0";
+import { generateWithRetries, selectRandom, selectWeighted } from "./random.js?v=4.13.0";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.13.0";
+import { SEX } from "./species.js?v=4.13.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.13.0";
+import { hasTripleLetter, keepsEveryLength } from "./spelling.js?v=4.13.0";
+import { TableSection } from "./TableSection.js?v=4.13.0";
 
 const FAMILY = {
     section: SECTION.FAMILY,
@@ -35,7 +36,9 @@ class TableSurname {
         this.key = WHOLE_FAMILY.key;
         this.familyNames = familyNames;
         this.weightOf = weightByLineage(rules.lineage, rules.ownWeight);
-        this.pairs = new RejoinedWordsBuilder({ words, families: familyNames, sources }, ENGLISH_WORDS, this.weightOf);
+        this.pairs = new RejoinedWordsBuilder({ words, published: familyNames, sources }, ENGLISH_WORDS, {
+            weightOf: this.weightOf
+        });
         // Chosen: table-built surnames take the first two shapes (a family name is one word).
         const shapes = rules.shapes.slice(0, 2);
         const long = shapes[1].shape;
@@ -69,7 +72,7 @@ class TableSurname {
 
     candidatesFor(part, family, { expanded } = {}) {
         if (part.key === this.key) return this._publishedParts();
-        if (!this.pairs.isOwnKey(part.key)) return this.built.getOptions(part, SEX.UNISEX);
+        if (!this.pairs.isOwnKey(part.key)) return this.built.getOptions(part, SEX.UNISEX, { expanded });
         return this.pairs.getCandidates(family.parts, part.key, { expanded });
     }
 
@@ -83,14 +86,17 @@ class TableSurname {
     getSwitchOptions(result, locked, options) {
         const isPublished = result.parts.some((part) => part.key === this.key);
         if (!isPublished) return [...locked].some((key) => this.hasOptions(key)) ? [] : this._publishedParts();
-        if (locked.has(this.key)) return [];
+        return locked.has(this.key) ? [] : this.getOpenings(options);
+    }
+
+    getOpenings({ expanded }) {
         const place = { key: slotKey(FAMILY.keyPrefix, 0), slot: KIND.PREFIX, sex: SEX.UNISEX };
-        const complete = this._completer(options.expanded);
-        const words = options.expanded ? this.pairs.getOpenings() : [];
+        const complete = this._completer(expanded);
+        const words = expanded ? this.pairs.getOpenings() : [];
         const english = new Set(words.map(({ text }) => text));
         // An Elvish name can open with an English word (Mistrivvin); offer the word once.
         const prefixes = this.built
-            .getCandidates(place, options.expanded)
+            .getCandidates(place, expanded)
             .filter((prefix) => !english.has(prefix.text) && complete(prefix) !== null);
         return [...prefixes, ...words];
     }
@@ -99,15 +105,27 @@ class TableSurname {
         return this.familyNames.map((f) => publishedFamilyPart(f));
     }
 
-    // Draw first, so the answer varies: the search always finds the same one, so keep it for when every draw fails.
-    generateFromPrefix(choice, { expanded = false, random = Math.random }) {
+    getOpenChoices(family, key, { expanded, locked }) {
+        const isOpening = key === slotKey(FAMILY.keyPrefix, 0) || this.pairs.isOwnKey(key);
+        return isOpening && !locked.size
+            ? this.getOpenings({ expanded })
+            : this.built.getOpenChoices(family, key, SEX.UNISEX, { expanded, locked });
+    }
+
+    /** `family`: the surname now; a built one keeps what comes before the choice, and its shape when it can. */
+    generateFrom(choice, family, { expanded, random, locked }) {
         const locks = { [choice.key]: choice };
         if (this.pairs.isOwnKey(choice.key)) return generateWithRetries(() => this._pair(locks, random, { expanded }));
-        const keepsLength = keepsEveryLength;
+        const changed =
+            this.built.hasSlotIn([family.parts[0].key]) &&
+            this.built.generateFrom(choice, family, SEX.UNISEX, { expanded, random, locked });
+        if (changed) return changed;
+        const mixes = expanded || choice.method === METHOD.SPLIT;
+        // Draw first, so the answer varies: the search always finds the same one, so keep it for when every draw fails.
         const drawn = generateWithRetries(() =>
-            this._buildTable(locks, random, { expanded, reshape: true, keepsLength })
+            this._buildTable(locks, random, { expanded: mixes, reshape: true, keepsLength: keepsEveryLength })
         );
-        return drawn ?? this._completer(expanded)(choice);
+        return drawn ?? this._completer(mixes)(choice);
     }
 
     // Ask whether any surname shape builds from the prefix, or the picker offers a switch that then fails.
@@ -174,7 +192,7 @@ class HouseSurname {
 
     candidatesFor({ key }) {
         if (key === this.key) return this.published.map((h) => publishedHouse(h));
-        if (key === HOUSE_KEYS.prefix) return this.prefixes.map((entry) => housePrefix(entry));
+        if (key === HOUSE_KEYS.prefix) return this.getOpenings();
         return this.suffixes.map((entry) => houseSuffix(entry));
     }
 
@@ -186,15 +204,18 @@ class HouseSurname {
 
     getSwitchOptions(result, locked) {
         if (result.parts.some((p) => p.key === this.key)) {
-            const prefixes = this.prefixes.map((entry) => housePrefix(entry));
-            return locked.has(this.key) ? [] : prefixes;
+            return locked.has(this.key) ? [] : this.getOpenings();
         }
         const published = this.published.map((h) => publishedHouse(h));
         const hasLock = locked.has(HOUSE_KEYS.prefix) || locked.has(HOUSE_KEYS.suffix);
         return hasLock ? [] : published;
     }
 
-    generateFromPrefix(choice, { random = Math.random }) {
+    getOpenings = () => this.prefixes.map((entry) => housePrefix(entry));
+
+    getOpenChoices = () => this.getOpenings();
+
+    generateFrom(choice, _house, { random }) {
         return this._build({ [HOUSE_KEYS.prefix]: choice }, random);
     }
 

@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.13.0] - 2027-01-02
+
+### Added
+
+- With a component picker open, type the start of a component to jump to it ("h", then "hi"); pause for a second to start over, and press Enter to choose it.
+- Choices that don't fit a locked component are now shown grayed out and labeled Unavailable instead of left out, and **Hide unavailable** hides them in every picker until you reload the page.
+- The Library's Naming Methodology has a new section, Choosing Components, on why some choices may not be available.
+- With Wild Magic on, halfling, gnome and goliath nicknames can also pair words from published nicknames: High and Roll come from High Roll. Wild Magic is therefore now available for unisex goliath names too.
+- Halfling epithets such as "the Bold" have their own + and - buttons, after the family name.
+
+### Changed
+
+- Names are now chosen from left to right: each component's picker lists everything that works with the components before it, and unlocked components after it may be rerolled to fit.
+- The Published and Constructed tabs now appear only on a whole name or its first component, so choosing a later component never replaces the whole name.
+- Halfling, gnome and goliath nicknames are now written in curly quotes, and a halfling's nickname goes before the family name: Corkitron “High Roll” Allinamuck. Names you already saved are shown the same way. Epithets such as "the Bold" have no quotes.
+- In the light theme, the names in a component picker are darker and their meanings are bronze.
+
+### Fixed
+
+- The halfling nicknames "High Roll" and "High-Roll" are the same nickname, and now appear once with all their sources.
+- The outline around the option you reach with the keyboard in a component picker is no longer cut off.
+- The dot in the switches (Hide unavailable and the cookie choice) is now centered.
+- The Close button stays in view under a long list in a component picker.
+- Behind the scenes, the monthly mutation testing run is shared between ten parallel jobs instead of five, and its first test run may take 20 minutes instead of 5. The January run was stopped at both limits. The changes it and a full local run found that no test noticed now have a test, or the code they were in is gone.
+
 ## [4.12.3] - 2026-12-31
 
 ### Changed

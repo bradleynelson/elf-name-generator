@@ -11,6 +11,7 @@
         "break": null
     },
     "timeoutMS": 30000,
+    "dryRunTimeoutMinutes": 20,
     "reporters": ["clear-text", "progress", "html", "json"],
     "htmlReporter": {
         "fileName": "reports/mutation/mutation.html"

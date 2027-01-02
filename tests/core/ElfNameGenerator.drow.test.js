@@ -191,6 +191,20 @@ describe("ElfNameGenerator for drow: rules", () => {
         expect(house.wordMeaning).toBe("Blessed by fell powers");
     });
 
+    it("draws for a locked house suffix only the prefixes that join it", () => {
+        const gen = drowGenerator(
+            fixture({
+                housePrefixes: [
+                    { text: "barr", meaning: "Blessed by" },
+                    { text: "baen", meaning: "Blood of" }
+                ]
+            })
+        );
+        const n1 = gen.generate({ random: fixedRandom(0.9) }).parts.find((p) => p.key === "n1");
+        const { parts } = gen.generate({ locks: { n1 }, random: () => 0 });
+        expect(parts.find((p) => p.key === "n0").text).toBe("baen");
+    });
+
     it("does not double 'the' when a house prefix ends with it", () => {
         const gen = drowGenerator(
             fixture({

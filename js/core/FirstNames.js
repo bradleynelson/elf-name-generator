@@ -5,16 +5,16 @@ import {
     filterOpenings,
     getFirstNameTabs,
     keepsLengthUnderLocks
-} from "./builtNames.js?v=4.12.3";
-import { generateEditedName } from "./joiningLetters.js?v=4.12.3";
-import { FirstNameTable } from "./nameTables.js?v=4.12.3";
-import { selectWeighted } from "./random.js?v=4.12.3";
-import { FirstNamePools } from "./FirstNamePools.js?v=4.12.3";
-import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.12.3";
-import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.12.3";
-import { cutIntoWords, SplitComponents } from "./splitComponents.js?v=4.12.3";
-import { SEX_BY_STYLE } from "./species.js?v=4.12.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
+} from "./builtNames.js?v=4.13.0";
+import { generateEditedName } from "./joiningLetters.js?v=4.13.0";
+import { FirstNameTable } from "./nameTables.js?v=4.13.0";
+import { selectWeighted } from "./random.js?v=4.13.0";
+import { FirstNamePools } from "./FirstNamePools.js?v=4.13.0";
+import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.13.0";
+import { keepsEveryLength, validateBuiltName } from "./spelling.js?v=4.13.0";
+import { cutIntoWords, SplitComponents } from "./splitComponents.js?v=4.13.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.13.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.13.0";
 import {
     formatSectionText,
     getComponentKeys,
@@ -23,7 +23,7 @@ import {
     METHOD,
     publishedNamePart,
     SECTION
-} from "./nameParts.js?v=4.12.3";
+} from "./nameParts.js?v=4.13.0";
 
 export const GIVEN_KEY = "given";
 const SLOTS = "g";
@@ -42,7 +42,7 @@ const BUILT_NAME_SHARE = 0.5;
 export class FirstNames {
     /**
      * @param {{ names: Object[], split: Object, sources: Object[] }} data - a species' data as a rule set reads it
-     * @param {{ spelling?: import("./spelling.js?v=4.12.3").SpellingRules, pairsWords?: boolean, table?: FirstNameTable,
+     * @param {{ spelling?: import("./spelling.js?v=4.13.0").SpellingRules, pairsWords?: boolean, table?: FirstNameTable,
      *   joiningLetters?: { letters: string[], basis: string }, weightOf?: function(Object): number }} [rules] -
      *   `spelling`: a built name's limits; `pairsWords`: a built name is two whole words of published names;
      *   `joiningLetters`: letters an awkward join may take (without them, only clean joins); `weightOf`: how likely a
@@ -134,8 +134,10 @@ export class FirstNames {
     }
 
     generateOfKind(sex, choice, { expanded, random }) {
-        const draw = (locks) => this.generateBuilt(sex, { locks, expanded, random }, keepsEveryLength);
-        return generateFirstNameOfKind(choice, GIVEN_KEY, { draw, complete: this._completer(sex, { expanded }) });
+        // Only split components may follow a split opening when the lineage has no table, so keep them with Wild Magic off.
+        const options = { expanded: expanded || choice.method === METHOD.SPLIT };
+        const draw = (locks) => this.generateBuilt(sex, { locks, ...options, random }, keepsEveryLength);
+        return generateFirstNameOfKind(choice, GIVEN_KEY, { draw, complete: this._completer(sex, options) });
     }
 
     getTabs(result, key, locked, { expanded = false, own }) {
@@ -155,13 +157,13 @@ export class FirstNames {
         return this.pools.getChoices(result, GIVEN_KEY, options).map(publishedGiven);
     }
 
-    getSlotCandidates(result, key) {
+    getSlotCandidates(result, key, { expanded = false } = {}) {
         const part = result.parts.find((p) => p.key === key);
         if (!part || !this.isBuiltKey(key)) return [];
         const place = { key, slot: part.kind };
-        return part.method === METHOD.SPLIT
-            ? this._slotParts(place, result.sex, { expanded: true })
-            : this.table.getParts(place, result.sex);
+        const isOpening = key === this.builtKeys[0];
+        const takesSplits = part.method === METHOD.SPLIT || (isOpening && expanded);
+        return this._slotParts(place, result.sex, { expanded: takesSplits });
     }
 
     formatFirstName(given) {

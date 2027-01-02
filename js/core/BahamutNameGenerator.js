@@ -1,8 +1,8 @@
-import { selectRandom } from "./random.js?v=4.12.3";
-import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.12.3";
-import { hasTripleLetter } from "./spelling.js?v=4.12.3";
-import { SEX } from "./species.js?v=4.12.3";
-import { generateWithPart, selectRollShape } from "./nameEditing.js?v=4.12.3";
+import { selectRandom } from "./random.js?v=4.13.0";
+import { getPartOptions, LockedNameRolls } from "./nameRolls.js?v=4.13.0";
+import { hasTripleLetter } from "./spelling.js?v=4.13.0";
+import { SEX } from "./species.js?v=4.13.0";
+import { generateWithPart, selectRollShape } from "./nameEditing.js?v=4.13.0";
 import {
     capitalize,
     getComponentKeys,
@@ -12,7 +12,7 @@ import {
     SECTION,
     slotKey,
     structurePart
-} from "./nameParts.js?v=4.12.3";
+} from "./nameParts.js?v=4.13.0";
 
 const SLOTS = "d";
 const UX = "ux";
@@ -56,7 +56,7 @@ export class BahamutNameGenerator {
     /** The data check reads this: a data file must give these list words. */
     static neededWords = [UX];
 
-    /** @param {import("./dragonbornLineages.js?v=4.12.3").DragonbornLineageRules} rules */
+    /** @param {import("./dragonbornLineages.js?v=4.13.0").DragonbornLineageRules} rules */
     constructor({ words }, rules) {
         this.rules = rules;
         this.ux = words.find((w) => w.text === UX);
@@ -101,6 +101,30 @@ export class BahamutNameGenerator {
 
     optionsFor = getPartOptions;
 
+    getOpenChoices(result, key, { locked }) {
+        const endings = this._endingsAfter(result, key, locked);
+        return this._candidatesFor(result, key).filter(({ text }) =>
+            endings.some((end) => joinsCleanly(text, end.text))
+        );
+    }
+
+    // Only the word joined to this one can refuse it, so draw that one and keep the rest.
+    generateKindChange(result, key, choice, { random = Math.random, locked = new Set() } = {}) {
+        const endings = this._endingsAfter(result, key, locked).filter((end) => joinsCleanly(choice.text, end.text));
+        const joined = keyAfter(key);
+        const words = result.shape.map((_slot, index) => {
+            const slotOf = slotKey(SLOTS, index);
+            if (slotOf === key) return choice;
+            return slotOf === joined ? selectRandom(endings, random) : result.parts.find((p) => p.key === slotOf);
+        });
+        return this._assemble(result.shape, words, result.sex);
+    }
+
+    _endingsAfter(result, key, locked) {
+        const joined = keyAfter(key);
+        return locked.has(joined) ? result.parts.filter((p) => p.key === joined) : this.words[result.sex];
+    }
+
     getStructureControls() {
         return [];
     }
@@ -144,6 +168,8 @@ export class BahamutNameGenerator {
 const formatUx = (shape) => (shape[0] === UX ? capitalize(UX) : UX);
 // Only keep a shape where a locked ux still reads the same, so ux stays put: first, or after the first word.
 const keepsUx = (shape, locked) => !locked || (shape.includes(UX) && formatUx(shape) === locked.text);
+
+const keyAfter = (key) => slotKey(SLOTS, getSlotNumber(key, SLOTS) + 1);
 
 const wordPart = (word, key, kind) => ({
     key,

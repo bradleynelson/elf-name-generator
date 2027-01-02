@@ -1694,6 +1694,24 @@ describe("a clan name paired from English words", () => {
         }
     );
 
+    it("takes words tied to the lineage more often than their share of the list, as its clans are", () => {
+        const firsts = readLineageData(SHIELD).words.filter((w) => w.use === "common-first");
+        const isOwn = new Map(firsts.map((w) => [w.text.toLowerCase(), w.lineages.includes(SHIELD)]));
+        const drawn = sampleOf(SHIELD, { expanded: true }, 4 * SAMPLE)
+            .filter(isPaired)
+            .map((result) => isOwn.get(wordsOf(result)[0].text));
+        const shareOf = (list) => list.filter(Boolean).length / list.length;
+        expect(drawn.length).toBeGreaterThan(100);
+        expect(shareOf(drawn)).toBeGreaterThan(1.3 * shareOf([...isOwn.values()]));
+    });
+
+    it("comes on draws below the English share of clans, not on one of exactly that", () => {
+        const share = englishOf(GOLD).length / clansOf(GOLD).length;
+        const pairsAt = (draw) =>
+            isPaired(generatorFor(GOLD).generate({ style: "masculine", expanded: true, random: () => draw }));
+        expect([pairsAt(share - 0.001), pairsAt(share)]).toEqual([true, false]);
+    });
+
     it("never comes to a wild dwarf, who has no clan, nor with a locked word", () => {
         expect(sampleOf(WILD, { expanded: true }).some(isPaired)).toBe(false);
         const locks = { c0: wordsOf(paired(SHIELD))[0] };

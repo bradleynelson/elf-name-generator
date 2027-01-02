@@ -36,6 +36,7 @@
     "js/core/FirstNames.js",
     "js/core/nameParts.js",
     "js/core/nameEditing.js",
+    "js/core/pickerTabs.js",
     "js/core/species.js",
     "js/core/savedNameOrder.js",
     "js/core/wildMagic.js",
