@@ -1,20 +1,23 @@
-import { createCompleter, generateBuiltName, keepsLengthUnderLocks } from "./builtNames.js?v=4.12.3";
-import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.12.3";
-import { filterEntriesFor, formsFor, hasSameForms, mainSpelling } from "./nameTables.js?v=4.12.3";
-import { selectRollShape } from "./nameEditing.js?v=4.12.3";
+import { createCompleter, generateBuiltName, keepsLengthUnderLocks } from "./builtNames.js?v=4.13.0";
+import { EVERY_CLUSTER, generateComponentChange } from "./joiningLetters.js?v=4.13.0";
+import { filterEntriesFor, formsFor, hasSameForms, mainSpelling } from "./nameTables.js?v=4.13.0";
+import { selectRollShape } from "./nameEditing.js?v=4.13.0";
 import {
     formatSectionText,
+    getSlotNumber,
     includesSlotKey,
+    isSlotComponent,
+    isStructurePart,
     KIND,
     METHOD,
     slotPart,
     tablePart,
     wordsOf
-} from "./nameParts.js?v=4.12.3";
-import { selectRandom } from "./random.js?v=4.12.3";
-import { SEX } from "./species.js?v=4.12.3";
-import { hasTripleLetter, isLongWord, keepsEveryLength, validateSpelling } from "./spelling.js?v=4.12.3";
-import { VOWELS } from "./splitComponents.js?v=4.12.3";
+} from "./nameParts.js?v=4.13.0";
+import { generateWithRetries, selectRandom } from "./random.js?v=4.13.0";
+import { SEX } from "./species.js?v=4.13.0";
+import { hasRoomFor, hasTripleLetter, isLongWord, keepsEveryLength, validateSpelling } from "./spelling.js?v=4.13.0";
+import { VOWELS } from "./splitComponents.js?v=4.13.0";
 
 const TABLE_OF = { [KIND.PREFIX]: "prefixes", [KIND.SUFFIX]: "suffixes" };
 // Chosen: more than three vowels in a row at a join reads as a typo.
@@ -40,7 +43,7 @@ export class TableSection {
     /**
      * @param {{ tables: Object, splits: Object, forbidden: string[], glossary: Set<string> }} data - as the generator
      *   reads it
-     * @param {import("./elfLineages.js?v=4.12.3").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.13.0").ElfLineageRules} rules
      * @param {{ section: string, keyPrefix: string, rolePrefix: string, shapeKey: string, splitsBySex: boolean }} section
      * @param {{ shapes?: Object[], refusedNames?: Set<string> }} [options] - `shapes`: those a roll draws from;
      *   `refusedNames`: finished names it must not make, in lower case
@@ -69,9 +72,10 @@ export class TableSection {
     }
 
     /** List every published spelling as an option, so the one shown is always there. */
-    getOptions(part, sex) {
+    getOptions(part, sex, { expanded = false } = {}) {
         const place = { key: part.key, slot: part.kind, sex };
-        return [...this._tableOptions(place), ...(part.method === METHOD.SPLIT ? this._splitOptions(place) : [])];
+        const isOpening = getSlotNumber(part.key, this.section.keyPrefix) === 0;
+        return this.getCandidates(place, part.method === METHOD.SPLIT || (isOpening && expanded));
     }
 
     /** @param {{ key: string, slot: string, sex: string }} place - where the component goes */
@@ -169,7 +173,62 @@ export class TableSection {
         const { section, joinRules } = this;
         const candidatesFor = (place) => this.getCandidates({ ...place, sex }, expanded);
         const spell = (parts) => this._spell(parts, keepsEveryLength);
-        return createCompleter({ section, candidatesFor, joinRules, spell });
+        return createCompleter({ section, candidatesFor, joinRules, spell, canStart: this._canStart });
+    }
+
+    // Stop at a word already awkward or too long, or a picker tries every suffix after it.
+    _canStart = (components, textsLeft) => {
+        // Only what follows an apostrophe is judged, so what comes before one may be any length.
+        if (textsLeft.some((text) => text?.includes("'"))) return true;
+        if (this.join.isAwkward?.(components.map((part) => part.text).join(""))) return false;
+        const { spelling } = this.rules;
+        const limits = { ...spelling, minLetters: 0, minSyllables: 0 };
+        const words = this._judgedWords(wordsOf(components));
+        const leftInWord = textsLeft.slice(0, [...textsLeft, " "].indexOf(" "));
+        return hasRoomFor(words.at(-1), leftInWord, spelling) && words.every((word) => validateSpelling(word, limits));
+    };
+
+    /** Every component that works at `key` with the ones before it, in a name of this shape or a shorter one. */
+    getOpenChoices({ parts, shape }, key, sex, { expanded, locked }) {
+        const complete = this.completerFor(sex, expanded);
+        const { kind } = parts.find((part) => part.key === key);
+        const place = this._placeFor({ parts, shape }, key, locked);
+        return this.getCandidates({ key, slot: kind, sex }, expanded).filter(
+            (choice) => complete({ shape: place.shape, locks: { ...place.kept, [key]: choice } }) !== null
+        );
+    }
+
+    /** The section with another component, and what follows it drawn to fit. */
+    generateFrom(choice, { parts, shape }, sex, { expanded, random, locked }) {
+        const mixes = expanded || choice.method === METHOD.SPLIT;
+        const place = this._placeFor({ parts, shape }, choice.key, locked);
+        const locks = { ...place.kept, [choice.key]: choice };
+        // Draw first: the search always finds the same one.
+        const drawn = this.drawInShape(sex, locks, shape, { expanded: mixes, random });
+        if (drawn) return drawn;
+        const found = this.completerFor(sex, mixes)({ shape: place.shape, locks });
+        return found && { ...found, shape: place.shape };
+    }
+
+    // Free only the next unlocked component of the same word: no other word helps a choice fit, and freeing more would
+    // have a search try every combination. One word with two free suffixes is searched as if it had one.
+    _placeFor({ parts, shape }, key, locked) {
+        const at = parts.findIndex((part) => part.key === key);
+        if (at === 0 && !locked.size && !parts.some(isStructurePart))
+            return { kept: {}, shape: this.rules.shapes[0].shape };
+        const rest = parts.slice(at + 1);
+        const wordEnd = rest.findIndex(({ text }) => text === " ");
+        const inWord = rest.slice(0, wordEnd < 0 ? undefined : wordEnd).filter(isSlotComponent);
+        const freed = inWord.find((part) => !locked.has(part.key));
+        const kept = parts.filter((part) => part !== freed);
+        return { kept: Object.fromEntries(kept.map((part) => [part.key, part])), shape };
+    }
+
+    /** A change, not a roll, so every length is kept. */
+    drawInShape(sex, locks, shape, { expanded, random }) {
+        return generateWithRetries(() =>
+            this.build(sex, locks, random, { shape, expanded, keepsLength: keepsEveryLength })
+        );
     }
 
     getCandidates(place, expanded) {

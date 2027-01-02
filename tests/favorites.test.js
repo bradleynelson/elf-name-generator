@@ -3,6 +3,7 @@ import {
     MAX_FAVORITES,
     SAVED_NAME,
     addFavorite,
+    addSavedData,
     getSavedNameState,
     loadFavorites,
     loadHistory,
@@ -494,4 +495,106 @@ describe("phrase words saved before they had a lock", () => {
             }
         }
     );
+});
+
+describe("nicknames saved before they were written in quotes", () => {
+    const BOOK = [{ title: "Book", authority: "official", setting: "realms" }];
+    const whole = (key, role, section, text) => ({
+        key,
+        role,
+        section,
+        text,
+        kind: "whole",
+        method: "published",
+        sources: BOOK
+    });
+    const space = (index) => ({ key: `s${index}`, role: "space", text: " ", section: "given", kind: "joint" });
+    const word = (key, kind, text) => ({
+        ...whole(key, kind === "prefix" ? "nickname’s first word" : "nickname’s second word", "phrase", text),
+        kind,
+        method: "table"
+    });
+    const given = whole("given", "first name", "given", "Corkitron");
+    const family = whole("family", "family name", "family", "Allinamuck");
+    const nickname = (text, role = "nickname") => whole("nickname", role, "phrase", text);
+    const stored = (subrace, name, ...sections) => ({
+        name,
+        sex: "male",
+        subrace,
+        parts: sections.flatMap((own, index) => (index ? [space(index), own].flat() : own))
+    });
+    const highRoll = stored("halfling", "Corkitron Allinamuck High Roll", given, family, nickname("High Roll"));
+    const shown = "Corkitron “High Roll” Allinamuck";
+    const keep = (...results) =>
+        localStorage.setItem("faerunNameFavorites", JSON.stringify(results.map((r) => ({ name: r.name, result: r }))));
+    const names = () => loadFavorites().map((f) => f.name);
+
+    it.each([
+        ["a halfling's, moved before the family name", highRoll, shown],
+        [
+            "a halfling's built one",
+            stored("halfling", "Corkitron Allinamuck Quickhand", given, family, [
+                word("k0", "prefix", "Quick"),
+                word("k1", "suffix", "hand")
+            ]),
+            "Corkitron “Quickhand” Allinamuck"
+        ],
+        [
+            "a goliath's",
+            stored(
+                "goliath",
+                "Aukan Old Goat Kalukavi",
+                whole("given", "birth name", "given", "Aukan"),
+                nickname("Old Goat"),
+                {
+                    ...family,
+                    key: "clan",
+                    text: "Kalukavi"
+                }
+            ),
+            "Aukan “Old Goat” Kalukavi"
+        ],
+        [
+            "but not a halfling's epithet, saved as a nickname",
+            stored("halfling", "Corkitron Allinamuck the Bold", given, family, nickname("the Bold")),
+            "Corkitron Allinamuck the Bold"
+        ],
+        [
+            "nor an orc's",
+            stored("orc", "Grom Skull Cleaver", { ...given, text: "Grom" }, nickname("Skull Cleaver", "epithet")),
+            "Grom Skull Cleaver"
+        ]
+    ])("writes %s", (_, result, name) => {
+        keep(result);
+        const [record] = loadFavorites();
+        expect([record.name, record.result.name, getSavedNameState(record)]).toEqual([name, name, SAVED_NAME.SHOWN]);
+        expect(
+            record.result.parts
+                .map((p) => p.text)
+                .join("")
+                .toLowerCase()
+        ).toBe(name.replace(/[“”]/g, "").toLowerCase());
+        expect(new Set(record.result.parts.map((p) => p.key)).size).toBe(result.parts.length);
+        saveHistory([result]);
+        expect(loadHistory().map((r) => r.name)).toEqual([name]);
+    });
+
+    it("still finds such a name to refuse it twice, remove it and put it back", () => {
+        keep(highRoll);
+        const [record] = loadFavorites();
+        expect(() => addFavorite(record.result)).toThrow(/already saved/);
+        expect(removeFavorite(shown)).toEqual([]);
+        restoreFavorite(record, 0);
+        restoreFavorite(record, 0);
+        expect(names()).toEqual([shown]);
+    });
+
+    it("does not add it again from another address", () => {
+        keep(highRoll);
+        saveHistory([highRoll]);
+        loadFavorites();
+        const moved = { favorites: [{ name: highRoll.name, result: highRoll }], history: [highRoll], settings: {} };
+        expect(addSavedData(moved)).toBe(0);
+        expect([names(), loadHistory().map((r) => r.name)]).toEqual([[shown], [shown]]);
+    });
 });

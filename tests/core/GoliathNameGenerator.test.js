@@ -12,7 +12,7 @@ import {
     readSpeciesData
 } from "../helpers/nameData.js";
 import { sample, seededRandom } from "../helpers/random.js";
-import { wholeOf } from "../helpers/sections.js";
+import { expectRefusalsToNameTheKind, wholeOf } from "../helpers/sections.js";
 
 const SAMPLE = 600;
 const STYLES = ["unisex", "feminine", "masculine"];
@@ -114,7 +114,8 @@ describe("names built from the tables of Races of Stone", () => {
     });
 
     it("joins a nickname's two words from one set, the second in lower case", () => {
-        for (const [first, second] of built(SECTION.PHRASE)) {
+        const nicknames = STYLES.flatMap((style) => sampleOf({ style })).map(nicknameOf);
+        for (const [first, second] of nicknames.filter(isBuilt)) {
             const isOneSet = nicknameTable.sets.some(
                 (set) => set.first.includes(first.text) && set.second.some((w) => w.toLowerCase() === second.text)
             );
@@ -147,9 +148,22 @@ describe("names built from the tables of Races of Stone", () => {
     });
 });
 
+it("finds each printed table by its type, whatever the data's order", () => {
+    const { tables: inOrder } = data.goliath;
+    const reversed = createGeneratorFor({ ...data, goliath: { ...data.goliath, tables: inOrder.toReversed() } });
+    const namesFrom = (gen) => wild({ style: "unisex" }, gen, 40).map((r) => r.name);
+    expect(namesFrom(reversed("goliath"))).toEqual(namesFrom(generator()));
+});
+
+it("says what it cannot do in goliath terms", () => {
+    expectRefusalsToNameTheKind(generator(), "unisex", { names: "Goliath names", what: "a goliath name" });
+});
+
 describe("keeping and changing parts of a built name", () => {
     const gen = generator();
-    const builtRoll = wild({ style: "unisex" }, gen).find((r) => [birthOf(r), nicknameOf(r), clanOf(r)].every(isBuilt));
+    const builtRoll = sampleOf({ style: "unisex" }, gen).find((r) =>
+        [birthOf(r), nicknameOf(r), clanOf(r)].every(isBuilt)
+    );
     const wholeRoll = sampleOf({ style: "unisex" }, gen).find((r) =>
         [birthOf(r), nicknameOf(r), clanOf(r)].every((parts) => !isBuilt(parts))
     );
@@ -273,10 +287,6 @@ describe("keeping and changing parts of a built name", () => {
         const { key } = birthOf(published)[0];
         const [current, other] = gen.getPartTabs(published, key, new Set([key]), { expanded: true });
         expect([current.isCurrent, current.options.length > 1, other.options]).toEqual([true, true, []]);
-    });
-
-    it("does not count as a small pool, since half of its birth names are built", () => {
-        expect(STYLES.map((style) => gen.hasSmallPool(style))).toEqual([false, false, false]);
     });
 
     it("lets a birth name end, and a clan name's other syllables end, in a consonant", () => {

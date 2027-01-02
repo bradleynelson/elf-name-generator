@@ -116,7 +116,7 @@ const mistakes = [
     [
         "a word of unknown use",
         (d) => (d.words[0].use = "riddle"),
-        `${ELF}: words[0].use: expected one of "common-first", "common-second", "glossary", "forbidden", "qualifier", "place", "epithet", "draconic", "particle"${record(real.words[0])}`
+        `${ELF}: words[0].use: expected one of "common-first", "common-second", "nickname-first", "nickname-second", "glossary", "forbidden", "qualifier", "place", "epithet", "draconic", "particle"${record(real.words[0])}`
     ],
     [
         "a Draconic word without its meaning",
@@ -367,6 +367,17 @@ test("a word a rule set needs must be there as the particle its generator reads"
     const mistagged = load(file);
     mistagged.words.find((w) => w.text === "Than").use = "glossary";
     assert.deepEqual(validateNameData(file, mistagged), problem);
+});
+
+test("a word of a nickname names published nicknames", () => {
+    const file = "data/halflingNames.json";
+    const data = load(file);
+    const index = data.words.findIndex((w) => w.use === "nickname-first");
+    data.words[index].names = ["the Bold", "Nobody"];
+    const record = ` (record "${data.words[index].text}")`;
+    assert.deepEqual(validateNameData(file, data), [
+        `${file}: words[${index}].names: "Nobody" is not a published nickname${record}`
+    ]);
 });
 
 test("a syllable that follows a consonant starts with a vowel, and a nickname set has both its words", () => {

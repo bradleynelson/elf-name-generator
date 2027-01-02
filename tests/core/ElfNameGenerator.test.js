@@ -1313,6 +1313,46 @@ describe("ElfNameGenerator composed family names and Wild Magic", () => {
             expect(part(after, "n0")).toEqual(moon);
         });
 
+        it("offers a built surname's prefix split openings too, only with Wild Magic", () => {
+            const named = sample(gen, 100).find((r) => part(r, "n0"));
+            const texts = (expanded) => gen.optionsFor(named, "n0", { expanded }).map((o) => o.text);
+            expect(texts(false)).toEqual(["al"]);
+            expect(texts(true)).toEqual(["al", "Moon", "Sun"]);
+        });
+
+        it("keeps what it can of a built surname when its prefix changes: the shape and a locked suffix", () => {
+            const suffixes = ["ra", "na", "ta", "da"].map((text) => ({ male: [text], female: [text], meaning: text }));
+            const many = elfGenerator(fixture({ prefixes: [{ text: "al" }, { text: "e" }], suffixes }));
+            const named = sample(many, 300).find((r) => part(r, "n2") && part(r, "n0").text === "al");
+            const choice = many.optionsFor(named, "n0").find((o) => o.text === "e");
+            const random = seededRandom(1);
+            for (let i = 0; i < 20; i++) {
+                const changed = many.generateKindChange(named, "n0", choice, { locked: new Set(["n1"]), random });
+                expect(part(changed, "n0")).toEqual(choice);
+                expect(part(changed, "n1")).toEqual(part(named, "n1"));
+                expect(changed.familyShape).toEqual(named.familyShape);
+            }
+        });
+
+        it("completes a split opening with a split ending, even after Wild Magic is turned off", () => {
+            // twelve letters, so only the one-letter split ending keeps within thirteen
+            const long = {
+                openings: [{ text: "moonwhispero", from: ["Moonwhisper"] }],
+                endings: [{ text: "s", from: ["Sunsong"] }]
+            };
+            const longGen = elfGenerator({ ...base, split: { ...base.split, family: long } });
+            const named = sample(longGen, 100).find((r) => part(r, "family"));
+            const options = (expanded) => ({ expanded, random: seededRandom(1) });
+            const opening = otherSurnameKind(longGen, named, new Set(), options(true)).options.find(
+                (o) => o.text === "moonwhispero"
+            );
+            const changed = longGen.generateKindChange(named, "family", opening, options(false));
+            expect(changed.parts.filter((p) => p.section === "family").map((p) => p.text)).toEqual([
+                "moonwhispero",
+                "s"
+            ]);
+        });
+
         it("builds the surname from the prefix chosen when every draw fails", () => {
             // a draw at 0.9999 always takes the table ending, so the search has to build it
             const houses = ["Alra", "Alrara", "Elra", "Elrara", "Moonwhisper", "Sunsong"];
@@ -1372,6 +1412,20 @@ describe("a surname paired from English words", () => {
         for (const r of sample(gen, 1000, { expanded: true }).filter(isPaired)) {
             expect(r.parts.filter((p) => p.section === "family")).toEqual(wordsOf(r));
         }
+    });
+
+    it("pairs a first word chosen with Wild Magic with words it is not published with", () => {
+        const published = sample(gen, 200, { expanded: true }).find((r) => part(r, "family"));
+        const opening = gen
+            .getPartTabs(published, "family", new Set(), wildMagic)
+            .find((tab) => !tab.isCurrent)
+            .options.find((option) => option.key === "w0");
+        const pairs = Array.from({ length: 20 }, () =>
+            wordsOf(gen.generateKindChange(published, "family", opening, wildMagic))
+        );
+        for (const [first] of pairs) expect(first.text).toBe(opening.text);
+        const isPublishedPair = ([first, second]) => first.from.some((name) => second.from.includes(name));
+        expect(pairs.some((pair) => !isPublishedPair(pair))).toBe(true);
     });
 
     it("lists every word for each part, the current one once, and a change keeps the other word", () => {

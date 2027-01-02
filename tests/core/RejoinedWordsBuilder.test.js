@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RejoinedWordsBuilder } from "../../js/core/RejoinedWordsBuilder.js";
+import { asOneWord, RejoinedWordsBuilder } from "../../js/core/RejoinedWordsBuilder.js";
 import { SECTION } from "../../js/core/nameParts.js";
 
 const families = ["Glasscutter", "Rockstone", "Stonerock"].map((text) => ({ text, type: "family", sources: [] }));
@@ -11,7 +11,7 @@ const words = [
     word("common-second", "rock", "Stonerock")
 ];
 const place = { keyPrefix: "c", section: SECTION.FAMILY, rolePrefix: "clan name " };
-const build = (weightOf) => new RejoinedWordsBuilder({ words, families, sources: [] }, place, weightOf);
+const build = (options) => new RejoinedWordsBuilder({ words, published: families, sources: [] }, place, options);
 const builder = build();
 const partAt = (key, text) => builder.getCandidates([], key, { expanded: true }).find((part) => part.text === text);
 const textsOf = (parts) => parts?.map((part) => part.text) ?? null;
@@ -26,10 +26,14 @@ it("never writes a letter three times in a row, nor one word twice", () => {
     expect(join("rock", "stone")).toEqual(["rock", "stone"]);
 });
 
+it("takes a name for the same word however a book capitalizes, spaces or hyphenates it", () => {
+    expect(["High Roll", "High-Roll", "highroll"].map(asOneWord)).toEqual(["highroll", "highroll", "highroll"]);
+});
+
 it("draws a word by its weight in the data", () => {
-    const draw = (weightOf) => textsOf(build(weightOf).generate({ locks: {}, random: () => 0.45, expanded: true }));
+    const draw = (options) => textsOf(build(options).generate({ locks: {}, random: () => 0.45, expanded: true }));
     expect(draw()).toBeNull(); // glass + stone
-    expect(draw(({ text }) => (text === "Rock" ? 3 : 1))).toEqual(["rock", "stone"]);
+    expect(draw({ weightOf: ({ text }) => (text === "Rock" ? 3 : 1) })).toEqual(["rock", "stone"]);
 });
 
 describe("without Wild Magic", () => {

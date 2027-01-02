@@ -1,9 +1,9 @@
-import { FirstNamePools } from "./FirstNamePools.js?v=4.12.3";
-import { GIVEN_KEY, publishedGiven, FirstNames } from "./FirstNames.js?v=4.12.3";
-import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.12.3";
-import { METHOD } from "./nameParts.js?v=4.12.3";
-import { selectRandom, selectWeighted } from "./random.js?v=4.12.3";
-import { SEX_BY_STYLE } from "./species.js?v=4.12.3";
+import { FirstNamePools } from "./FirstNamePools.js?v=4.13.0";
+import { GIVEN_KEY, publishedGiven, FirstNames } from "./FirstNames.js?v=4.13.0";
+import { createPublishedLookup, isSmallPool } from "./nameRolls.js?v=4.13.0";
+import { METHOD } from "./nameParts.js?v=4.13.0";
+import { selectRandom, selectWeighted } from "./random.js?v=4.13.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.13.0";
 
 /**
  * The first names of a lineage of several peoples, used just as FirstNames is for one. Draw and offer every published
@@ -12,7 +12,7 @@ import { SEX_BY_STYLE } from "./species.js?v=4.12.3";
 export class PeoplesFirstNames {
     /**
      * @param {{ names: Object[], split: Object, sources: Object[] }} data - the lineage's first names, each text once
-     * @param {{ peoples: string[][], spelling?: import("./spelling.js?v=4.12.3").SpellingRules, pairsWords?: boolean }}
+     * @param {{ peoples: string[][], spelling?: import("./spelling.js?v=4.13.0").SpellingRules, pairsWords?: boolean }}
      *   rules - `peoples`: the words of the peoples a built name may be made from, those in one list counting as one
      *   people; `spelling` and `pairsWords` as FirstNames takes them
      */
@@ -84,6 +84,10 @@ export class PeoplesFirstNames {
         }));
     }
 
+    getOpenings(sex, options) {
+        return uniqueTexts(this.groups.flatMap(({ firstNames }) => firstNames.getOpenings(sex, options)));
+    }
+
     getPublishedChoices(result, options) {
         return this.pools.getChoices(result, GIVEN_KEY, options).map(publishedGiven);
     }
@@ -92,9 +96,9 @@ export class PeoplesFirstNames {
      * Take candidates only from the peoples the name's other component belongs to. Peoples may share a text that only
      * one of them can join, so keep one for each here (`uniqueTexts` keeps one that fits).
      */
-    getSlotCandidates(result, key) {
+    getSlotCandidates(result, key, options) {
         const others = result.parts.filter((part) => this.isBuiltKey(part.key) && part.key !== key);
-        return this._groupsOf(others).flatMap(({ firstNames }) => firstNames.getSlotCandidates(result, key));
+        return this._groupsOf(others).flatMap(({ firstNames }) => firstNames.getSlotCandidates(result, key, options));
     }
 
     formatFirstName(given) {

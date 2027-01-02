@@ -1,10 +1,10 @@
 // Builds names from printed tables whose entries carry no meaning. A builder's methods return null when the draw breaks
 // a rule: try again.
-import { selectRandom } from "./random.js?v=4.12.3";
-import { hasTripleLetter } from "./spelling.js?v=4.12.3";
-import { SEX } from "./species.js?v=4.12.3";
-import { VOWELS } from "./splitComponents.js?v=4.12.3";
-import { getSlotNumber, KIND, METHOD, slotKey, slotPart } from "./nameParts.js?v=4.12.3";
+import { selectRandom, shuffle } from "./random.js?v=4.13.0";
+import { hasTripleLetter } from "./spelling.js?v=4.13.0";
+import { SEX } from "./species.js?v=4.13.0";
+import { VOWELS } from "./splitComponents.js?v=4.13.0";
+import { getSlotNumber, isSlotComponent, KIND, METHOD, slotKey, slotPart } from "./nameParts.js?v=4.13.0";
 
 const endsInVowel = (text) => VOWELS.includes(text.at(-1).toLowerCase());
 const uniqueTexts = (texts) => [...new Set(texts)];
@@ -12,7 +12,7 @@ const uniqueTexts = (texts) => [...new Set(texts)];
 const joinsCleanly = (parts) => !hasTripleLetter(parts.map((p) => p.text).join(""));
 
 /** What every table builder shares: components in numbered slots, each one lockable. */
-export class TableBuilder {
+class TableBuilder {
     /** @param {{ keyPrefix: string, section: string, roles: Object<string, string> }} place - as a SlotPlace */
     constructor(sources, { keyPrefix, ...place }) {
         this.sources = sources;
@@ -40,12 +40,50 @@ export class TableBuilder {
     }
 }
 
-export class SyllableBuilder extends TableBuilder {
+/**
+ * Builds names of any length. Each needs `join(parts, components, sex)`: the parts with these components instead, or null
+ * when they can't meet; fewer components than the parts have are the start of a name.
+ */
+export class LongNameBuilder extends TableBuilder {
+    getOpenChoices(parts, key, place) {
+        return this.getCandidates(parts, key, place).filter((choice) => this.generateFrom(parts, key, choice, place));
+    }
+
+    /**
+     * The parts with another component at `key`. Each one after it is kept if it still fits, or else replaced.
+     * @param {{ sex: string, locked: Set<string>, random?: function(): number }} options - `locked`: keys never
+     *   replaced; `random`: without it, the first that fits is taken
+     */
+    generateFrom(parts, key, choice, { sex, locked, random }) {
+        const own = parts.filter(isSlotComponent);
+        const changedAt = own.findIndex((part) => part.key === key);
+        const choicesAfter = (done) => {
+            const index = done.length;
+            const kept = own[index];
+            if (index === changedAt) return [choice];
+            if (locked.has(kept.key)) return [kept];
+            const others = this.getCandidates([...done, ...own.slice(index)], kept.key, { sex });
+            return [kept, ...(random ? shuffle(others, random) : others)];
+        };
+        const complete = (done) => {
+            const joined = this.join(parts, done, sex);
+            if (!joined || done.length === own.length) return joined;
+            for (const component of choicesAfter(done)) {
+                const found = complete([...done, component]);
+                if (found) return found;
+            }
+            return null;
+        };
+        return complete(own.slice(0, changedAt));
+    }
+}
+
+export class SyllableBuilder extends LongNameBuilder {
     /**
      * @param {{ syllables: { text: string, afterConsonant: string }[], sources: Object[] }} table - `afterConsonant`
      *   replaces `text` when the syllable before it ends in a consonant
      * @param {Object} place - as TableBuilder takes it
-     * @param {import("./goliathLineages.js?v=4.12.3").SyllableRules} rules
+     * @param {import("./goliathLineages.js?v=4.13.0").SyllableRules} rules
      */
     constructor({ syllables, sources }, place, rules) {
         super(sources, place);
@@ -75,10 +113,15 @@ export class SyllableBuilder extends TableBuilder {
 
     getOpenings = () => this.columns.first.map((text) => this.partAt(0, text));
 
-    isAllowed = (parts) =>
-        parts.every((part, index) => this._columnAfter(parts[index - 1]).includes(part.text)) &&
-        (!this.rules.endsInVowel || endsInVowel(parts.at(-1).text)) &&
-        joinsCleanly(parts);
+    isAllowed = (parts) => this._canStart(parts) && (!this.rules.endsInVowel || endsInVowel(parts.at(-1).text));
+
+    join(parts, components) {
+        const isWhole = components.length === parts.length;
+        return (isWhole ? this.isAllowed(components) : this._canStart(components)) ? components : null;
+    }
+
+    _canStart = (parts) =>
+        parts.every((part, index) => this._columnAfter(parts[index - 1]).includes(part.text)) && joinsCleanly(parts);
 
     _columnAfter = (previous) => (!previous || endsInVowel(previous.text) ? this.columns.first : this.columns.second);
 
@@ -126,9 +169,11 @@ export class WordPairBuilder extends TableBuilder {
     }
 
     getCandidates(parts, key, { sex }) {
-        const index = getSlotNumber(key, this.keyPrefix);
-        return uniqueTexts(this.setsFor[sex].flatMap((set) => set[index])).map((text) => this.partAt(index, text));
+        return this.wordsAt(getSlotNumber(key, this.keyPrefix), sex);
     }
+
+    wordsAt = (index, sex) =>
+        uniqueTexts(this.setsFor[sex].flatMap((set) => set[index])).map((text) => this.partAt(index, text));
 
     getOpenings = (sex) => this.setsFor[sex].flatMap(([first]) => first).map((text) => this.partAt(0, text));
 

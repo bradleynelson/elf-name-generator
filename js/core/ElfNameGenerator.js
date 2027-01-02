@@ -1,6 +1,6 @@
-import { createSurname } from "./elfSurnames.js?v=4.12.3";
-import { createPublishedLookup, filterPartOptions, generateName } from "./nameRolls.js?v=4.12.3";
-import { readTable, tableTextsOf } from "./nameTables.js?v=4.12.3";
+import { createSurname } from "./elfSurnames.js?v=4.13.0";
+import { createPublishedLookup, filterPartOptions, generateName } from "./nameRolls.js?v=4.13.0";
+import { readTable, tableTextsOf } from "./nameTables.js?v=4.13.0";
 import {
     generateWithPart,
     getChangedShape,
@@ -11,14 +11,14 @@ import {
     PART_KIND,
     sameShape,
     STRUCTURE_CONTROLS
-} from "./nameEditing.js?v=4.12.3";
-import { KIND, SECTION, sectionsOf, wholeSection } from "./nameParts.js?v=4.12.3";
-import { generateWithRetries, RecentNames } from "./random.js?v=4.12.3";
-import { SEX_BY_STYLE } from "./species.js?v=4.12.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
-import { keepsEveryLength } from "./spelling.js?v=4.12.3";
-import { SplitComponents } from "./splitComponents.js?v=4.12.3";
-import { plainWord, TableSection } from "./TableSection.js?v=4.12.3";
+} from "./nameEditing.js?v=4.13.0";
+import { KIND, SECTION, sectionsOf, wholeSection } from "./nameParts.js?v=4.13.0";
+import { generateWithRetries, RecentNames } from "./random.js?v=4.13.0";
+import { SEX_BY_STYLE } from "./species.js?v=4.13.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.13.0";
+import { keepsEveryLength } from "./spelling.js?v=4.13.0";
+import { SplitComponents } from "./splitComponents.js?v=4.13.0";
+import { plainWord, TableSection } from "./TableSection.js?v=4.13.0";
 
 const PERSONAL = { section: SECTION.GIVEN, rolePrefix: "", shapeKey: "shape", splitsBySex: true };
 // The surface lineages read the same copy of the data (generators.js), so build what comes from it once and share it.
@@ -65,7 +65,7 @@ function readNames({ names, tables, words, split, sources }) {
 export class ElfNameGenerator {
     /**
      * @param {Object} data - the lineage's share of the species data (generators.js)
-     * @param {import("./elfLineages.js?v=4.12.3").ElfLineageRules} rules
+     * @param {import("./elfLineages.js?v=4.13.0").ElfLineageRules} rules
      */
     constructor(data, rules) {
         const read = readNamesOnce(data);
@@ -143,16 +143,31 @@ export class ElfNameGenerator {
         return getKindTabs(current, own, () => this.surname.getSwitchOptions(result, locked, options));
     }
 
-    generateKindChange(result, _key, choice, options = {}) {
-        const { given } = sectionsOf(result);
-        const family =
-            choice.key === this.surname.key ? wholeSection(choice) : this.surname.generateFromPrefix(choice, options);
-        return family && this._assemble(given, family, result.sex);
+    getOpenChoices(result, key, options) {
+        const { given, family } = sectionsOf(result);
+        return this.firstName.hasSlotIn([key])
+            ? this.firstName.getOpenChoices(given, key, result.sex, options)
+            : this.surname.getOpenChoices(family, key, options);
+    }
+
+    generateKindChange(result, key, choice, options = {}) {
+        const { expanded = false, random = Math.random, locked = new Set() } = options;
+        const { given, family } = sectionsOf(result);
+        const { sex } = result;
+        if (this.firstName.hasSlotIn([key])) {
+            const changed = this.firstName.generateFrom(choice, given, sex, { expanded, random, locked });
+            return changed && this._assemble(changed, family, sex);
+        }
+        const changed =
+            choice.key === this.surname.key
+                ? wholeSection(choice)
+                : this.surname.generateFrom(choice, family, { expanded, random, locked });
+        return changed && this._assemble(given, changed, sex);
     }
 
     _candidatesFor(part, result, options) {
         return this.firstName.hasSlotIn([part.key])
-            ? this.firstName.getOptions(part, result.sex)
+            ? this.firstName.getOptions(part, result.sex, options)
             : this.surname.candidatesFor(part, sectionsOf(result).family, options);
     }
 

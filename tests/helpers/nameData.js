@@ -142,9 +142,9 @@ export function expectBooksOfItsNames(splits, namesOf) {
  */
 export const stylesOf = (subrace) => getStylesFor(subrace);
 
-const letters = (text) => text.toLowerCase().replace(/\s/g, "");
+const letters = (text) => text.toLowerCase().replace(/[\s“”]/g, "");
 
-/** The name is its parts' text, ignoring case and spaces. */
+/** The name is its parts' text, ignoring case, spaces and the quotation marks around a nickname. */
 export function expectNameIsParts(result, label = "name") {
     const joined = result.parts.map((part) => part.text).join("");
     expect(letters(result.name), `${label}: name "${result.name}" vs parts "${joined}"`).toBe(letters(joined));

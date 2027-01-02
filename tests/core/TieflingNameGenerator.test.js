@@ -7,6 +7,7 @@ import { validateSpelling } from "../../js/core/spelling.js";
 import { TIEFLING_LINEAGE_RULES } from "../../js/core/tieflingLineages.js";
 import { expectFirstNames, firstNamePoolsByStyle, readLineageData, readSpeciesData } from "../helpers/nameData.js";
 import { seededRandom } from "../helpers/random.js";
+import { expectRefusalsToNameTheKind } from "../helpers/sections.js";
 
 const SAMPLE = 400;
 const SEXED = ["feminine", "masculine"];
@@ -32,8 +33,16 @@ describe("a tiefling name is one name, with no family name", () => {
                 expect(result.subrace).toBe(lineage);
                 expect(result.parts.every((p) => p.section === SECTION.GIVEN)).toBe(true);
                 expect(gen.getStructureControls(result)).toEqual([]);
+                expect(gen.generateStructureChange(result, "optional")).toBeNull();
             }
         }
+    });
+});
+
+it("says what it cannot do in tiefling terms", () => {
+    expectRefusalsToNameTheKind(generator("infernal"), "feminine", {
+        names: "Tiefling names",
+        what: "a tiefling name"
     });
 });
 

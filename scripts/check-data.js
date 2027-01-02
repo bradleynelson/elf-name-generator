@@ -142,6 +142,8 @@ const shapeOf = (species) => {
                     use: oneOf(
                         "common-first",
                         "common-second",
+                        "nickname-first",
+                        "nickname-second",
                         "glossary",
                         "forbidden",
                         "qualifier",
@@ -154,7 +156,7 @@ const shapeOf = (species) => {
                     sex: SEX_FIELD,
                     lineages,
                     sources: optional(list(text)),
-                    ...(isCommonWord(value) ? { names: list(text) } : {}),
+                    ...(isCutWord(value) ? { names: list(text) } : {}),
                     ...(value?.use === "place" ? { description: text, descriptionSource: text } : {}),
                     // a Draconic word is shown with its meaning (Races of the Dragon's word list), and a particle with its
                     // meaning and book
@@ -167,17 +169,22 @@ const shapeOf = (species) => {
 };
 
 const isCommonWord = (word) => word?.use === "common-first" || word?.use === "common-second";
+const isNicknameWord = (word) => word?.use === "nickname-first" || word?.use === "nickname-second";
+const isCutWord = (word) => isCommonWord(word) || isNicknameWord(word);
 
 function checkWordNames(data, at) {
     if (!Array.isArray(data.names) || !Array.isArray(data.words)) return;
     const common = new Set(
         data.names.filter((n) => n?.type === NAME_TYPE.FAMILY && n.form === "common").map((n) => n.text)
     );
+    const nicknames = new Set(data.words.filter((w) => w?.use === "epithet").map((w) => w.text));
     data.words.forEach((word, index) => {
-        if (!isCommonWord(word) || !Array.isArray(word.names)) return;
+        if (!isCutWord(word) || !Array.isArray(word.names)) return;
         const where = field(entryOf({ ...at, path: "words" }, index, word), "names");
-        for (const name of word.names.filter((name) => !common.has(name)))
-            fail(where, `"${name}" is not a Common-form family name`);
+        const [published, kind] = isCommonWord(word)
+            ? [common, "Common-form family name"]
+            : [nicknames, "published nickname"];
+        for (const name of word.names.filter((name) => !published.has(name))) fail(where, `"${name}" is not a ${kind}`);
     });
 }
 

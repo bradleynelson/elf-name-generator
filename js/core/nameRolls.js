@@ -1,6 +1,6 @@
-import { formatFirstName, publishedPronunciation } from "./nameParts.js?v=4.12.3";
-import { generateUnrepeated, RecentNames } from "./random.js?v=4.12.3";
-import { FEMALE_AND_MALE, SEX_BY_STYLE } from "./species.js?v=4.12.3";
+import { formatFirstName, publishedPronunciation } from "./nameParts.js?v=4.13.0";
+import { generateUnrepeated, RecentNames } from "./random.js?v=4.13.0";
+import { FEMALE_AND_MALE, SEX_BY_STYLE } from "./species.js?v=4.13.0";
 
 // Chosen: with Wild Magic, the chance that a prefix or suffix slot takes a split component.
 const SPLIT_COMPONENT_SHARE = 0.5;
@@ -110,6 +110,11 @@ export const filterPartOptions = (generator, result, key, candidates) =>
 /** optionsFor (NameGenerator) for any generator with `_candidatesFor(result, key, options)`. */
 export function getPartOptions(result, key, options = {}) {
     return filterPartOptions(this, result, key, this._candidatesFor(result, key, options));
+}
+
+/** getOpenChoices (NameGenerator) for any generator whose built names are only first names (`firstNames`). */
+export function getFirstNameOpenChoices(result, _key, options) {
+    return this.firstNames.getOpenings(result.sex, options);
 }
 
 /** getPartTabs (NameGenerator) for the first name, for any generator with `firstNames` and `optionsFor`. */

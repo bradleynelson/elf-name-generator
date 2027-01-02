@@ -74,6 +74,12 @@ describe("the data check refuses a file without what a lineage's generator needs
         ["dwarf", word("daul of"), ["shield-dwarf", "gold-dwarf"]],
         ["dwarf", word("mac"), ["shield-dwarf"]],
         ["dwarf", word("Than"), ["duergar"]],
+        ["gnome", table("given"), ["surface-gnome", "svirfneblin"]],
+        ["gnome", table("nickname"), ["surface-gnome"]],
+        ["goliath", table("syllable"), ["goliath"]],
+        ["goliath", table("nickname"), ["goliath"]],
+        ["halfling", table("given"), ["halfling"]],
+        ["halfling", table("nickname"), ["halfling"]],
         ["human", word("yr"), ["calishite"]],
         ["human", word("yn"), ["calishite"]],
         ["human", word("el"), ["calishite"]],
@@ -90,10 +96,15 @@ describe("the data check refuses a file without what a lineage's generator needs
         );
     });
 
-    it("and asks no table or word of the orc data", () => {
-        const file = "data/orcNames.json";
-        expect(validateNameData(file, readJson(file))).toEqual([]);
-    });
+    it.each(["orc", "half-elf", "half-orc", "human", "dragonborn", "tiefling"])(
+        "and asks no table of the %s data",
+        (species) => {
+            const [file] = SPECIES[species].dataFile.split("?");
+            const whole = readJson(file);
+            expect(whole.tables).toEqual([]);
+            expect(validateNameData(file, whole)).toEqual([]);
+        }
+    );
 });
 
 // Sampling: per lineage, Wild Magic rolls from one seed, styles cycled; every word of each built first name is judged

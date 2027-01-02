@@ -1,22 +1,22 @@
-import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.12.3";
-import { generateWithRetries, RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.12.3";
-import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.12.3";
+import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.13.0";
+import { generateWithRetries, RecentNames, selectRandom, selectWeighted } from "./random.js?v=4.13.0";
+import { RejoinedWordsBuilder } from "./RejoinedWordsBuilder.js?v=4.13.0";
 import {
     generateName,
     getFirstNamePartTabs,
     getPartOptions,
     measureEnglishShare,
     weightByLineage
-} from "./nameRolls.js?v=4.12.3";
-import { SEX, SEX_BY_STYLE } from "./species.js?v=4.12.3";
-import { NAME_TYPE } from "./speciesData.js?v=4.12.3";
-import { FirstNameTable } from "./nameTables.js?v=4.12.3";
+} from "./nameRolls.js?v=4.13.0";
+import { SEX, SEX_BY_STYLE } from "./species.js?v=4.13.0";
+import { NAME_TYPE } from "./speciesData.js?v=4.13.0";
+import { FirstNameTable } from "./nameTables.js?v=4.13.0";
 import {
     generateWithPart,
     getOfferedStructureControls,
     NAME_STRUCTURE_CONTROL,
     PART_KIND
-} from "./nameEditing.js?v=4.12.3";
+} from "./nameEditing.js?v=4.13.0";
 import {
     capitalize,
     givenPartsOf,
@@ -30,7 +30,7 @@ import {
     publishedPart,
     SECTION,
     structurePart
-} from "./nameParts.js?v=4.12.3";
+} from "./nameParts.js?v=4.13.0";
 
 const CLAN_KEY = "clan";
 const PARENT_SURNAME_KEY = "parent_surname";
@@ -103,7 +103,7 @@ const STRUCTURE_CONTROLS = {
  * `rules` (dwarfLineages.js) or in the data the rule set reads.
  */
 export class DwarfNameGenerator {
-    /** @param {import("./dwarfLineages.js?v=4.12.3").LineageRules} rules */
+    /** @param {import("./dwarfLineages.js?v=4.13.0").LineageRules} rules */
     constructor({ names, tables, words, split, sources }, rules) {
         if (!rules) throw new Error("A dwarf generator needs its lineage description");
         this.rules = rules;
@@ -125,7 +125,9 @@ export class DwarfNameGenerator {
         );
         this.given = this.firstNames.given;
         this.clans = names.filter((n) => n.type === NAME_TYPE.FAMILY);
-        this.clanPairs = new RejoinedWordsBuilder({ words, families: this.clans, sources }, CLAN_WORDS, this.weightOf);
+        this.clanPairs = new RejoinedWordsBuilder({ words, published: this.clans, sources }, CLAN_WORDS, {
+            weightOf: this.weightOf
+        });
         this.pairShare = measureEnglishShare(this.clans);
         this.particles = new Map(words.filter((w) => w.use === "particle").map((w) => [w.text, w]));
         this.phraseOptions = Object.fromEntries(
@@ -199,6 +201,12 @@ export class DwarfNameGenerator {
     }
 
     _firstNameTabs = getFirstNamePartTabs;
+
+    getOpenChoices(result, key, options) {
+        return this.clanPairs.isOwnKey(key)
+            ? this.clanPairs.getOpenings()
+            : this.firstNames.getOpenings(result.sex, options);
+    }
 
     // Don't offer a parent's name as the surname when a phrase already names a parent. A locked one keeps its kind.
     _surnameTabs(result, key, locked, options) {
@@ -362,7 +370,7 @@ export class DwarfNameGenerator {
         }
         const part = result.parts.find((p) => p.key === key);
         if (part?.phrase) return this.phraseOptions[part.phrase];
-        return this.firstNames.getSlotCandidates(result, key);
+        return this.firstNames.getSlotCandidates(result, key, options);
     }
 
     // first name, "Than" and a qualifier, surname, then the phrases after the clan (FR11 p2's order)

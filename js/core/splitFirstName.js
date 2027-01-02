@@ -1,6 +1,6 @@
-import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.12.3";
-import { NameSection } from "./SectionedNames.js?v=4.12.3";
-import { SECTION } from "./nameParts.js?v=4.12.3";
+import { FirstNames, GIVEN_KEY } from "./FirstNames.js?v=4.13.0";
+import { NameSection } from "./SectionedNames.js?v=4.13.0";
+import { SECTION } from "./nameParts.js?v=4.13.0";
 
 // Published, or built from the opening of one published name and the ending of another.
 class SplitFirstNameSection extends NameSection {
@@ -14,15 +14,14 @@ class SplitFirstNameSection extends NameSection {
     }
 
     // A roll seldom keeps a long name, so a long opening may need the first name that fits.
-    generateOfKind = (sex, choice, { random }) =>
-        this.firstNames.generateOfKind(sex, choice, { expanded: true, random });
+    generateOfKind = (sex, choice, { random }) => this.firstNames.generateOfKind(sex, choice, { random });
 }
 
-/** @returns {import("./SectionedNames.js?v=4.12.3").SectionBuilder} */
+/** @returns {import("./SectionedNames.js?v=4.13.0").SectionBuilder} */
 const createBuilder = (firstNames) => ({
     needsWildMagic: true,
     isOwnKey: firstNames.isBuiltKey,
-    generate: ({ sex, locks, random }) => firstNames.generateBuilt(sex, { locks, expanded: true, random }),
+    generate: ({ sex, locks, random }) => firstNames.generateBuilt(sex, { locks, random }),
     generateChange: (parts, key, choice) => firstNames.generateChange(parts, key, choice),
     getCandidates: (parts, key, { sex }) => firstNames.getSlotCandidates({ parts, sex }, key),
     getOpenings: (sex, options) => firstNames.getOpenings(sex, options)
@@ -31,7 +30,7 @@ const createBuilder = (firstNames) => ({
 /**
  * The first name of a lineage that has no name table.
  * @param {{ names: Object[], split: Object, sources: Object[] }} data - as generators.js gives it
- * @param {import("./spelling.js?v=4.12.3").SpellingRules} spelling - a built name's limits
+ * @param {import("./spelling.js?v=4.13.0").SpellingRules} spelling - a built name's limits
  * @returns {{ section: NameSection, given: Object[] }} the section, and the published first names
  */
 export function createSplitFirstName(data, spelling) {

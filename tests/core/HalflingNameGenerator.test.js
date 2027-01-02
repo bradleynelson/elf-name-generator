@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createGeneratorFor } from "../../js/core/generators.js";
-import { getLocks } from "../../js/core/nameEditing.js";
-import { KIND, METHOD, SECTION } from "../../js/core/nameParts.js";
+import { getLocks, NAME_STRUCTURE_CONTROL } from "../../js/core/nameEditing.js";
+import { capitalize, KIND, METHOD, SECTION } from "../../js/core/nameParts.js";
 import {
     expectFirstNames,
     expectUnstatedNeedWildMagic,
@@ -25,6 +25,7 @@ import {
     wholeOf
 } from "../helpers/sections.js";
 
+const { OPTIONAL_PART: AT_END, OPTIONAL_PART_BEFORE_FAMILY: BEFORE_FAMILY } = NAME_STRUCTURE_CONTROL;
 const SAMPLE = 1500;
 const STYLES = ["feminine", "masculine"];
 const BOOK = "Races of the Wild (3.5e)";
@@ -42,14 +43,18 @@ const builtOf = (partsOf, from = rolls) => from.filter((r) => isBuilt(partsOf(r)
 const isEnglish = (parts) => parts[0].method === METHOD.SPLIT;
 const keep = (result, ...keys) => getLocks(result, new Set(keys));
 
-describe("a halfling has a given name and a family name, and possibly a nickname, in that order", () => {
+describe("a halfling has a given name and a family name, and possibly a nickname between them", () => {
     it.each(STYLES.flatMap((style) => [false, true].map((expanded) => [style, expanded])))(
         "%s, Wild Magic %s",
         (style, expanded) => {
-            const orders = sampleOf({ style, expanded }).map((result) =>
-                [...new Set(result.parts.filter((p) => p.kind !== KIND.JOINT).map((p) => p.section))].join()
+            const orderOf = (result) =>
+                [...new Set(result.parts.filter((p) => p.kind !== KIND.JOINT).map((p) => p.section))].join();
+            const describesBearer = (result) => nicknameOf(result)[0]?.text.startsWith("the ");
+            const rolled = sampleOf({ style, expanded });
+            expect(new Set(rolled.filter(describesBearer).map(orderOf))).toEqual(new Set(["given,family,phrase"]));
+            expect(new Set(rolled.filter((r) => !describesBearer(r)).map(orderOf))).toEqual(
+                new Set(["given,family", "given,phrase,family"])
             );
-            expect(new Set(orders)).toEqual(new Set(["given,family", "given,family,phrase"]));
         }
     );
 
@@ -59,32 +64,50 @@ describe("a halfling has a given name and a family name, and possibly a nickname
         expect(share).toBeLessThan(0.13);
     });
 
-    it("adds or removes the nickname and keeps the rest, but never removes a locked one", () => {
+    it("adds or removes a nickname or an epithet and keeps the rest, but never removes a locked one", () => {
         const gen = generator();
         const plain = sampleOf({ style: "feminine" }, gen, 50).find((r) => !nicknameOf(r).length);
-        const [control, ...others] = gen.getStructureControls(plain, new Set(), { random: seededRandom(2) });
-        expect([control.control, control.on, control.addLabel, others]).toEqual([
-            "optional",
-            false,
-            "Add a nickname",
-            []
+        const controls = gen.getStructureControls(plain, new Set(), { random: seededRandom(2) });
+        expect(controls.map(({ control, on, addLabel }) => [control, on, addLabel])).toEqual([
+            [BEFORE_FAMILY, false, "Add a nickname"],
+            [AT_END, false, "Add an epithet"]
         ]);
-        const named = gen.generateStructureChange(plain, "optional", { random: seededRandom(2) });
-        expect(named.name.startsWith(`${plain.name} `)).toBe(true);
-        expect(gen.generateStructureChange(named, "optional").name).toBe(plain.name);
-        expect(gen.getStructureControls(named)[0]).toMatchObject({
-            on: true,
-            analytics: "nickname",
-            removeLabel: "Remove the nickname"
-        });
-        expect(gen.getStructureControls(named, new Set(["nickname"]))).toEqual([]);
+        for (const [control, what] of [
+            [BEFORE_FAMILY, "nickname"],
+            [AT_END, "epithet"]
+        ]) {
+            const named = gen.generateStructureChange(plain, control, { random: seededRandom(3) });
+            expect(gen.generateStructureChange(named, control).name).toBe(plain.name);
+            const offered = gen.getStructureControls(named);
+            expect(offered.map((c) => [c.on, c.analytics, c.removeLabel])).toEqual([
+                [true, what, `Remove the ${what}`]
+            ]);
+            expect(gen.getStructureControls(named, new Set(nicknameOf(named).map((p) => p.key)))).toEqual([]);
+        }
+    });
+
+    it("writes a nickname in curly quotes before the family name, and an epithet without them after it", () => {
+        const seen = new Set();
+        for (const result of rolls.filter((r) => nicknameOf(r).length)) {
+            const own = nicknameOf(result);
+            const text = own.map((p) => p.text).join("");
+            const isEpithet = text.startsWith("the ");
+            const family = capitalize(textIn(result, SECTION.FAMILY));
+            const shown = isBuilt(own) ? capitalize(text) : text;
+            expect(result.name.endsWith(isEpithet ? ` ${family} ${text}` : ` “${shown}” ${family}`), result.name).toBe(
+                true
+            );
+            expect(result.name.match(/[“”]/g)?.length ?? 0, result.name).toBe(isEpithet ? 0 : 2);
+            seen.add(isEpithet);
+        }
+        expect(seen).toEqual(new Set([true, false]));
     });
 
     it("adds a published nickname or one from the book's table without Wild Magic", () => {
         const gen = generator();
         const plain = sampleOf({ style: "feminine" }, gen, 50).find((r) => !nicknameOf(r).length);
         const random = seededRandom(3);
-        const added = Array.from({ length: 40 }, () => gen.generateStructureChange(plain, "optional", { random }));
+        const added = Array.from({ length: 40 }, () => gen.generateStructureChange(plain, BEFORE_FAMILY, { random }));
         expect(new Set(added.map((named) => isBuilt(nicknameOf(named))))).toEqual(new Set([true, false]));
         for (const named of wholeOf(nicknameOf, added))
             expect(textsOf(epithets).has(nicknameOf(named)[0].text)).toBe(true);
@@ -249,6 +272,20 @@ describe("Wild Magic also rejoins the words of published English family names", 
         for (const parts of families) expect(parts.map((p) => p.method)).toEqual([METHOD.SPLIT, METHOD.SPLIT]);
     });
 
+    it("makes one in Halfling on a draw of exactly the English share, as shares count the draws below them", () => {
+        const named = sampleOf({ style: "feminine" }, undefined, 50).find((r) => !isBuilt(givenOf(r)));
+        const locks = keep(named, "given");
+        const familyAt = (draw) => {
+            // the draws before it: no nickname, then a built family name
+            const first = [0.5, 0.4, draw];
+            const later = seededRandom(1);
+            const random = () => first.shift() ?? later();
+            return familyOf(generator().generate({ style: "feminine", expanded: true, locks, random }));
+        };
+        expect(isBuilt(familyAt(0.5))).toBe(true);
+        expect([0.49, 0.5].map((draw) => isEnglish(familyAt(draw)))).toEqual([true, false]);
+    });
+
     it("opens with a first word and closes with a second, each citing the names it came from", () => {
         for (const [first, second] of families) {
             expect(firsts.get(first.text)).toEqual(expect.arrayContaining(first.from));
@@ -259,7 +296,9 @@ describe("Wild Magic also rejoins the words of published English family names", 
 });
 
 describe("nicknames built from the earned-name table", () => {
-    const nicknames = STYLES.flatMap((style) => wild({ style }, undefined, 6000)).filter((r) => isBuilt(nicknameOf(r)));
+    const nicknames = STYLES.flatMap((style) => sampleOf({ style }, undefined, 6000)).filter((r) =>
+        isBuilt(nicknameOf(r))
+    );
 
     it("joins two different words of the table as one word", () => {
         const [{ first, second }] = nicknameTable.sets;
@@ -344,7 +383,7 @@ describe("keeping and changing parts of a built halfling name", () => {
 
     it("changes a nickname, whole or built, and leaves the rest of the name alone", () => {
         const plain = women.find((r) => nicknameOf(r).length && !isBuilt(nicknameOf(r)));
-        const built = wild({ style: "feminine" }, gen, 3000).find((r) => isBuilt(nicknameOf(r)));
+        const built = sampleOf({ style: "feminine" }, gen, 3000).find((r) => isBuilt(nicknameOf(r)));
         for (const named of [plain, built]) {
             for (const { key, text } of nicknameOf(named)) {
                 const option = gen.optionsFor(named, key).find((o) => o.text !== text);
@@ -409,6 +448,7 @@ describe("keeping and changing parts of a built halfling name", () => {
                 "family prefix",
                 "family suffix",
                 "nickname",
+                "epithet",
                 "nickname’s first word",
                 "nickname’s second word"
             ])
@@ -440,7 +480,7 @@ describe("keeping and changing parts of a built halfling name", () => {
                     .map((p) => p.text)
                     .join("")
                     .toLowerCase()
-            ).toBe(name.toLowerCase());
+            ).toBe(name.toLowerCase().replace(/[“”]/g, ""));
     });
 
     it("writes every built name as one capitalized word", () => {

@@ -1,8 +1,8 @@
-import { formsFor, readTable } from "./nameTables.js?v=4.12.3";
-import { selectRandom } from "./random.js?v=4.12.3";
-import { joinsCleanly, VOWELS } from "./splitComponents.js?v=4.12.3";
-import { TableBuilder } from "./tableBuilders.js?v=4.12.3";
-import { getSlotNumber, joiningLetter, jointKey, KIND, tablePart } from "./nameParts.js?v=4.12.3";
+import { formsFor, readTable } from "./nameTables.js?v=4.13.0";
+import { selectRandom } from "./random.js?v=4.13.0";
+import { joinsCleanly, VOWELS } from "./splitComponents.js?v=4.13.0";
+import { LongNameBuilder } from "./tableBuilders.js?v=4.13.0";
+import { getSlotNumber, joiningLetter, jointKey, KIND, tablePart } from "./nameParts.js?v=4.13.0";
 
 /**
  * How the components of a printed table join into one name.
@@ -36,7 +36,7 @@ function endedForms(text, { texts, doublesConsonant = false }) {
 }
 
 /** Builds names from components of a printed table that gives their meanings (a SectionBuilder). */
-export class JoinedTableBuilder extends TableBuilder {
+export class JoinedTableBuilder extends LongNameBuilder {
     /**
      * @param {Object} table - a data file's name table
      * @param {Object} place - as TableBuilder takes it
@@ -69,8 +69,12 @@ export class JoinedTableBuilder extends TableBuilder {
     }
 
     generateChange(parts, key, choice, sex) {
-        const letterAt = new Map(parts.map((part) => [part.key, part.text]));
         const components = componentsOf(parts).map((part) => (part.key === key ? choice : part));
+        return this.join(parts, components, sex);
+    }
+
+    join(parts, components, sex) {
+        const letterAt = new Map(parts.map((part) => [part.key, part.text]));
         return this._join(components, sex, (index, letters, isNeeded) => {
             const kept = letterAt.get(jointKey(this.keyPrefix, index));
             if (letters.includes(kept)) return kept;

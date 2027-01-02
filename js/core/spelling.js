@@ -1,5 +1,5 @@
 // Keep every check on built words here. A lineage gives only its own limits and keep chance (`SpellingRules`).
-import { VOWELS } from "./splitComponents.js?v=4.12.3";
+import { VOWELS } from "./splitComponents.js?v=4.13.0";
 
 const VOWEL_GROUP = new RegExp(`[${VOWELS}]+`, "gi");
 // Inferred: doubled letters are published (Barendd, Torunn), a letter three times in a row almost never is.
@@ -29,11 +29,15 @@ const hasRepeatedWord = (text) => {
 
 export function validateSpelling(word, rules) {
     const { minLetters = 0, maxLetters = Infinity, minSyllables = 0, maxSyllables = Infinity } = rules;
+    if (word.length < minLetters || word.length > maxLetters) return false;
     const syllables = countSyllables(word);
-    return (
-        word.length >= minLetters && word.length <= maxLetters && syllables >= minSyllables && syllables <= maxSyllables
-    );
+    return syllables >= minSyllables && syllables <= maxSyllables;
 }
+
+/** Whether a word can still take what is left of it: each component's text, or undefined for one not chosen yet. */
+export const hasRoomFor = (word = "", textsLeft, { maxLetters = Infinity }) =>
+    // One not chosen yet adds a letter at least.
+    textsLeft.reduce((length, text) => length + (text?.length ?? 1), word.length) <= maxLetters;
 
 export const isLongWord = (word, { longSyllables, longLetters = Infinity }) =>
     countSyllables(word) >= longSyllables || word.length >= longLetters;

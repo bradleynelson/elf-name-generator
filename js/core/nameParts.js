@@ -224,6 +224,32 @@ export const wholeSection = (part) => part && { text: part.text, parts: [part] }
 export const formatSectionText = (parts) =>
     parts[0].kind === KIND.WHOLE ? parts[0].text : wordsOf(parts).map(capitalize).join(" ");
 
+/** "the Wary" and "of the Discerning Eye" describe the bearer; any other nickname stands for the name. */
+export const isEpithet = (text) => /^(the|of) /i.test(text);
+
+export const isNickname = ([first]) =>
+    first?.section === SECTION.PHRASE && first.role.startsWith("nickname") && !isEpithet(first.text);
+
+const NICKNAME_QUOTES = ["“", "”"];
+/** Puts what `isNickname` accepts between quotation marks. */
+export const quoteNickname = (parts, items, toItem = (mark) => mark) => {
+    if (!isNickname(parts)) return items;
+    const [open, close] = NICKNAME_QUOTES.map(toItem);
+    return [open, ...items, close];
+};
+
+/** The name that sections in name order make, with its parts. A section that was left out is empty. */
+export function joinSections(sections) {
+    const shown = sections.filter((own) => own.length);
+    const parts = [];
+    for (const own of shown) {
+        if (parts.length) parts.push(structurePart(" ", parts.length));
+        parts.push(...own);
+    }
+    const name = shown.map((own) => quoteNickname(own, [formatSectionText(own)]).join("")).join(" ");
+    return { name, parts };
+}
+
 export function sectionsOf(result) {
     const start = surnameStart(result.parts);
     // 4.1.5 and earlier saved a space part before the surname; the space between the sections is not a part

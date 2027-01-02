@@ -4,7 +4,7 @@ import {
     endCardConfirmations,
     focusPart,
     renderGlint,
-    openPartPicker,
+    openPartPicker as openPicker,
     renderPickers,
     renderResult
 } from "../js/ui.js";
@@ -27,6 +27,12 @@ import {
 
 // Rendering uses the real page markup, so a renamed or removed element fails here rather than on the live site.
 const page = readPage();
+const $ = (id) => document.getElementById(id);
+const openPartPicker = (tabs, part) =>
+    openPicker(
+        tabs.map((tab) => ({ unavailable: new Set(), ...tab })),
+        part
+    );
 const handlers = { onToggleLock: vi.fn(), onChoose: vi.fn() };
 const wordMeanings = () => [...document.querySelectorAll(".name-word-meaning")].map((m) => m.textContent);
 const partMeanings = () => [...document.querySelectorAll(".name-part-meaning")].map((m) => m.textContent);
@@ -464,6 +470,194 @@ describe("openPartPicker builds a long list cheaply", () => {
     });
 });
 
+describe("openPartPicker with choices a lock rules out", () => {
+    const options = ["Alra", "Brom", "Cade"].map((text) => ({ role: "prefix", text }));
+    const open = (unavailable, more) =>
+        openPartPicker([{ options, unavailable: new Set(unavailable), onPick: vi.fn(), ...more }], { text: "none" });
+    const pickOf = (text) =>
+        [...document.querySelectorAll(".part-picker-option")].find(
+            (pick) => pick.querySelector(".part-picker-text").textContent === text
+        );
+    const shown = () => [...document.querySelectorAll(".part-picker-text")].map((node) => node.textContent);
+    const hide = () => $("partPickerHideSwitch").click();
+    afterEach(() => {
+        if ($("partPickerHideSwitch").checked) hide();
+    });
+
+    it("shows them in their place, grayed out and labeled", () => {
+        open([options[1]]);
+        expect(shown()).toEqual(["Alra", "Brom", "Cade"]);
+        expect(pickOf("Brom").getAttribute("aria-disabled")).toBe("true");
+        expect(pickOf("Alra").hasAttribute("aria-disabled")).toBe(false);
+        expect(pickOf("Brom").querySelector(".part-picker-name").textContent).toBe("BromUnavailable");
+        expect(pickOf("Alra").textContent).not.toContain("Unavailable");
+    });
+
+    it("does nothing, and stays open, when one is chosen", () => {
+        const onPick = vi.fn();
+        open([options[1]], { onPick });
+        pickOf("Brom").click();
+        expect(onPick).not.toHaveBeenCalled();
+        expect($("partPicker").open).toBe(true);
+    });
+
+    it("offers to hide them only when there are some", () => {
+        open([]);
+        expect($("partPickerHide").hidden).toBe(true);
+        open([options[1]]);
+        expect($("partPickerHide").hidden).toBe(false);
+    });
+
+    it("says why only while some are listed", () => {
+        const isExplained = () => !$("partPickerUnavailableNote").hidden;
+        open([]);
+        expect(isExplained()).toBe(false);
+        open([options[1]]);
+        expect(isExplained()).toBe(true);
+        hide();
+        expect(isExplained()).toBe(false);
+    });
+
+    it("says later components may reroll only when they may, and leaves out a note with nothing to say", () => {
+        const isShown = (id) => !$(id).closest("[hidden]");
+        open([], { redrawsLater: true });
+        expect(isShown("partPickerRerollNote")).toBe(true);
+        open([], { redrawsLater: false });
+        expect(isShown("partPickerRerollNote")).toBe(false);
+        expect(isShown("partPickerNote")).toBe(false);
+        open([options[1]], { redrawsLater: false });
+        expect(isShown("partPickerRerollNote")).toBe(false);
+        expect(isShown("partPickerUnavailableNote")).toBe(true);
+    });
+
+    it("starts with them listed after a reload, which some browsers would carry the switch over", () => {
+        expect($("partPickerHideSwitch").getAttribute("autocomplete")).toBe("off");
+    });
+
+    it("hides them, and brings them back", () => {
+        open([options[1]]);
+        hide();
+        expect(shown()).toEqual(["Alra", "Cade"]);
+        hide();
+        expect(shown()).toEqual(["Alra", "Brom", "Cade"]);
+    });
+
+    it("chooses the option pressed while some are hidden", () => {
+        const onPick = vi.fn();
+        open([options[1]], { onPick });
+        hide();
+        pickOf("Cade").click();
+        expect(onPick).toHaveBeenCalledWith(options[2]);
+    });
+
+    it("keeps hiding them in the next picker, one with nothing to hide between them included", () => {
+        open([options[1]]);
+        hide();
+        open([]);
+        expect(shown()).toEqual(["Alra", "Brom", "Cade"]);
+        open([options[0]]);
+        expect(shown()).toEqual(["Brom", "Cade"]);
+        expect($("partPickerHideSwitch").checked).toBe(true);
+    });
+});
+
+describe("typing in an open picker", () => {
+    const onPick = vi.fn();
+    const open = (...texts) =>
+        openPartPicker([{ options: texts.map((text) => ({ role: "prefix", text })), onPick }], {
+            text: "none"
+        });
+    const press = (key, more) => {
+        const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more });
+        (document.activeElement.closest("dialog") ? document.activeElement : $("partPicker")).dispatchEvent(event);
+        return event;
+    };
+    const type = (text) => [...text].forEach((key) => press(key));
+    const focused = () =>
+        document.activeElement.closest(".part-picker-option")?.querySelector(".part-picker-text").textContent;
+    beforeEach(() => {
+        vi.useFakeTimers();
+        onPick.mockClear();
+        document.activeElement.blur();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("goes to the first option that starts with the letters, which add up", () => {
+        open("Hilda", "Harn", "Alra", "Hazel", "Mira");
+        type("h");
+        expect(focused()).toBe("Harn");
+        type("i");
+        expect(focused()).toBe("Hilda");
+    });
+
+    it("starts over after a pause, not before", () => {
+        open("Hilda", "Ivo", "Harn");
+        type("h");
+        vi.advanceTimersByTime(900);
+        type("i");
+        expect(focused()).toBe("Hilda");
+        vi.advanceTimersByTime(1100);
+        type("i");
+        expect(focused()).toBe("Ivo");
+    });
+
+    it("stays where it is when nothing starts with the letters", () => {
+        open("Hilda", "Ivo");
+        type("hx");
+        expect(focused()).toBe("Hilda");
+    });
+
+    it("ignores case and accents", () => {
+        open("Árvorn", "chûmavh", "Citra");
+        type("CHU");
+        expect(focused()).toBe("chûmavh");
+        vi.advanceTimersByTime(1100);
+        type("a");
+        expect(focused()).toBe("Árvorn");
+    });
+
+    it("takes a space and an apostrophe inside a name, without pressing the option", () => {
+        open("the Brave", "the Grim", "G'eld", "Gar");
+        type("the");
+        const space = press(" ");
+        const release = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
+        document.activeElement.dispatchEvent(release);
+        expect([space.defaultPrevented, release.defaultPrevented]).toEqual([true, true]);
+        type("g");
+        expect(focused()).toBe("the Grim");
+        vi.advanceTimersByTime(1100);
+        type("g'");
+        expect(focused()).toBe("G'eld");
+    });
+
+    it("leaves a space that starts nothing, and keys with a modifier, to the browser", () => {
+        open("Hilda", "Ivo");
+        expect(press(" ").defaultPrevented).toBe(false);
+        for (const modifier of ["ctrlKey", "altKey", "metaKey"]) press("h", { [modifier]: true });
+        press("Home");
+        expect(focused()).toBeUndefined();
+        const release = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
+        $("partPicker").dispatchEvent(release);
+        expect(release.defaultPrevented).toBe(false);
+    });
+
+    it("leaves the option as a button, so Enter chooses it", () => {
+        open("Hilda", "Ivo");
+        type("i");
+        expect(press("Enter").defaultPrevented).toBe(false);
+        document.activeElement.click();
+        expect(onPick.mock.calls[0][0].text).toBe("Ivo");
+    });
+
+    it("forgets the letters when another list is shown", () => {
+        open("Hilda", "Ivo");
+        type("h");
+        open("Hilda", "Ivo");
+        type("i");
+        expect(focused()).toBe("Ivo");
+    });
+});
+
 describe("renderPickers", () => {
     const settings = {
         speciesName: "elf",
@@ -478,7 +672,6 @@ describe("renderPickers", () => {
         hasWildMagic: true,
         settingsNote: ""
     };
-    const $ = (id) => document.getElementById(id);
 
     it("lists the lineages it is given, in order, by label, and shows the settings", () => {
         renderPickers(settings);

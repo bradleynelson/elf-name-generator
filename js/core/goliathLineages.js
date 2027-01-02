@@ -1,5 +1,5 @@
 // Goliaths have one lineage. Keep its rules here as data anyway, as every other species does.
-import { SEX } from "./species.js?v=4.12.3";
+import { SEX } from "./species.js?v=4.13.0";
 
 /**
  * How many syllables a built name takes, and whether it must end in a vowel.

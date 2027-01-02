@@ -2,6 +2,7 @@
 import { expect } from "vitest";
 import { getLocks } from "../../js/core/nameEditing.js";
 import { KIND, SECTION } from "../../js/core/nameParts.js";
+import { seededRandom } from "./random.js";
 
 /** The section's parts, joining letters included. */
 export const allIn = (result, section) => result.parts.filter((p) => p.section === section && p.role !== "space");
@@ -33,6 +34,15 @@ export function expectManAndLadyBySex(named) {
         new Set(named.filter((r) => r.sex === sex).flatMap((r) => nicknameOf(r).map((p) => p.text.toLowerCase())));
     expect(["man", "lady"].map((w) => wordsFor("male").has(w))).toEqual([true, false]);
     expect(["man", "lady"].map((w) => wordsFor("female").has(w))).toEqual([false, true]);
+}
+
+/** A roll refused for a part these names never have, or for a locked component nothing fits, says which names it means. */
+export function expectRefusalsToNameTheKind(gen, style, { names, what }) {
+    const random = seededRandom(1);
+    const rollWith = (key) => () =>
+        gen.generate({ style, random, locks: { [key]: { key, text: "xxx", kind: "prefix" } } });
+    expect(rollWith("unknown")).toThrow(`${names} have no such part. Unlock it.`);
+    expect(rollWith("g0")).toThrow(`Could not make ${what} with these choices.`);
 }
 
 /** Every option offered for the part, its own text among them, changes that part alone. Returns the options. */

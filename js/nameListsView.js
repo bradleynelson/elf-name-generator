@@ -1,8 +1,8 @@
-import { formatNameKind } from "./core/species.js?v=4.12.3";
-import { needsWildMagic } from "./core/wildMagic.js?v=4.12.3";
-import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.12.3";
-import { renderMessageIn } from "./messages.js?v=4.12.3";
-import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.12.3";
+import { formatNameKind } from "./core/species.js?v=4.13.0";
+import { needsWildMagic } from "./core/wildMagic.js?v=4.13.0";
+import { $, button, element, icon, renderBookmark, wordButton } from "./dom.js?v=4.13.0";
+import { renderMessageIn } from "./messages.js?v=4.13.0";
+import { renderButtonConfirmation, renderGlint } from "./ui.js?v=4.13.0";
 
 const HANDLER_OF = {
     pick: "onPick",

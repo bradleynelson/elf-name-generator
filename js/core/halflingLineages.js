@@ -1,11 +1,11 @@
 // Halflings have one lineage. Keep its rules here as data anyway, as every other species does.
-import { SEX } from "./species.js?v=4.12.3";
+import { SEX } from "./species.js?v=4.13.0";
 
 /**
  * @typedef {Object} HalflingLineageRules
  * @property {string} lineage - the stored lineage value
- * @property {import("./JoinedTableBuilder.js?v=4.12.3").JoiningRules} joining - for first names
- * @property {import("./JoinedTableBuilder.js?v=4.12.3").JoiningRules} familyJoining
+ * @property {import("./JoinedTableBuilder.js?v=4.13.0").JoiningRules} joining - for first names
+ * @property {import("./JoinedTableBuilder.js?v=4.13.0").JoiningRules} familyJoining
  * @property {{ first: number[], family: number[] }} lengthShares - how often a built name has one component, two, ...
  * @property {number} nicknameShare - how often a roll gives a nickname
  * @property {Object<string, string>} sexOfWord - the nickname table's words that name a sex
